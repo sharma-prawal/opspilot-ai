@@ -59,9 +59,11 @@ GITHUB_TEMPLATES = (
         id="gh_workflow_runs",
         connector="github",
         label="Runs of mapped deployment workflows",
-        description="Runs of the mapped workflow files (the files that deploy this service), with their result.",
+        description="Runs of the mapped workflow files (the files that deploy this service), with their result. "
+        "Off by default: deployments are the primary record; tick it for repositories that deploy without them.",
         query="GET /repos/{repository}/actions/workflows/{workflow}/runs?created={start}..{end}",
         signal="event",
+        default=False,  # keeps the CloudWatch fixture story with change history inside the 40-query limit
     ),
 )
 ARGOCD_TEMPLATES = (

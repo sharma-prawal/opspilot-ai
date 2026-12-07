@@ -17,7 +17,7 @@ Decisions: D148–D154 in [DECISIONS.md](../DECISIONS.md). Contract: [CONNECTORS
 | Source | Template | What becomes evidence |
 |---|---|---|
 | GitHub | `gh_deployments` | deployments of each mapped **environment**: ref (version), previous version in that environment, creator, task, the latest deployment status, and when it first succeeded (`finished_at`) |
-| GitHub | `gh_workflow_runs` | runs of each mapped **workflow file** created in the look-back: run number, head commit (12 characters), conclusion or status, branch, event and actor |
+| GitHub | `gh_workflow_runs` (off by default; tick it for repositories that deploy without GitHub deployments) | runs of each mapped **workflow file** created in the look-back: run number, head commit (12 characters), conclusion or status, branch, event and actor |
 | Argo CD | `argocd_history` | `status.history` of each mapped **application**: revision (chart `targetRevision` or commit), deploy time, initiator and source; a rollback is **inferred** when a revision deployed earlier returns; `Failed`, `Error`, `Running` or `Terminating` operations in the look-back |
 
 Every record is an `EventRecord` (`deployment`, `rollback`) with the source reference

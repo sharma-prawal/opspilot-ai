@@ -12,6 +12,7 @@ from typing import Any
 
 from opspilot_agents.claims import change_history_sources, change_history_unread, change_observations, snapshot_end
 from opspilot_agents.prompts import (
+    CHANGE_KINDS,
     PROVIDER_NAMES,
     connected_sources,
     is_connected,
@@ -201,15 +202,20 @@ def render_report(state: dict[str, Any]) -> str:
     hyps = rca.get("hypotheses") or []
     lines = [f"# RCA: {inc.get('reference', '')} — {inc.get('title', 'Incident')}", ""]
     uploaded = is_read_only(inc)
-    if is_connected(inc) and not is_v06_only(connected_sources(inc)[0]):  # v0.9 Datadog, v0.10 Azure Monitor
-        kinds, signals = connected_sources(inc)
+    all_kinds, signals = connected_sources(inc) if is_connected(inc) else ([], set())
+    tele_kinds = [k for k in all_kinds if k not in CHANGE_KINDS]  # v0.13: change history is not telemetry
+    if is_connected(inc) and not (is_v06_only(tele_kinds) and len(tele_kinds) == len(all_kinds)):  # v0.9+
+        kinds = tele_kinds
         labels = {"log": "logs", "metric": "metrics", "span": span_label(kinds)}
         held = ", ".join(labels[s] for s in ("log", "metric", "span") if s in signals) or "no data"
         names = " and ".join(PROVIDER_NAMES.get(k, k) for k in kinds)
-        through = " or ".join(PROVIDER_NAMES.get(k, k) for k in kinds if k not in ("loki", "prometheus"))
+        change = [PROVIDER_NAMES.get(k, k) for k in all_kinds if k in CHANGE_KINDS]
+        with_changes = f", with {' and '.join(change)} change history over a look-back before it" if change else ""
+        through = " or ".join(PROVIDER_NAMES.get(k, k) for k in all_kinds if k not in ("loki", "prometheus"))
         lines += [
             f"> **Connected telemetry — read-only analysis.** Findings come only from a snapshot of {names} telemetry "
-            f"({held}) queried for the incident window (taken {_ts(inc.get('snapshot_at'))}). No action was executed "
+            f"({held}) queried for the incident window{with_changes} (taken {_ts(inc.get('snapshot_at'))}). "
+            "No action was executed "
             f"through {through} or anywhere else and recovery was not verified; the historical data does not show the "
             "current state.",
             "",

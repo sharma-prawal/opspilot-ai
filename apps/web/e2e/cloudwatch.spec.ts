@@ -96,6 +96,12 @@ test("operator previews CloudWatch logs and metrics and gets a cited read-only R
   await page.screenshot({ path: "test-results/cloudwatch-connection.png", fullPage: false });
 
   await page.getByRole("button", { name: "Use the CloudWatch fixture incident" }).click();
+  // v0.13: the fixture incident also ticks the GitHub / Argo CD change fixture when configured (E2E_CHANGES=1);
+  // this journey checks CloudWatch on its own (e2e/changes.spec.ts covers the combination)
+  for (const name of ["GitHub", "Argo CD"]) {
+    const change = page.getByRole("checkbox", { name: `Use ${name}` });
+    if ((await change.count()) && (await change.isEnabled())) await change.uncheck();
+  }
   await expect(page.getByLabel("Window start (UTC)")).toHaveValue("2026-11-18T11:12");
   await page.getByRole("button", { name: "Find services in this window" }).click();
   await expect(page.getByRole("button", { name: "pricing-service", exact: true })).toBeVisible();

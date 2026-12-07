@@ -121,6 +121,7 @@ def test_describe_never_contains_a_token(srv: FixtureServer) -> None:
     assert gh["mapped_services"] == ["checkout-service", "inventory-service", "pricing-service"]
     assert gh["lookback_hours"] == 24 and "classic" in gh["token_kind"]
     assert [t["id"] for t in gh["templates"]] == ["gh_deployments", "gh_workflow_runs"]
+    assert [t["id"] for t in gh["templates"] if t["default"]] == ["gh_deployments"]  # workflow runs are opt-in
 
 
 def test_change_templates_cannot_come_from_the_templates_file(tmp_path: Path) -> None:

@@ -152,6 +152,11 @@ async def test_collected_deployments_are_scored_cited_and_reported(
     assert any("change history was collected from GitHub and Argo CD" in w for w in h2["evidence_warnings"])
 
     md = state["report"]["markdown"]
+    assert (
+        "snapshot of AWS CloudWatch telemetry (logs, metrics) queried for the incident window, with GitHub and "
+        "Argo CD change history over a look-back before it (taken" in md
+    )
+    assert "No action was executed through AWS CloudWatch or GitHub or Argo CD or anywhere else" in md
     coverage_md = md.split("## Evidence coverage", 1)[1].split("\n## ", 1)[0]
     assert "| Change history | collected from GitHub and Argo CD for api-gateway, checkout-service" in coverage_md
     assert "recorded changes, not proof of cause" in coverage_md
@@ -179,4 +184,5 @@ async def test_without_a_change_source_the_v011_wording_is_unchanged(
     assert "CloudTrail" in (by_tool["list_recent_deployments"].error or "")
     assert not any(e["kind"] == "deployment" for e in state["evidence"].values())
     assert "change correlation was not possible" in state["report"]["markdown"]
+    assert "change history over a look-back" not in state["report"]["markdown"]
     assert changes.calls() == []
