@@ -384,63 +384,66 @@ AppRequests
   },
   {
     id: "tempo-jaeger-tracing",
-    name: "Tempo, Jaeger & OpenTelemetry Collector",
+    name: "Tempo & Jaeger traces",
     category: "traces",
     mode: "connected",
     status: "planned",
     tagline:
-      "Live distributed tracing and causal call-chain dependency inspection.",
+      "Trace spans from your tracing backend, to tell a failing service from a failing dependency.",
     evidenceContributed: [
-      "End-to-end distributed trace spans across microservices",
-      "Upstream vs downstream latency propagation and error roots",
+      "Error and slow spans of the affected services, with trace and span IDs",
+      "Failing client calls from those services to their downstream dependencies",
     ],
     prerequisites: [
-      "Grafana Tempo or Jaeger gRPC / HTTP query endpoint (e.g. http://tempo:3200)",
-      "Standard W3C TraceContext propagation across instrumented services",
+      "A Grafana Tempo or Jaeger query endpoint reachable from the API, directly or through a Grafana datasource proxy",
+      "Services instrumented with OpenTelemetry or another W3C TraceContext tracer",
     ],
     configuration:
-      "Planned — not implemented. An adapter would implement the TelemetryConnector contract (docs/integrations/CONNECTORS.md): approved templates in, normalized records with provenance out, read-only. The example below is illustrative.",
+      "Planned for v0.14 (docs/ROADMAP.md) — not implemented. A read-only connector would run approved TraceQL or Jaeger queries for a mapped service and window, and store the spans in the incident snapshot. The OpenTelemetry Collector is a pipeline, not a queryable store: query the backend it exports to, or upload an OTLP/JSON trace export today. The example below is illustrative.",
     exampleQuery: {
       language: "text",
-      code: `// TraceQL query executed against Tempo:
-{ .service.name = "transaction-api" && .status.code = error }`,
+      code: `// Illustrative TraceQL template (Tempo):
+{ resource.service.name = "transaction-api" && status = error }`,
     },
     normalization:
-      "Trace call graph analysis feeds the Causal Consistency Safety Gate: verifies whether service X is failing due to downstream dependency Y, preventing mistaken rollbacks of healthy services.",
+      "Spans would become SpanRecord evidence, the same record that Datadog APM and OTLP uploads produce, cited as tempo|jaeger/<template>/<service>:span N. Connected investigations are read-only: trace evidence informs the hypotheses, and the simulator's action safety gates do not apply.",
     troubleshooting: [
-      "Verify trace ID format (128-bit hex). Test query endpoint with curl http://tempo:3200/status.",
+      "Once implemented: check the endpoint from the API host with GET /ready (Tempo) or GET /api/services (Jaeger).",
     ],
-    targetNode: "Dependencies Agent & Causal Consistency Gate",
+    targetNode: "Telemetry & Dependencies Agents (connected-telemetry snapshot)",
   },
   {
     id: "github-actions-deployments",
-    name: "GitHub Actions & Deployment Changelogs",
+    name: "GitHub & Argo CD change history",
     category: "changes",
     mode: "connected",
     status: "planned",
-    tagline: "Live CI/CD release tracking and git commit correlation.",
+    tagline:
+      "Deployments and configuration changes of the affected services, from your CI/CD.",
     evidenceContributed: [
-      "Deployment timestamps, release tags, and environment target names",
-      "Git commit SHA, author, pull request title, and modified file paths",
+      "Deployment and workflow-run times, environment, status and result",
+      "Commit SHA, release tag, author and pull request title",
+      "Argo CD sync history: revision, time and result",
     ],
     prerequisites: [
-      "GitHub Personal Access Token or App Token with repo:status and actions:read scopes",
-      "Repository name (owner/repo)",
+      "GitHub: a fine-grained token with read-only Deployments, Actions and Metadata access to the mapped repositories",
+      "Argo CD: a read-only project role (applications, get)",
+      "A mapping file from each service to its repository, environment, workflow files or Argo CD application",
     ],
     configuration:
-      "Planned — not implemented. An adapter would implement the TelemetryConnector contract (docs/integrations/CONNECTORS.md): approved templates in, normalized records with provenance out, read-only. The example below is illustrative.",
+      "Planned for v0.13 (docs/ROADMAP.md) — not implemented. A read-only connector would collect change records for mapped services only (nothing is enumerated) into the incident snapshot, over a longer look-back than logs and metrics. The example below is illustrative.",
     exampleQuery: {
       language: "bash",
-      code: `# Executed against GitHub REST API:
-GET /repos/sharma-prawal/opspilot-ai/deployments?environment=production
-GET /repos/sharma-prawal/opspilot-ai/commits/23c7ef2`,
+      code: `# Illustrative read-only requests (GitHub REST API):
+GET /repos/<owner>/<repo>/deployments?environment=production
+GET /repos/<owner>/<repo>/actions/workflows/<workflow>.yml/runs?created=<window>`,
     },
     normalization:
-      "Each deployment is converted to Evidence(kind='deployment'). OpsPilot calculates the temporal correlation score between commit timestamp and incident onset.",
+      "Changes would become deployment and config_change events, read by the agent's list_recent_deployments and get_config_changes tools (today they report change history as not available for connected incidents). A change close to the onset is correlation, not cause. Connected investigations stay read-only, so the simulator's change-correlation gates and rollback actions do not apply.",
     troubleshooting: [
-      "Verify GitHub token rate limits with curl -H 'Authorization: Bearer $GITHUB_TOKEN' https://api.github.com/rate_limit.",
+      "Once implemented: a 404 for a private repository usually means the token was not granted access to it.",
     ],
-    targetNode: "Change Agent & Correlation Safety Gate",
+    targetNode: "Telemetry & Changes Agents (connected-telemetry snapshot)",
   },
   {
     id: "custom-adapter",
@@ -451,14 +454,14 @@ GET /repos/sharma-prawal/opspilot-ai/commits/23c7ef2`,
     tagline:
       "Your own log or metric store behind the same read-only connector contract.",
     evidenceContributed: [
-      "LogRecord / MetricRecord / SpanRecord evidence with provenance, like the Loki, Prometheus and Datadog connectors",
+      "LogRecord / MetricRecord / SpanRecord evidence with provenance, like the built-in connectors",
     ],
     prerequisites: [
       "A read-only HTTP API (or SDK) for the store",
       "A way to scope a query to one service and time window",
     ],
     configuration:
-      "Planned — not implemented. Implement TelemetryConnector (opspilot_shared/connectors/contract.py) and register it in connectors/registry.py; see docs/integrations/CONNECTORS.md.",
+      "Possible today in code: implement TelemetryConnector (opspilot_shared/connectors/contract.py), add its kind and register it in connectors/registry.py; see docs/integrations/CONNECTORS.md. Planned for v0.15 (docs/ROADMAP.md): out-of-tree plugins loaded only when allowlisted, a conformance test kit and a declarative JSON-over-HTTP adapter.",
     exampleQuery: {
       language: "python",
       code: `class MyConnector(HttpConnector):  # opspilot_shared/connectors/base.py
@@ -475,25 +478,26 @@ GET /repos/sharma-prawal/opspilot-ai/commits/23c7ef2`,
   },
   {
     id: "alertmanager-pagerduty",
-    name: "PagerDuty, Opsgenie & Alertmanager Webhooks",
+    name: "Alertmanager, PagerDuty & Opsgenie webhooks",
     category: "alerting",
     mode: "connected",
     status: "planned",
     tagline:
-      "Automated investigation trigger on inbound incident paging webhooks.",
+      "Create an incident from a firing alert, with its service and time already filled in.",
     evidenceContributed: [
-      "Incident title, firing alert name, severity, and initial alerting service",
-      "Raw alert payload labels and annotations",
+      "Alert name, severity, service and firing time",
+      "Alert labels and annotations, treated as data, never as instructions",
     ],
     prerequisites: [
-      "Configured webhook endpoint URL in PagerDuty / Alertmanager",
-      "Webhook secret token for HMAC-SHA256 signature verification",
+      "An OpsPilot API reachable from the alerting tool: Alertmanager on the same host or network first; hosted pagers need sign-in and network hardening",
+      "A shared secret: the PagerDuty signature (HMAC-SHA256), or a header token for Alertmanager and Opsgenie",
+      "A mapping from alert labels to OpsPilot services",
     ],
     configuration:
-      "Future planned route: POST /api/v1/incidents/webhook. Verifies signature, extracts service and onset timestamp, and starts background investigation automatically.",
+      "Planned for v0.16 (docs/ROADMAP.md) — not implemented; no webhook route exists. A receiver would verify the signature or token, reject replays and duplicates, and create the incident. Collecting a snapshot and starting the investigation would each be opt-in, through a background queue.",
     exampleQuery: {
       language: "json",
-      code: `// Sample PagerDuty webhook event:
+      code: `// Illustrative PagerDuty v3 webhook payload (abridged):
 {
   "event": {
     "id": "01BZ82Z",
@@ -507,11 +511,11 @@ GET /repos/sharma-prawal/opspilot-ai/commits/23c7ef2`,
 }`,
     },
     normalization:
-      "Creates an ops.incidents record and immediately spawns a LangGraph thread, notifying on-call via web UI or Slack webhook.",
+      "Would create an incident, or a draft for a person to complete when the service is not mapped. A resolved notification would be recorded on the incident, never reported as verified recovery. Outbound notifications such as Slack would be a separate, opt-in follow-up.",
     troubleshooting: [
-      "Ensure webhook receiver verifies HMAC headers to prevent unauthorized incident creation.",
+      "Once implemented: a 401 means the signature or token did not match; check the shared secret on both sides.",
     ],
-    targetNode: "Intake Node",
+    targetNode: "Incident intake",
   },
 ];
 
@@ -802,7 +806,7 @@ export default function IntegrationsPage() {
                         ? "Verified Implemented in Repo"
                         : activeItem.status === "requires_adapter"
                           ? "Seam Available · Requires Adapter"
-                          : "Planned Roadmap Seam"}
+                          : "Planned · not implemented"}
                     </Badge>
                   }
                 >
