@@ -105,6 +105,8 @@ test("operator previews Datadog logs, metrics and spans and gets a cited read-on
   const investigationId = page.url().split("/").pop()!;
   await expect(page.getByText("Read-only analysis of connected telemetry.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "RCA Postmortem Report" })).toBeVisible({ timeout: 420_000 });
+  // v0.12: the saved outcome badge sits in the collapsed "Model summary and report-reading notes" section
+  await page.locator("summary", { hasText: "Model summary and report-reading notes" }).click();
   await expect(page.getByText(/Analysis (complete|inconclusive)/).first()).toBeVisible();
   await expect(page.getByRole("button", { name: /Approve/ })).toHaveCount(0);
   await page.getByRole("button", { name: "Expand Report" }).click();
@@ -135,7 +137,7 @@ test("operator previews Datadog logs, metrics and spans and gets a cited read-on
   expect(md).not.toContain("fixture-app-key");
   expect(md).not.toContain("sk_live_FIXTURE");
 
-  const incidentHref = await page.getByRole("link", { name: "incident view" }).getAttribute("href");
+  const incidentHref = await page.getByRole("link", { name: "incident view", includeHidden: true }).getAttribute("href");
   const incidentId = incidentHref!.split("/").pop()!;
   await page.goto(`/incidents/${incidentId}`);
   await expect(page.getByText("Connected telemetry snapshot")).toBeVisible();

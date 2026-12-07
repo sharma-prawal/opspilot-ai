@@ -123,6 +123,8 @@ test("operator previews CloudWatch logs and metrics and gets a cited read-only R
   const investigationId = page.url().split("/").pop()!;
   await expect(page.getByText("Read-only analysis of connected telemetry.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "RCA Postmortem Report" })).toBeVisible({ timeout: 480_000 });
+  // v0.12: the saved outcome badge sits in the collapsed "Model summary and report-reading notes" section
+  await page.locator("summary", { hasText: "Model summary and report-reading notes" }).click();
   await expect(page.getByText(/Analysis (complete|inconclusive)/).first()).toBeVisible();
   await expect(page.getByRole("button", { name: /Approve/ })).toHaveCount(0);
   await page.getByRole("button", { name: "Expand Report" }).click();
@@ -157,7 +159,7 @@ test("operator previews CloudWatch logs and metrics and gets a cited read-only R
   expect(md).not.toContain("opspilot-synthetic-fixture-secret");
   expect(md).not.toContain("Fixture-Pa55word");
 
-  const incidentHref = await page.getByRole("link", { name: "incident view" }).getAttribute("href");
+  const incidentHref = await page.getByRole("link", { name: "incident view", includeHidden: true }).getAttribute("href");
   const incidentId = incidentHref!.split("/").pop()!;
   await page.goto(`/incidents/${incidentId}`);
   await expect(page.getByText("Connected telemetry snapshot")).toBeVisible();
@@ -184,6 +186,18 @@ test("catalogue and mobile intake show AWS CloudWatch (synthetic fixture screens
   await expect(page.locator(".planned-provider-list").getByText(/CloudWatch/)).toHaveCount(0);
   await row.locator("summary").evaluate((el) => el.scrollIntoView({ block: "start" }));
   await page.screenshot({ path: "test-results/cloudwatch-integrations.png", fullPage: false });
+
+  // the demo-incident buttons stay inside their card at desktop width (four of them used to overflow it)
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/incidents/new?source=connected");
+  const demos = page.getByRole("group", { name: "Load a synthetic demo incident" });
+  await expect(demos.getByRole("button", { name: "Use the CloudWatch fixture incident" })).toBeVisible();
+  const fits = await demos.evaluate((el) => {
+    const card = el.closest("section")!.getBoundingClientRect();
+    return [...el.querySelectorAll("button")].every((b) => b.getBoundingClientRect().right <= card.right + 0.5);
+  });
+  expect(fits).toBe(true);
+  await page.screenshot({ path: "test-results/cloudwatch-demo-buttons-desktop.png", fullPage: false });
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/incidents/new?source=connected");
