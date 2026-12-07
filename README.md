@@ -103,7 +103,9 @@ There is no plugin system or UI for custom adapters yet; the Integrations page l
    built-in cloud connector was added this way. See the
    [provider contract](docs/integrations/CONNECTORS.md#interface-contract-for-new-providers).
 
-New sources are added to the [Evidence sources](#evidence-sources) table above as they ship.
+New sources are added to the [Evidence sources](#evidence-sources) table above as they ship. Planned next: change
+history (GitHub, Argo CD), traces (Tempo, Jaeger), out-of-tree adapter plugins with a conformance kit, and alert
+intake (Alertmanager, PagerDuty, Opsgenie). See the [roadmap](docs/ROADMAP.md).
 
 ## Features
 
