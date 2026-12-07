@@ -43,6 +43,16 @@ if [[ -n "${E2E_CLOUDWATCH:-}" ]]; then
 else
   export CLOUDWATCH_ENABLED=false  # never inherit a developer's CloudWatch settings from .env
 fi
+# v0.13: E2E_CHANGES=1 connects this process (only) to the synthetic GitHub / Argo CD fixture on loopback with the
+# fixture's synthetic tokens. The E2E stack never uses a real GitHub token, repository or Argo CD.
+if [[ -n "${E2E_CHANGES:-}" ]]; then
+  export GITHUB_CHANGES_ENABLED=true GITHUB_CHANGES_API_URL="http://127.0.0.1:${E2E_CHANGES_PORT:-8137}"
+  export GITHUB_CHANGES_TOKEN=github_pat_fixture_readonly
+  export ARGOCD_URL="http://127.0.0.1:${E2E_CHANGES_PORT:-8137}" ARGOCD_TOKEN=argocd-fixture-readonly
+  export CHANGE_SOURCES_FILE="infra/changes/sources.fixture.yaml" CHANGE_LOOKBACK_HOURS=24
+else
+  export GITHUB_CHANGES_ENABLED=false ARGOCD_URL=  # never inherit a developer's change-history settings from .env
+fi
 E2E_API_PORT="${E2E_API_PORT:-8100}"
 [[ "$DB_NAME" == *_test ]] || { fail "E2E API refuses database '$DB_NAME' (must end in _test)"; exit 1; }
 [[ "$E2E_API_PORT" != "${API_PORT:-8000}" ]] || { fail "E2E API port must differ from the dev API port"; exit 1; }

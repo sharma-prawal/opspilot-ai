@@ -18,7 +18,7 @@ import {
 } from "@/components/ui";
 import { api } from "@/lib/api";
 import { humanize, utcTime } from "@/lib/format";
-import { queryStatusLabel } from "@/lib/connectors";
+import { changeScope, notQueried, queryStatusLabel } from "@/lib/connectors";
 import { formatBytes } from "@/lib/uploads";
 
 export function IncidentView() {
@@ -238,7 +238,7 @@ export function IncidentView() {
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="font-mono font-semibold text-text">{q.id}</span>
                           <span className={q.status === "error" ? "text-danger" : "text-muted"}>
-                            {q.status === "error" && !q.aws?.not_queried ? `failed: ${q.error?.kind}` : queryStatusLabel(q)}
+                            {q.status === "error" && !notQueried(q) ? `failed: ${q.error?.kind}` : queryStatusLabel(q)}
                             {q.truncated ? " · truncated" : ""}
                           </span>
                         </div>
@@ -254,6 +254,11 @@ export function IncidentView() {
                             {q.aws.log_groups?.length ? <> · <span className="font-mono">{q.aws.log_groups.join(", ")}</span></> : null}
                             {q.aws.query_id ? <> · query <span className="font-mono">{q.aws.query_id}</span> ({q.aws.query_status})</> : null}
                             {q.aws.period_seconds ? ` · period ${q.aws.period_seconds} s` : ""}
+                          </span>
+                        )}
+                        {q.changes && (
+                          <span className="block text-[10px] text-muted">
+                            change history · <span className="font-mono">{changeScope(q)}</span>
                           </span>
                         )}
                         <code className="block break-all font-mono text-[10px] text-muted">{q.query}</code>

@@ -417,33 +417,39 @@ AppRequests
     name: "GitHub & Argo CD change history",
     category: "changes",
     mode: "connected",
-    status: "planned",
+    status: "implemented",
     tagline:
-      "Deployments and configuration changes of the affected services, from your CI/CD.",
+      "Read-only deployments, deployment workflow runs and Argo CD syncs of explicitly mapped services, collected into the incident snapshot next to telemetry (v0.13).",
     evidenceContributed: [
-      "Deployment and workflow-run times, environment, status and result",
-      "Commit SHA, release tag, author and pull request title",
-      "Argo CD sync history: revision, time and result",
+      "GitHub deployments of the mapped environments: version (ref), previous version, creator, the latest status and when it first succeeded",
+      "GitHub Actions runs of the mapped deployment workflows: run number, head commit, conclusion, branch and actor",
+      "Argo CD sync history of the mapped applications: revision, deploy time and initiator; a rollback is inferred only when a revision deployed earlier returns; failed or running sync operations",
     ],
     prerequisites: [
-      "GitHub: a fine-grained token with read-only Deployments, Actions and Metadata access to the mapped repositories",
-      "Argo CD: a read-only project role (applications, get)",
-      "A mapping file from each service to its repository, environment, workflow files or Argo CD application",
+      "GitHub: a fine-grained token with read-only Metadata, Deployments and Actions access to the mapped repositories (a classic token works but is flagged, since it can write)",
+      "Argo CD: a token of an account whose role allows only applications, get on the mapped applications",
+      "A mapping file (CHANGE_SOURCES_FILE) from each service to its repository with environments and workflow files, or to Argo CD applications; nothing else is queried",
+      "At least one log, metric or trace source in the same snapshot: change history says what changed, not the impact",
     ],
     configuration:
-      "Planned for v0.13 (docs/ROADMAP.md) — not implemented. A read-only connector would collect change records for mapped services only (nothing is enumerated) into the incident snapshot, over a longer look-back than logs and metrics. The example below is illustrative.",
+      "GitHub: set GITHUB_CHANGES_ENABLED=true, GITHUB_CHANGES_TOKEN and CHANGE_SOURCES_FILE (optional GITHUB_CHANGES_API_URL for GitHub Enterprise Server). Argo CD: set ARGOCD_URL, ARGOCD_TOKEN and the same CHANGE_SOURCES_FILE. CHANGE_LOOKBACK_HOURS (default 24, at most 72) sets how far before the incident window ends changes are read. Backend only; never NEXT_PUBLIC_*. Restart the API. Without GitHub or Argo CD, make change-fixture serves synthetic responses on 127.0.0.1 (see infra/changes/sources.fixture.yaml). Verified only against that synthetic fixture so far, not a real GitHub organization or Argo CD.",
     exampleQuery: {
       language: "bash",
-      code: `# Illustrative read-only requests (GitHub REST API):
-GET /repos/<owner>/<repo>/deployments?environment=production
-GET /repos/<owner>/<repo>/actions/workflows/<workflow>.yml/runs?created=<window>`,
+      code: `# The only requests sent (GET; mapped repository, environment, workflow or application only):
+GET /repos/<owner>/<repo>/deployments?environment=production&per_page=100
+GET /repos/<owner>/<repo>/deployments/<id>/statuses?per_page=30
+GET /repos/<owner>/<repo>/actions/workflows/deploy.yml/runs?created=<start>..<end>&per_page=100
+GET /api/v1/applications/<app>            # Argo CD: status.history and operationState`,
     },
     normalization:
-      "Changes would become deployment and config_change events, read by the agent's list_recent_deployments and get_config_changes tools (today they report change history as not available for connected incidents). A change close to the onset is correlation, not cause. Connected investigations stay read-only, so the simulator's change-correlation gates and rollback actions do not apply.",
+      "Records become deployment events (source github/<template>/<service>:event N or argocd/argocd_history/<service>:event N) that the agent reads with list_recent_deployments and scores against the anomaly onset exactly as uploaded events. A change near the onset is a suspect to examine, not a proven cause; a hypothesis that claims a change without citing a collected record is flagged. Configuration-change records are not collected (get_config_changes reports them as not available), and services without a mapping stay unknown. Connected investigations stay read-only: nothing is rolled back.",
     troubleshooting: [
-      "Once implemented: a 404 for a private repository usually means the token was not granted access to it.",
+      "Test connection reads each mapped repository's deployments (or each mapped application) and reports partial when one is denied or missing.",
+      "GitHub 404 for a private repository usually means the fine-grained token was not granted access to it; 403 means a missing Deployments/Actions permission or the rate limit.",
+      "A query shown as 'not queried (no mapping)' was never sent: add the service, environment or workflow to CHANGE_SOURCES_FILE.",
+      "'no change recorded' means nothing in that source during the look-back; changes made elsewhere (consoles, other pipelines) are not covered.",
     ],
-    targetNode: "Telemetry & Changes Agents (connected-telemetry snapshot)",
+    targetNode: "Changes Agent (connected-telemetry snapshot)",
   },
   {
     id: "custom-adapter",
@@ -630,7 +636,8 @@ export default function IntegrationsPage() {
               <code className="font-mono text-text">ChatModel</code>). Whether
               evidence arrives from our deterministic local simulator, uploaded
               export files, or a read-only snapshot from Grafana Loki,
-              Prometheus (v0.6), Datadog (v0.9), Azure Monitor (v0.10) or AWS CloudWatch (v0.11), it is normalized
+              Prometheus (v0.6), Datadog (v0.9), Azure Monitor (v0.10) or AWS CloudWatch (v0.11), with GitHub or Argo CD
+              change history (v0.13), it is normalized
               into persisted, source-attributed{" "}
               <code className="font-mono text-text">ops.evidence</code> items
               before reasoning occurs.

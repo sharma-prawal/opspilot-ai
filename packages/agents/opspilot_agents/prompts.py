@@ -225,7 +225,18 @@ PROVIDER_NAMES = {
     "datadog": "Datadog",
     "azure_monitor": "Azure Monitor",
     "cloudwatch": "AWS CloudWatch",
+    "github": "GitHub",
+    "argocd": "Argo CD",
 }
+CHANGE_KINDS = frozenset({"github", "argocd"})
+# v0.13: what collected change history covers, and what it does not.
+CHANGE_HISTORY_NOTE = (
+    "Deployment history WAS collected from {sources} for the mapped services only: deployments, deployment workflow "
+    "runs and syncs recorded there in the look-back, with time, version, status and author. A deployment close to the "
+    "anomaly onset is a suspect to examine, not a proven cause; a service whose change history could not be read is "
+    "unknown, not unchanged; changes made outside those sources (manual changes, other tools, configuration changed "
+    "without a deployment) are not covered. "
+)
 AZURE_SPAN_NOTE = (
     "Application Insights request and dependency records (AppRequests, AppDependencies) can be sampled (ItemCount) "
     "and their correlation (OperationId, ParentId) can be incomplete, so an operation can be partial (records marked "
@@ -280,9 +291,17 @@ def connected_note(incident: dict[str, Any] | None) -> str:
     if is_v06_only(kinds):
         return CONNECTED_TELEMETRY_NOTE
     names = PROVIDER_NAMES
+    telemetry = [k for k in kinds if k not in CHANGE_KINDS]
     labels = {**_SIGNAL_NAMES, "span": span_label(kinds)}
     have = ", ".join(labels[s] for s in ("log", "metric", "span") if s in signals) or "no usable signal"
     missing = [_UNAVAILABLE[s] for s in ("log", "metric", "span") if s not in signals]
+    changes = [k for k in kinds if k in CHANGE_KINDS]
+    if changes and "event" in signals:  # v0.13: change history collected
+        unavailable = "Configuration-change records, "
+        history = CHANGE_HISTORY_NOTE.format(sources=" and ".join(names[k] for k in changes))
+    else:
+        unavailable = "Deployment and configuration change history, "
+        history = ""
     spans = ""
     if "span" in signals and "datadog" in kinds:
         spans += (
@@ -297,8 +316,10 @@ def connected_note(incident: dict[str, Any] | None) -> str:
         spans += CLOUDWATCH_NOTE
     return (
         "Evidence source: a historical, read-only snapshot of telemetry queried from the user's observability "
-        f"backends ({' and '.join(names.get(k, k) for k in kinds)}: {have}) for the incident window, not a live "
-        "environment. Deployment and configuration change history, "
+        f"backends ({' and '.join(names.get(k, k) for k in telemetry)}: {have}) for the incident window, not a live "
+        "environment. "
+        + history
+        + unavailable
         + "".join(f"{m}, " for m in missing)
         + "live service health, runtime configuration, datastore and queue state are NOT available; treat their "
         "absence as a gap, never as a sign of health or as proof that nothing changed. "

@@ -83,8 +83,27 @@ def negative_change_claims(text: str) -> list[str]:
     return found
 
 
+_CHANGE_SOURCE_NAMES = {"github": "GitHub", "argocd": "Argo CD"}
+
+
+def change_history_sources(state: Mapping[str, Any]) -> list[str]:
+    """v0.13: the change-history sources (GitHub, Argo CD) a connected incident's snapshot read successfully."""
+    inc = state.get("incident") or {}
+    if not is_connected(inc):
+        return []
+    names = [
+        _CHANGE_SOURCE_NAMES[str(q.get("connector"))]
+        for q in inc.get("telemetry_queries") or []
+        if isinstance(q, dict) and q.get("connector") in _CHANGE_SOURCE_NAMES and q.get("status") != "error"
+    ]
+    return list(dict.fromkeys(names))
+
+
 def change_history_unread(state: Mapping[str, Any]) -> list[str]:
-    """Change tools that failed when no change evidence exists: change history was not collected (unknown)."""
+    """Change tools that failed when no change evidence exists: change history was not collected (unknown). Empty when
+    change history was collected (v0.13), even if it recorded no change."""
+    if change_history_sources(state):
+        return []
     evidence = state.get("evidence") or {}
     if any(e.get("kind") in ("deployment", "config_change") for e in evidence.values()):
         return []
@@ -312,6 +331,16 @@ def _uncited_change_note(phrase: str) -> str:
     )
 
 
+def _unrecorded_change_note(phrase: str, sources: list[str], log_line: bool) -> str:
+    cited = "only a log line observed in the telemetry" if log_line else "no change evidence"
+    return (
+        f"Change claim without a change record ('{phrase}'): change history was collected from "
+        f"{' and '.join(sources)}, and this hypothesis cites none of its deployment records ({cited}). Check whether "
+        "the collected history records such a change; a change it does not record is unverified (it may have been "
+        "made elsewhere, or not at all)."
+    )
+
+
 def _hhmm(ts: str | None) -> str:
     return f"{ts[:10]} {ts[11:16]}Z" if ts and len(ts) >= 16 else "the end of the collected window"
 
@@ -323,6 +352,7 @@ def calibrate_hypotheses(hypotheses: list[dict[str, Any]], state: Mapping[str, A
         return hypotheses
     evidence = state.get("evidence") or {}
     unread = change_history_unread(state)
+    history = change_history_sources(state)
     corpus = _evidence_corpus(state)
     for h in hypotheses:
         text = f"{h.get('title', '')}. {h.get('description', '')}"
@@ -334,9 +364,14 @@ def calibrate_hypotheses(hypotheses: list[dict[str, Any]], state: Mapping[str, A
                 f"analysis. This is an evidence-supported hypothesis (model-estimated confidence "
                 f"{float(h.get('confidence') or 0):.0%}, uncalibrated)."
             )
-        obs = _observation_ids(evidence, list(h.get("supporting_evidence_ids") or []))
+        cited = list(h.get("supporting_evidence_ids") or [])
+        obs = _observation_ids(evidence, cited)
         wording = change_wording(text) if unread else []
-        if wording and obs:
+        records = [i for i in cited if (evidence.get(i) or {}).get("kind") in ("deployment", "config_change")]
+        history_wording = change_wording(text) if history and not records else []
+        if history_wording:  # v0.13: change history exists, and this claim cites none of it
+            notes.append(_unrecorded_change_note(history_wording[0], history, bool(obs)))
+        elif wording and obs:
             notes.append(_change_note(wording[0], obs, evidence))
         elif wording:  # v0.11: change wording with no cited change observation at all
             notes.append(_uncited_change_note(wording[0]))

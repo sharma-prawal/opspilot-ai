@@ -5,11 +5,11 @@ import Link from "next/link";
 import { useState } from "react";
 import { Badge, Button, Card, ErrorNote } from "./ui";
 import { api } from "@/lib/api";
-import { SIGNAL_STATE, STATE_LABEL, TABLE_STATE, signalLabel, signalsOf } from "@/lib/connectors";
+import { SIGNAL_STATE, STATE_LABEL, TABLE_STATE, isChangeSource, signalLabel, signalsOf } from "@/lib/connectors";
 import type { ConnectionStatus, ConnectorId, TelemetrySignal } from "@/lib/types";
 
-/** Live state of the configured read-only connectors (v0.6; Datadog v0.9; Azure Monitor v0.10; AWS CloudWatch v0.11), with a connection
- * test per connector. */
+/** Live state of the configured read-only connectors (v0.6; Datadog v0.9; Azure Monitor v0.10; AWS CloudWatch v0.11;
+ * GitHub and Argo CD change history v0.13), with a connection test per connector. */
 export function ConnectorsPanel() {
   const q = useQuery({ queryKey: ["connectors"], queryFn: api.connectors });
   const [statuses, setStatuses] = useState<
@@ -135,6 +135,23 @@ export function ConnectorsPanel() {
                             <dd className="font-mono">{c.read_only_endpoints?.join(" · ")}</dd>
                           </>
                         )}
+                        {isChangeSource(c) && (
+                          <>
+                            <dt>{c.id === "github" ? "Repositories" : "Applications"}</dt>
+                            <dd className="font-mono break-all">
+                              {(c.id === "github" ? c.repositories : c.applications)?.join(", ") || "none mapped"}
+                            </dd>
+                            <dt>Services</dt>
+                            <dd className="font-mono">{c.mapped_services?.join(", ") || "none mapped"} (from CHANGE_SOURCES_FILE)</dd>
+                            <dt>Look-back</dt>
+                            <dd>{c.lookback_hours ?? 24} h before the incident window ends</dd>
+                            {c.token_kind && (<><dt>Token</dt><dd className={c.token_kind.startsWith("classic") ? "text-warn" : ""}>{c.token_kind}</dd></>)}
+                            <dt>Minimum access</dt>
+                            <dd>{c.permissions?.role}</dd>
+                            <dt>Read-only calls</dt>
+                            <dd className="font-mono">{c.read_only_endpoints?.join(" · ")}</dd>
+                          </>
+                        )}
                         {c.site && (
                           <>
                             <dt>Site</dt>
@@ -155,8 +172,12 @@ export function ConnectorsPanel() {
                           {c.auth}
                           {c.tenant ? ` · tenant ${c.tenant}` : ""}
                         </dd>
-                        <dt>Service label</dt>
-                        <dd className="font-mono">{c.service_label}</dd>
+                        {!isChangeSource(c) && (
+                          <>
+                            <dt>Service label</dt>
+                            <dd className="font-mono">{c.service_label}</dd>
+                          </>
+                        )}
                         <dt>Templates</dt>
                         <dd>{c.templates?.map((t) => t.label).join(", ")}</dd>
                         <dt>Limits</dt>
@@ -166,7 +187,9 @@ export function ConnectorsPanel() {
                               {c.limits.max_window_hours} h window ·{" "}
                               {signalsOf(c)
                                 .map((sig) =>
-                                  sig === "log"
+                                  sig === "event"
+                                    ? `${c.max_events_per_query ?? "?"} change records`
+                                    : sig === "log"
                                     ? c.id === "cloudwatch"
                                       ? `${c.limits_extra?.max_records_per_query ?? "?"} events`
                                       : `${c.limits!.max_log_lines_per_query} lines`

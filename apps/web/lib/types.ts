@@ -62,9 +62,10 @@ export interface UploadedDataset {
   created_at: string; retention_days: number;
 }
 
-// ---- v0.6 connected observability (Datadog: v0.9, Azure Monitor: v0.10, AWS CloudWatch: v0.11) ------------------
-export type ConnectorId = "loki" | "prometheus" | "datadog" | "azure_monitor" | "cloudwatch";
-export type TelemetrySignal = "log" | "metric" | "span";
+// ---- v0.6 connected observability (Datadog: v0.9, Azure Monitor: v0.10, AWS CloudWatch: v0.11, change history: v0.13)
+export type ConnectorId = "loki" | "prometheus" | "datadog" | "azure_monitor" | "cloudwatch" | "github" | "argocd";
+/** v0.13: `event` is change history (deployments, workflow runs, syncs): what changed, never the impact. */
+export type TelemetrySignal = "log" | "metric" | "span" | "event";
 
 export interface QueryTemplate {
   id: string; connector: ConnectorId; label: string; description: string; query: string; metric: string | null;
@@ -91,6 +92,9 @@ export interface ConnectorInfo {
   region?: string; partition?: string; profile?: string | null; role_arn?: string | null;
   expected_account?: string | null; log_groups?: string[];
   services?: Record<string, { log_groups: string[]; service_field: string | null; metrics: string[] }>;
+  // v0.13 change history (mapping and look-back only: never a token)
+  mapped_services?: string[]; lookback_hours?: number; max_events_per_query?: number; repositories?: string[];
+  applications?: string[]; token_kind?: string;
 }
 
 export interface ConnectorList { connectors: ConnectorInfo[]; template_problems: string[]; planned: string[]; max_queries: number }
@@ -125,6 +129,12 @@ export interface QueryProvenance {
     not_queried?: boolean; period_seconds?: number; status_codes?: Record<string, string>;
     metrics?: { namespace: string; metric_name: string; stat: string; unit: string; dimensions: Record<string, string> }[];
   } | null;
+  /** v0.13 change history: the mapped repository with environments / workflows, or Argo CD applications, and the
+   * look-back; `not_queried` when the service has no mapping (nothing was sent). */
+  changes?: {
+    repository?: string; environments?: string[]; workflows?: string[]; applications?: string[];
+    lookback_hours?: number; not_queried?: boolean;
+  } | null;
 }
 
 /** v0.9: metric points exactly as returned (never resampled); empty `points` when they cannot be charted. */
@@ -144,7 +154,7 @@ export interface ConnectedIncidentRequest extends ConnectedRequest {
 
 export interface ConnectedPreview {
   usable: boolean; summary: UploadSummary; queries: QueryProvenance[];
-  collected: Record<"log" | "metric", string[]> & { span?: string[] };
+  collected: Record<"log" | "metric", string[]> & { span?: string[]; event?: string[] };
   warnings: string[]; samples: Record<SignalType, NormalizedRecord[]>; series?: ChartSeries[];
 }
 

@@ -138,7 +138,7 @@ async def test_cloudwatch_is_listed_tested_and_discovered_without_secrets(
     r = await client.get("/api/v1/connectors")
     assert r.status_code == 200 and no_secrets(r.text)
     by_id = {c["id"]: c for c in r.json()["connectors"]}
-    assert set(by_id) == {"loki", "prometheus", "datadog", "azure_monitor", "cloudwatch"}
+    assert set(by_id) == {"loki", "prometheus", "datadog", "azure_monitor", "cloudwatch", "github", "argocd"}
     c = by_id["cloudwatch"]
     assert c["configured"] and c["fixture"] is True and c["region"] == "us-east-1" and c["auth_mode"] == "fixture"
     assert c["signals"] == ["log", "metric"] and "/ecs/shop-prod/inventory-service" in c["log_groups"]

@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from opspilot_agents.claims import change_history_unread, change_observations, snapshot_end
+from opspilot_agents.claims import change_history_sources, change_history_unread, change_observations, snapshot_end
 from opspilot_agents.prompts import (
     PROVIDER_NAMES,
     connected_sources,
@@ -440,10 +440,14 @@ def _coverage_section(state: dict[str, Any]) -> list[str]:
     failed = [
         q["id"]
         for q in inc.get("telemetry_queries") or []
-        if q.get("status") == "error" and not (q.get("aws") or {}).get("not_queried")
+        if q.get("status") == "error"
+        and not (q.get("aws") or {}).get("not_queried")
+        and not (q.get("changes") or {}).get("not_queried")
     ]
     # v0.11: CloudWatch templates selected for a service without the mapped resource were never sent.
     not_queried = [q["id"] for q in inc.get("telemetry_queries") or [] if (q.get("aws") or {}).get("not_queried")]
+    # v0.13: change templates for a service (or resource) not mapped in CHANGE_SOURCES_FILE were never sent.
+    no_mapping = [q["id"] for q in queries if (q.get("changes") or {}).get("not_queried")]
     unread = change_history_unread(state)
     gaps = [_one_line(e["summary"], 140) for e in ev.values() if e["kind"] == "tool_error"]
     not_collected = []
@@ -452,8 +456,18 @@ def _coverage_section(state: dict[str, Any]) -> list[str]:
             "deployment and configuration-change history (not part of the snapshot): whether anything changed is "
             "**unknown**; its absence is not evidence that nothing changed"
         )
+    elif change_history_sources(state):  # v0.13: deployments were collected; configuration records were not
+        not_collected.append(
+            "configuration-change records (only deployments, deployment workflow runs and syncs were collected): "
+            "configuration changed without a deployment is **unknown**"
+        )
     not_collected += [f"query `{q}` failed" for q in failed]
     not_collected += [f"`{q}` was not queried (no mapped CloudWatch resource)" for q in not_queried]
+    if no_mapping:
+        not_collected.append(
+            f"{len(no_mapping)} change-history quer{'y' if len(no_mapping) == 1 else 'ies'} not sent (no mapping in "
+            f"CHANGE_SOURCES_FILE): {', '.join(f'`{q}`' for q in no_mapping[:6])}{' …' if len(no_mapping) > 6 else ''}"
+        )
     incomplete = [
         q["id"] for q in inc.get("telemetry_queries") or [] if q.get("truncated") and q.get("status") != "error"
     ]
@@ -473,6 +487,7 @@ def _coverage_section(state: dict[str, Any]) -> list[str]:
             if observed
             else "no change event (version, start-up, configuration line) in the collected logs",
         ),
+        *_change_history_row(state),
         ("Contradicting evidence", ", ".join(f"`{i}`" for i in contra) or "none cited by the model"),
         (
             "Searched, nothing found",
@@ -481,6 +496,11 @@ def _coverage_section(state: dict[str, Any]) -> list[str]:
                 + (
                     " (CloudWatch: only the approved log groups and mapped resources were searched)"
                     if any(q.get("connector") == "cloudwatch" and q.get("status") == "empty" for q in queries)
+                    else ""
+                )
+                + (
+                    " (change history: only the mapped repositories, environments and applications were searched)"
+                    if any(q.get("connector") in ("github", "argocd") and q.get("status") == "empty" for q in queries)
                     else ""
                 )
             )
@@ -512,6 +532,31 @@ def _coverage_section(state: dict[str, Any]) -> list[str]:
     return [*lines, ""]
 
 
+def _change_history_row(state: dict[str, Any]) -> list[tuple[str, str]]:
+    """v0.13: what the collected change history recorded, and for which services it is unknown."""
+    sources = change_history_sources(state)
+    if not sources:
+        return []
+    inc = state.get("incident") or {}
+    queries = [q for q in inc.get("telemetry_queries") or [] if q.get("connector") in ("github", "argocd")]
+    read = {q.get("service") for q in queries if q.get("status") != "error"}
+    affected = list(dict.fromkeys([inc.get("service"), *(inc.get("affected_services") or [])]))
+    unknown = [s for s in affected if s and s not in read]
+    records = sorted(
+        (e for e in (state.get("evidence") or {}).values() if e["kind"] in ("deployment", "config_change")),
+        key=lambda e: str(e.get("observed_at") or ""),
+    )
+    shown = "; ".join(f"`{e['id']}` {_one_line(e['summary'], 110)}" for e in records[:4])
+    text = (
+        f"collected from {' and '.join(sources)} for {', '.join(sorted(s for s in read if s)) or 'no service'}: "
+        + (f"{len(records)} change record(s): {shown}" if records else "no deployment recorded in the look-back")
+        + " (recorded changes, not proof of cause"
+        + (f"; change history of {', '.join(unknown)} is **unknown**" if unknown else "")
+        + "; changes made outside these sources are not covered)"
+    )
+    return [("Change history", text)]
+
+
 def _query_section(inc: dict[str, Any]) -> list[str]:
     """v0.6 provenance: every connector query behind the snapshot, as run."""
     queries = inc.get("telemetry_queries") or []
@@ -520,7 +565,8 @@ def _query_section(inc: dict[str, Any]) -> list[str]:
     lines = [
         "## Telemetry queries (provenance)",
         "",
-        "Evidence citations of the form `<connector>/<template>/<service>:entry|point|span N` refer to these queries.",
+        "Evidence citations of the form `<connector>/<template>/<service>:entry|point|span|event N` refer to these "
+        "queries.",
         "",
         "| Query | Source | Window (UTC) | Result | Query text |",
         "|---|---|---|---|---|",
@@ -531,6 +577,8 @@ def _query_section(inc: dict[str, Any]) -> list[str]:
             status = "no accessible matching records (access not independently verified)"
         if (q.get("aws") or {}).get("not_queried"):  # v0.11: never sent to AWS (no mapped resource)
             status = "not queried (no mapped resource)"
+        if (q.get("changes") or {}).get("not_queried"):  # v0.13: nothing sent (no mapping in CHANGE_SOURCES_FILE)
+            status = "not queried (no mapping)"
         res = f"{status}, {q.get('returned', 0)} record(s)" + (" (truncated)" if q.get("truncated") else "")
         step = f", step {q['step_seconds']} s" if q.get("step_seconds") else ""
         source = str(q.get("connector_name"))
@@ -543,6 +591,15 @@ def _query_section(inc: dict[str, Any]) -> list[str]:
             where = ", ".join(aws.get("log_groups") or []) or "GetMetricData"
             qid = f", query {aws['query_id']}" if aws.get("query_id") else ""
             source += f" ({aws.get('region')}, {q.get('signal')}, {where}{qid})"
+        elif q.get("changes"):  # v0.13 change history: repository / environments / workflows or applications
+            ch = q["changes"]
+            scope = ch.get("repository") or ""
+            for key in ("environments", "workflows", "applications"):
+                if ch.get(key):
+                    scope += (", " if scope else "") + ", ".join(ch[key])
+            hours = ch.get("lookback_hours")
+            back = f", look-back {hours:g} h" if isinstance(hours, int | float) else ""
+            source += f" (change history, {scope or 'not mapped'}{back})"
         link = f" [open]({q['link']})" if str(q.get("link") or "").startswith("https://") else ""
         lines.append(
             f"| `{q.get('id')}` | {source} | {_ts(q.get('start'))} to {_ts(q.get('end'))}{step} | "
@@ -647,7 +704,25 @@ def _cloudwatch_next_steps(state: dict[str, Any], signals: list[str]) -> list[st
     return steps
 
 
+def _with_change_history(state: dict[str, Any], steps: list[str]) -> list[str]:
+    """v0.13: when change history was collected, the 'review change history' step names what was and was not read."""
+    sources = change_history_sources(state)
+    if not sources:
+        return steps
+    n = sum(1 for e in (state.get("evidence") or {}).values() if e["kind"] == "deployment")
+    step = (
+        f"Review the {n} deployment record(s) collected from {' and '.join(sources)} against the anomaly onset: a "
+        "change close to it is a suspect, not a proven cause. Configuration changed without a deployment, and services "
+        "without readable change history, were not covered; check those in your configuration systems."
+    )
+    return [step if "change correlation was not possible" in s else s for s in steps]
+
+
 def _connected_next_steps(state: dict[str, Any]) -> list[str]:
+    return _with_change_history(state, _connected_steps(state))
+
+
+def _connected_steps(state: dict[str, Any]) -> list[str]:
     inc = state.get("incident") or {}
     kinds_, signals_ = connected_sources(inc)
     if "datadog" in kinds_:

@@ -164,6 +164,11 @@ class ConnectedService:
         snap = await self._collect(req)
         d = snap.dataset
         failed = [q for q in snap.queries if q.status == "error"]
+        if not snap.usable and d.events:  # v0.13: change history describes what changed, not the impact
+            raise ValidationFailure(
+                "change history alone cannot describe the incident's impact: also select a log, metric or trace source "
+                "whose queries return records"
+            )
         if not snap.usable:
             reasons = "; ".join(f"{q.id}: {(q.error or {}).get('kind', 'no data')}" for q in failed) or "no data"
             raise ValidationFailure(f"the selected queries returned no usable records ({reasons})")

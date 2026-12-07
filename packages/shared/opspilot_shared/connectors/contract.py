@@ -9,6 +9,8 @@ query, URL or path from a caller, never write to the backend, and report failure
 A connector serves one signal (Loki: logs, Prometheus: metrics) or several (Datadog: logs, metrics and APM spans;
 Azure Monitor since v0.10: Application Insights traces/exceptions, KQL-derived metrics, requests/dependencies; AWS
 CloudWatch since v0.11: Logs Insights events and GetMetricData metrics); each template names the signal it returns.
+Since v0.13 a connector can also return *change history* (signal ``event``: ``EventRecord`` deployments from GitHub
+and Argo CD), the same records an uploaded change-event file produces.
 Asynchronous backends (CloudWatch Logs Insights: start, poll, stop) run their whole lifecycle inside ``fetch``, so the
 contract is unchanged. To add a provider (a custom store), implement
 ``TelemetryConnector`` and register
@@ -22,10 +24,10 @@ from typing import Any, Literal, Protocol, runtime_checkable
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from opspilot_shared.uploads.model import LogRecord, MetricRecord, SpanRecord
+from opspilot_shared.uploads.model import EventRecord, LogRecord, MetricRecord, SpanRecord
 
-ConnectorKind = Literal["loki", "prometheus", "datadog", "azure_monitor", "cloudwatch"]
-Signal = Literal["log", "metric", "span"]
+ConnectorKind = Literal["loki", "prometheus", "datadog", "azure_monitor", "cloudwatch", "github", "argocd"]
+Signal = Literal["log", "metric", "span", "event"]
 ErrorKind = Literal[
     "not_configured",  # the connector is not set up (no URL) or its configuration is invalid
     "auth_error",  # 401/403 or a missing tenant: check the read-only credentials
@@ -129,6 +131,11 @@ class QueryProvenance(BaseModel):
         description="v0.11 AWS CloudWatch: region, account, log groups, Logs Insights query ID/status/polls/scan "
         "statistics and cleanup, or metric namespace/name/stat/dimensions/period and status codes. Never credentials",
     )
+    changes: dict[str, Any] | None = Field(
+        default=None,
+        description="v0.13 change history: the mapped repository and environment, workflow file or Argo CD "
+        "application, and the look-back actually queried. Never credentials",
+    )
 
     @property
     def returns(self) -> Signal:
@@ -143,6 +150,7 @@ class FetchResult(BaseModel):
     logs: list[LogRecord] = Field(default_factory=list)
     metrics: list[MetricRecord] = Field(default_factory=list)
     spans: list[SpanRecord] = Field(default_factory=list)
+    events: list[EventRecord] = Field(default_factory=list)  # v0.13 change history
 
 
 class SignalStatus(BaseModel):

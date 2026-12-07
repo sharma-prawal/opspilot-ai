@@ -49,6 +49,11 @@ before any new provider is called production-ready.
 
 ### v0.13 — Change history: deployments and configuration
 
+**Status.** GitHub deployments and workflow runs and Argo CD sync history are implemented on the v0.13 branch, tested
+against a synthetic fixture only: [CHANGE_HISTORY.md](integrations/CHANGE_HISTORY.md), decisions D148–D154.
+Configuration-change records, and the claim check for a cited change of another service or outside the look-back, are
+not implemented yet (see below).
+
 **Goal.** Collect what changed, and when, for the affected services in the incident window, so the RCA can cite
 real deployment and configuration records instead of inferring them from start-up log lines.
 
@@ -75,8 +80,8 @@ real deployment and configuration records instead of inferring them from start-u
 - A change close in time is evidence of correlation, not cause. NEG-002, a simulator scenario whose cited deployment
   is unrelated, stays the reference case.
 - The D135/D143 checks gain a positive case: "change claim without change evidence" is no longer raised when the
-  hypothesis cites a collected change record. It is still raised when the cited change belongs to another service or
-  falls outside the window.
+  hypothesis cites a collected change record (implemented, D153). Still to do: flag a cited change that belongs to
+  another service or falls outside the look-back.
 - Connected incidents stay read-only: change evidence never makes a rollback executable outside the simulator.
 
 **Done when:**
@@ -87,7 +92,8 @@ real deployment and configuration records instead of inferring them from start-u
 - the report coverage table names the source of change history;
 - `make evaluate` is unchanged, because simulator prompts are untouched.
 
-**Later in this theme:** Kubernetes events and rollout history (read-only API, namespace allowlist), Flux, AWS
+**Later in this theme:** configuration-change records (GitHub commits touching mapped config paths, parameter-store
+history), the cited-change checks above, Kubernetes events and rollout history (read-only API, namespace allowlist), Flux, AWS
 CloudTrail and Config, the Azure Activity Log, and Datadog Events.
 
 ### v0.14 — Distributed traces and Grafana as a gateway

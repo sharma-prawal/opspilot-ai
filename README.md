@@ -16,7 +16,8 @@ Everything runs on your own machine:
 - no paid AI APIs and no cloud services.
 
 > **Status: experimental (v0.12).** Built for local exploration and evaluation, not for production use. The cloud
-> connectors (Datadog, Azure Monitor, AWS CloudWatch) have been tested only against synthetic fixtures that mimic each
+> connectors (Datadog, Azure Monitor, AWS CloudWatch) and the change-history connectors (GitHub, Argo CD) have been
+> tested only against synthetic fixtures that mimic each
 > provider's API, never against a real account. Model-written conclusions can be wrong: OpsPilot shows its evidence and
 > flags unsupported claims, but it does not verify causes. See [Limitations](#limitations).
 
@@ -50,7 +51,7 @@ You start an investigation from one of three kinds of evidence:
 |---|---|---|
 | **Simulator** | A built-in, deterministic payment platform with six incident scenarios | Investigate, propose a fix from a fixed catalogue, **wait for you to approve it**, run it in the sandbox, verify recovery, write the report |
 | **Uploaded files** | Logs, metrics, traces and change events exported from your own tools | Investigate and suggest fixes. **Read-only:** nothing is executed |
-| **Connected telemetry** | A snapshot queried from Loki, Prometheus, Datadog, Azure Monitor or AWS CloudWatch | Investigate and suggest fixes. **Read-only:** nothing is executed and your systems are only queried |
+| **Connected telemetry** | A snapshot queried from Loki, Prometheus, Datadog, Azure Monitor or AWS CloudWatch, optionally with GitHub or Argo CD change history | Investigate and suggest fixes. **Read-only:** nothing is executed and your systems are only queried |
 
 Every investigation follows the same steps:
 
@@ -80,13 +81,15 @@ postmortem knowledge base. Deterministic code, not the model, computes:
 | **Datadog** | Logs, APM trace metrics, indexed APM spans | `make datadog-fixture` | Synthetic API fixture only |
 | **Azure Monitor / Application Insights** | Traces, exceptions, requests, dependencies and query-derived metrics from one Log Analytics workspace | `make azure-fixture` | Synthetic API fixture only |
 | **AWS CloudWatch** | Logs Insights events from mapped log groups, and metrics of mapped load balancers, ECS services, Lambda functions and custom metrics | `make cloudwatch-fixture` | Synthetic fixture through the real AWS SDK only |
+| **GitHub · Argo CD** (change history) | Deployments and deployment workflow runs of mapped repositories; sync history of mapped Argo CD applications. Used together with one of the sources above | `make change-fixture` | Synthetic API fixture only |
 
 All connectors are optional and off by default. They are configured on the API server only and are strictly
 read-only. Each query's results are saved as a **frozen snapshot**, so an investigation never queries your systems
 again and its evidence can be reproduced.
 
 Setup guides: [Loki and Prometheus](docs/integrations/CONNECTORS.md) · [Datadog](docs/integrations/DATADOG.md) ·
-[Azure Monitor](docs/integrations/AZURE_MONITOR.md) · [AWS CloudWatch](docs/integrations/AWS_CLOUDWATCH.md)
+[Azure Monitor](docs/integrations/AZURE_MONITOR.md) · [AWS CloudWatch](docs/integrations/AWS_CLOUDWATCH.md) ·
+[GitHub and Argo CD change history](docs/integrations/CHANGE_HISTORY.md)
 
 ## Adding your own sources
 
@@ -125,7 +128,8 @@ intake (Alertmanager, PagerDuty, Opsgenie). See the [roadmap](docs/ROADMAP.md).
 - Deterministic warnings mark unsupported claims without editing the model's text. They cover:
   - causes stated as fact;
   - a start-up or config log line presented as a deployment;
-  - "no change happened" when change history wasn't collected;
+  - "no change happened" when change history wasn't collected, and a change claimed without citing a collected
+    deployment record when it was;
   - versions or error names that appear nowhere in the evidence;
   - restarts suggested for a configuration problem.
 
@@ -214,6 +218,7 @@ make telemetry-up        # Loki 127.0.0.1:3310 + Prometheus 127.0.0.1:9390 (Dock
 make datadog-fixture     # synthetic Datadog API on 127.0.0.1:8126
 make azure-fixture       # synthetic Azure Monitor API on 127.0.0.1:8128
 make cloudwatch-fixture  # synthetic AWS CloudWatch API on 127.0.0.1:8131
+make change-fixture      # synthetic GitHub and Argo CD change history on 127.0.0.1:8135
 ```
 
 Add the matching lines to `.env`. These values are synthetic, and the fixture modes refuse any non-local address:
@@ -240,6 +245,13 @@ CLOUDWATCH_AUTH_MODE=fixture
 CLOUDWATCH_REGION=us-east-1
 CLOUDWATCH_LOCAL_ENDPOINT_URL=http://127.0.0.1:8131
 CLOUDWATCH_RESOURCES_FILE=infra/cloudwatch/resources.fixture.yaml
+
+GITHUB_CHANGES_ENABLED=true
+GITHUB_CHANGES_API_URL=http://127.0.0.1:8135
+GITHUB_CHANGES_TOKEN=github_pat_fixture_readonly
+ARGOCD_URL=http://127.0.0.1:8135
+ARGOCD_TOKEN=argocd-fixture-readonly
+CHANGE_SOURCES_FILE=infra/changes/sources.fixture.yaml
 ```
 
 Then:
@@ -247,7 +259,8 @@ Then:
 2. Open **Integrations** and run **Test connection** for each source. CloudWatch reports *partly readable* on
    purpose: its fixture includes a missing and an access-denied log group.
 3. Open **Analyze data** → **Connected telemetry** and pick one source.
-4. Click its **Use the … fixture incident** button. Each source has its own fictional incident on its own date.
+4. Click its **Use the … fixture incident** button. Each source has its own fictional incident on its own date. The
+   CloudWatch incident also selects GitHub and Argo CD, whose fixture records the deployments of the same story.
 5. **Preview returned evidence** → **Create incident & start analysis**.
 
 When you're done, run `make telemetry-down`, stop the fixtures with Ctrl+C, and remove the lines from `.env`.
@@ -268,6 +281,9 @@ the required permissions, settings, limits and what the provider can and cannot 
 - **AWS CloudWatch:** a named profile (SSO works), a workload role or access keys, a region, and a mapping of
   services to log groups and metrics. Logs Insights is billed by the amount of data scanned.
   [Guide](docs/integrations/AWS_CLOUDWATCH.md) · [example IAM policy](infra/cloudwatch/iam-readonly-policy.example.json).
+- **GitHub / Argo CD change history:** a fine-grained GitHub token with read-only Metadata, Deployments and Actions
+  access, and/or an Argo CD token allowed only `applications, get`, plus a mapping of services to repositories,
+  environments, workflow files or applications. [Guide](docs/integrations/CHANGE_HISTORY.md).
 
 Restart the API after changing settings, then use **Test connection** on **Integrations**.
 
@@ -290,13 +306,14 @@ Details: [security model](docs/architecture/SECURITY.md).
 
 - **Experimental and single-user.** OpsPilot runs on one machine and one database, with shared role passphrases and no
   per-user accounts. Don't expose it to a network.
-- **Cloud connectors are untested against real accounts.** Datadog, Azure Monitor and AWS CloudWatch were verified
-  only against synthetic fixtures. Loki and Prometheus were verified only against local containers.
+- **Cloud connectors are untested against real accounts.** Datadog, Azure Monitor, AWS CloudWatch, GitHub and Argo
+  CD were verified only against synthetic fixtures. Loki and Prometheus were verified only against local containers.
 - **The model can be wrong.** Hypotheses and suggested fixes are written by a local model. Warnings catch common
   unsupported claims, but not all of them, and a read-only analysis never verifies a cause.
 - **Narrow simulator.** Six scenarios and six action types, written by the same author who designed the safety gates.
-- **Limited evidence from external sources.** Connected sources don't include deployment history, live health or
-  configuration, so those stay unknown in their investigations.
+- **Limited evidence from external sources.** Connected sources don't include live health, runtime configuration or
+  configuration-change records, and deployment history only for services mapped to GitHub or Argo CD, so the rest
+  stays unknown in their investigations.
 
 ## FAQ
 
@@ -350,7 +367,15 @@ describe a different incident, so with them you'll normally pick one source at a
 - *No accessible records* means the source answered with nothing, which doesn't prove nothing happened.
 - *Partly readable* means some of a source's data could be read and some couldn't.
 
-In all three cases OpsPilot treats the missing data as unknown, never as healthy.
+- *No change recorded* (GitHub, Argo CD) means the mapped source recorded no deployment or sync in its look-back;
+  changes made elsewhere are not covered.
+
+In all these cases OpsPilot treats the missing data as unknown, never as healthy or unchanged.
+
+**Does a deployment near the incident mean it caused it?**
+No. With GitHub or Argo CD configured, the agent cites the deployments it collected and ranks them by how close they
+are to the onset, but the report treats each one as a suspect to examine, not a proven cause. A hypothesis that blames
+a change without citing a collected record is flagged.
 
 **How do I delete what I've analyzed?**
 Use **Delete uploaded data** or **Delete snapshot** on the incident's page: it removes the files or snapshot, the
@@ -408,7 +433,7 @@ Contributing: [CONTRIBUTING.md](CONTRIBUTING.md) · [development guide](docs/dev
 
 - **Integrations:** [connectors and the provider contract](docs/integrations/CONNECTORS.md) ·
   [Datadog](docs/integrations/DATADOG.md) · [Azure Monitor](docs/integrations/AZURE_MONITOR.md) ·
-  [AWS CloudWatch](docs/integrations/AWS_CLOUDWATCH.md)
+  [AWS CloudWatch](docs/integrations/AWS_CLOUDWATCH.md) · [GitHub and Argo CD change history](docs/integrations/CHANGE_HISTORY.md)
 - **Architecture:** [system design](docs/architecture/SYSTEM_DESIGN.md) ·
   [agent workflow](docs/architecture/AGENT_WORKFLOWS.md) · [knowledge base and search](docs/architecture/RAG_PIPELINE.md) ·
   [API](docs/architecture/API_CONTRACTS.md) · [data model](docs/architecture/DATA_MODEL.md) ·

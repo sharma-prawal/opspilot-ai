@@ -1,4 +1,4 @@
-# Connected observability (v0.6; Datadog v0.9; Azure Monitor v0.10; AWS CloudWatch v0.11)
+# Connected observability (v0.6; Datadog v0.9; Azure Monitor v0.10; AWS CloudWatch v0.11; change history v0.13)
 
 OpsPilot can investigate real telemetry from your observability stack. You configure a connector, choose a service,
 an incident window and approved query templates, preview what comes back, and run the same LangGraph investigation
@@ -12,6 +12,7 @@ claimed from historical data.
 | Datadog | logs (search), metrics (timeseries query), APM spans (search) | **implemented in v0.9**, tested only against a synthetic contract fixture: [DATADOG.md](DATADOG.md). Events are not collected |
 | Azure Monitor / Application Insights | traces and exceptions (AppTraces, AppExceptions), requests and dependencies (AppRequests, AppDependencies), KQL-derived metrics, over one Log Analytics workspace | **implemented in v0.10**, tested only against a synthetic Logs API fixture; not verified against a real Azure workspace: [AZURE_MONITOR.md](AZURE_MONITOR.md). Native resource metrics, sovereign clouds and change history are not collected |
 | AWS CloudWatch | Logs Insights events from approved log groups, GetMetricData metrics of mapped ALB/ECS/Lambda/custom resources, one commercial-partition region | **implemented in v0.11** through the AWS SDK, tested only against a synthetic protocol fixture; not verified against a real AWS account: [AWS_CLOUDWATCH.md](AWS_CLOUDWATCH.md). CloudTrail, AWS Config and X-Ray are not collected |
+| GitHub · Argo CD (change history) | deployments and their statuses per mapped environment, runs of mapped deployment workflows (GitHub); sync history and failed or running operations of mapped applications (Argo CD) | **implemented in v0.13**, tested only against a synthetic fixture; not verified against a real GitHub organization or Argo CD: [CHANGE_HISTORY.md](CHANGE_HISTORY.md). Must be combined with a log, metric or trace source. Configuration-change records are not collected |
 | Custom adapters | any | in-tree today: implement the contract below. Out-of-tree plugins are planned for v0.15 ([roadmap](../ROADMAP.md#v015--custom-adapters-as-a-supported-extension-point)) |
 
 Thanos, Mimir and VictoriaMetrics expose the Prometheus query API, but they were not tested.
@@ -21,7 +22,8 @@ Thanos, Mimir and VictoriaMetrics expose the Prometheus query API, but they were
 1. **Connectors exist only when configured.** `LOKI_URL` and/or `PROMETHEUS_URL`, `DATADOG_ENABLED=true` with a
    documented `DATADOG_SITE` and keys, `AZURE_MONITOR_ENABLED=true` with a workspace ID and one explicit
    `AZURE_MONITOR_AUTH_MODE`, or `CLOUDWATCH_ENABLED=true` with a region, a resource mapping file and one explicit
-   `CLOUDWATCH_AUTH_MODE`, in the API environment. The API never accepts a URL, host, workspace, region, log group,
+   `CLOUDWATCH_AUTH_MODE`, in the API environment. Change history (v0.13) adds `GITHUB_CHANGES_ENABLED=true` with
+   `GITHUB_CHANGES_TOKEN`, and/or `ARGOCD_URL` with `ARGOCD_TOKEN`, both with `CHANGE_SOURCES_FILE`. The API never accepts a URL, host, workspace, region, log group,
    path, HTTP method or query text from a request.
 2. **Preview.** `POST /api/v1/incidents/connected/preview` runs each selected template for the affected service and
    each other affected service (up to 4 services, 40 queries) over one window (at most `TELEMETRY_MAX_WINDOW_HOURS`,
@@ -36,7 +38,8 @@ Thanos, Mimir and VictoriaMetrics expose the Prometheus query API, but they were
    retrieval still uses the RAG knowledge base (`opspilot-ops-read`), so telemetry and knowledge stay separate.
 5. **Report.** The RCA cites `loki/<template>/<service>:entry N`, `prometheus/<template>/<service>:point N` and
    `datadog/<template>/<service>:entry|point|span N`, `azure_monitor/<template>/<service>:entry|point|span N` and
-   `cloudwatch/<template>/<service>:entry|point N`. It
+   `cloudwatch/<template>/<service>:entry|point N`, and change records as `github/<template>/<service>:event N` or
+   `argocd/argocd_history/<service>:event N`. It
    lists every query in a "Telemetry queries (provenance)" table and gives recommended next steps. Download it as
    Markdown. **Delete snapshot**, or `make uploads-purge` after the retention period, removes the snapshot and its
    analyses.
@@ -44,7 +47,8 @@ Thanos, Mimir and VictoriaMetrics expose the Prometheus query API, but they were
 **What stays unknown.** Loki and Prometheus do not provide the following, so the agent and the report treat them as
 gaps, never as healthy or unchanged:
 
-- deployment and configuration-change history;
+- deployment and configuration-change history (v0.13: GitHub and Argo CD add the deployment history of mapped
+  services; configuration-change records and every unmapped service stay unknown);
 - traces (Datadog v0.9 adds indexed APM spans and Azure Monitor v0.10 adds Application Insights requests and
   dependencies; both may be partial or sampled);
 - live health, runtime configuration, datastore and queue state.
@@ -239,7 +243,7 @@ A provider implements `TelemetryConnector` (`packages/shared/opspilot_shared/con
 class TelemetryConnector(Protocol):
     id: str  # "loki", "prometheus", "datadog", "azure_monitor", "cloudwatch", ...
     kind: ConnectorKind
-    signal: Literal["log", "metric", "span"]  # primary signal
+    signal: Literal["log", "metric", "span", "event"]  # primary signal (v0.13: "event" = change history)
     signals: tuple[Signal, ...]  # v0.9: every signal its templates return (Datadog: log, metric, span)
 
     def info(self) -> dict: ...  # display-safe: endpoint, auth mode, label, templates, limits
@@ -256,7 +260,8 @@ Every provider must meet these requirements:
 
 1. **Input.** Only an approved `QueryTemplate`, a service slug and a bounded `FetchWindow`. Render the query
    with `templates.render` (or an equivalent that validates the service). Accept no free-form query, URL or path.
-2. **Output.** `FetchResult(provenance, logs | metrics | spans)`. A multi-signal provider names each template's
+2. **Output.** `FetchResult(provenance, logs | metrics | spans | events)` (v0.13: `events` are `EventRecord`s from a
+   change-history connector, whose provenance carries `changes`; they never make a snapshot usable on their own). A multi-signal provider names each template's
    `signal`; `provenance.signal` decides which `Dataset.collected` entry the query counts for:
    - Records are `LogRecord` / `MetricRecord` with `ts`, `ts_original` exactly as returned, `tz`, `service`,
      `service_source` (`record` if the record names it, `query` if it comes from the selector) and `source` of the

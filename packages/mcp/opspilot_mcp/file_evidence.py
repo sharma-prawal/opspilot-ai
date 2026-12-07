@@ -72,13 +72,19 @@ _BACKEND = {
     "datadog": "Datadog",
     "azure_monitor": "Azure Monitor",
     "cloudwatch": "AWS CloudWatch",
+    "github": "GitHub",
+    "argocd": "Argo CD",
 }
+_CHANGE_CONNECTORS = ("github", "argocd")  # v0.13: change-history sources (signal "event")
+_CHANGE_TOOLS = ("list_recent_deployments", "get_config_changes")
 _SIGNAL_OF = {
     "loki": ("log",),
     "prometheus": ("metric",),
     "datadog": ("log", "metric", "span"),
     "azure_monitor": ("log", "metric", "span"),
     "cloudwatch": ("log", "metric"),
+    "github": ("event",),
+    "argocd": ("event",),
 }
 _DD_SIGNALS = "Datadog logs, metrics and APM spans; Datadog events are not collected"
 # v0.10: what an Azure Monitor snapshot holds, and what it never holds.
@@ -115,6 +121,21 @@ def _not_in_snapshot(tool: str, connectors: tuple[str, ...]) -> str:
     return NOT_IN_SNAPSHOT[tool]
 
 
+def _change_sources(connectors: tuple[str, ...]) -> str:
+    return " and ".join(_BACKEND[c] for c in connectors if c in _CHANGE_CONNECTORS) or "the change-history sources"
+
+
+def _change_coverage(d: Dataset, connectors: tuple[str, ...]) -> dict[str, Any]:
+    """v0.13: what the collected change history covers, returned with every change-tool answer."""
+    names = _change_sources(connectors)
+    return {
+        "sources": names,
+        "services_with_change_history": list((d.collected or {}).get("event") or []),
+        "note": f"only changes recorded by {names} for the mapped services; a service not listed here has unknown "
+        "change history, and changes made outside these sources are not covered",
+    }
+
+
 def _no_change_history(connectors: tuple[str, ...]) -> str:
     if _v06(connectors):
         return NO_CHANGE_HISTORY
@@ -146,6 +167,13 @@ def _iso(dt: datetime) -> str:
     return dt.isoformat()
 
 
+def _is_iso(value: str) -> bool:
+    try:
+        return datetime.fromisoformat(value).tzinfo is not None
+    except ValueError:
+        return False
+
+
 def _short(*parts: str) -> str:
     return hashlib.sha256("|".join(parts).encode()).hexdigest()[:10]
 
@@ -175,7 +203,7 @@ class LoadedUpload:
 def _query_view(q: dict[str, Any]) -> dict[str, Any]:
     keys = ("id", "connector", "connector_name", "template_label", "service", "query", "start", "end", "step_seconds")
     view = {k: q.get(k) for k in (*keys, "limit", "status", "returned", "truncated", "unit")}
-    for k in ("signal", "site", "link", "workspace", "tables", "aws"):  # v0.9-v0.11 (absent from older snapshots)
+    for k in ("signal", "site", "link", "workspace", "tables", "aws", "changes"):  # v0.9-v0.13 (absent from older)
         if q.get(k) is not None:
             view[k] = q[k]
     if any("sampled telemetry" in str(i) for i in q.get("issues") or []):  # v0.10 Azure: ItemCount-weighted values
@@ -366,7 +394,10 @@ class UploadedEvidenceProvider:
             "get_config_changes": get_config_changes,
             "get_service_dependencies": get_service_dependencies,
         }
-        return handlers[tool](a, d)
+        result = handlers[tool](a, d)
+        if tool in _CHANGE_TOOLS and "event" in (d.collected or {}):
+            result["coverage"] = _change_coverage(d, connectors)
+        return result
 
 
 def _snapshot_gap(
@@ -375,7 +406,20 @@ def _snapshot_gap(
     collected = d.collected or {}
     svc = str(a.get("service") or "")
     v06 = _v06(connectors)
-    if tool in ("list_recent_deployments", "get_config_changes") and not d.events:
+    if tool in _CHANGE_TOOLS and "event" in collected:  # v0.13: GitHub / Argo CD change history was queried
+        if tool == "get_config_changes":
+            return (
+                f"not_available: configuration-change records are not collected; {_change_sources(connectors)} provide "
+                "deployments, deployment workflow runs and syncs (a configuration change shipped in a deployment "
+                "appears as that deployment); other configuration changes are unknown"
+            )
+        if not collected["event"]:
+            return (
+                f"not_available: change history could not be read from {_change_sources(connectors)} for any service; "
+                "whether a change happened is unknown"
+            )
+        return None
+    if tool in _CHANGE_TOOLS and not d.events:
         return _no_change_history(connectors)
     if tool == "search_logs" and svc not in collected.get("log", []):
         backend = "Loki" if v06 else f"{_backends(connectors, 'log')} log"
@@ -567,7 +611,9 @@ def list_recent_deployments(a: dict[str, Any], d: Dataset) -> dict[str, Any]:
         }
         consumed = {"id", "deployment_id", "deploy_id", "release_id", "version", "new_version", "to_version"}
         consumed |= {"release", "status", "result", "author", "user", "actor", "triggered_by", "previous_version"}
-        consumed |= {"from_version", "old_version"}
+        consumed |= {"from_version", "old_version", "finished_at", "completed_at"}
+        finished = _attr(e, "finished_at", "completed_at")
+        finished_at = _aware(finished, "finished_at") if finished and _is_iso(finished) else None
         out.append(
             {
                 "id": fields["id"] or f"upl-{_short(e.source)}",
@@ -576,7 +622,7 @@ def list_recent_deployments(a: dict[str, Any], d: Dataset) -> dict[str, Any]:
                 "version": fields["version"] or "unspecified",
                 "previous_version": _attr(e, "previous_version", "from_version", "old_version"),
                 "started_at": _iso(e.ts),
-                "finished_at": None,
+                "finished_at": _iso(finished_at) if finished_at else None,  # v0.13: when the change took effect
                 "status": fields["status"] or "unspecified",
                 "author": fields["author"] or "unspecified",
                 "change_summary": e.summary,
