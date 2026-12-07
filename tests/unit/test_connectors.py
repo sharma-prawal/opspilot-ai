@@ -62,6 +62,8 @@ def test_only_configured_connectors_exist_and_describe_holds_no_secret() -> None
         "datadog": False,  # v0.9: implemented, so listed as a connector and no longer as planned
         "azure_monitor": False,  # v0.10: likewise
         "cloudwatch": False,  # v0.11: likewise
+        "github": False,  # v0.13: change history
+        "argocd": False,
     }
     planned = " ".join(desc["planned"])
     assert "Datadog" not in planned and "Azure Monitor" not in planned and "CloudWatch" not in planned  # v0.11
@@ -376,7 +378,7 @@ def test_a_request_may_select_every_implemented_connector_once() -> None:
     from opspilot_shared.connectors.contract import ConnectorKind
 
     kinds = get_args(ConnectorKind)
-    assert MAX_SOURCES == len(kinds) == 5
+    assert MAX_SOURCES == len(kinds) == 7  # v0.13: GitHub and Argo CD
     body = {
         "service": "checkout-api",
         "affected_services": [],

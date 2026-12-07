@@ -1,5 +1,5 @@
-// Client helpers for connected observability (v0.6; Datadog v0.9; Azure Monitor v0.10; AWS CloudWatch v0.11). The API validates everything
-// again.
+// Client helpers for connected observability (v0.6; Datadog v0.9; Azure Monitor v0.10; AWS CloudWatch v0.11; GitHub and
+// Argo CD change history v0.13). The API validates everything again.
 import type {
   ChartSeries, ConnectionState, ConnectorId, ConnectorInfo, QueryProvenance, QueryTemplate, SignalState, TelemetrySignal,
 } from "./types";
@@ -52,8 +52,9 @@ export const DEMO_CLOUDWATCH = {
   affected: "checkout-service, api-gateway",
   severity: "SEV2",
   time: "2026-11-18T14:12",
-  /** The only source(s) holding this incident: loading it selects just these. */
-  sources: ["cloudwatch"] as ConnectorId[],
+  /** The only source(s) holding this incident: loading it selects just these. v0.13: the synthetic GitHub and Argo CD
+   * fixture (`make change-fixture`) holds the change history of the same story; unconfigured ones are skipped. */
+  sources: ["cloudwatch", "github", "argocd"] as ConnectorId[],
 };
 
 /** Loki tenant of the local demo setup (`make telemetry-up`, TELEMETRY_DEMO_TENANT). */
@@ -64,15 +65,28 @@ export const LOCAL_DEMO_TENANT = "opspilot-demo";
  * else, so the "Use the local demo incident" shortcut is not offered against a real Loki or Prometheus.
  */
 export function isLocalDemoSetup(connectors: Pick<ConnectorInfo, "id" | "configured" | "endpoint" | "tenant">[]): boolean {
-  return connectors.some((c) => {
-    if (c.id !== "loki" || !c.configured || c.tenant !== LOCAL_DEMO_TENANT || !c.endpoint) return false;
-    try {
-      const host = new URL(c.endpoint).hostname;
-      return host === "127.0.0.1" || host === "localhost" || host === "[::1]" || host === "::1";
-    } catch {
-      return false;
-    }
-  });
+  return connectors.some(
+    (c) => c.id === "loki" && c.configured && c.tenant === LOCAL_DEMO_TENANT && isLoopbackUrl(c.endpoint),
+  );
+}
+
+/** True for a loopback URL (a local fixture or container), never for a real service. */
+export function isLoopbackUrl(endpoint: string | undefined | null): boolean {
+  if (!endpoint) return false;
+  try {
+    const host = new URL(endpoint).hostname;
+    return host === "127.0.0.1" || host === "localhost" || host === "[::1]" || host === "::1";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Sources a synthetic demo incident may query: change-history connectors only when they point at the local fixture,
+ * so the CloudWatch fixture incident never sends its fictional services to a real GitHub or Argo CD.
+ */
+export function demoSources(connectors: Pick<ConnectorInfo, "id" | "endpoint">[]): ConnectorId[] {
+  return connectors.filter((c) => !CHANGE_CONNECTORS.includes(c.id) || isLoopbackUrl(c.endpoint)).map((c) => c.id);
 }
 
 /**
@@ -109,16 +123,27 @@ export function parseConnectedServices(raw: string): { services: string[]; inval
   return { services, invalid };
 }
 
-export const SIGNAL_LABEL: Record<TelemetrySignal, string> = { log: "Logs", metric: "Metrics", span: "APM spans" };
+export const SIGNAL_LABEL: Record<TelemetrySignal, string> = {
+  log: "Logs", metric: "Metrics", span: "APM spans", event: "Change history",
+};
+
+/** v0.13: connectors that return change history (what changed), never telemetry (the impact). */
+export const CHANGE_CONNECTORS: ConnectorId[] = ["github", "argocd"];
+
+export function isChangeSource(c: Pick<ConnectorInfo, "id">): boolean {
+  return CHANGE_CONNECTORS.includes(c.id);
+}
 
 /** Signal names per provider: Azure Monitor's span signal is Application Insights requests and dependencies. */
 export function signalLabel(sig: TelemetrySignal, connector?: ConnectorId | string): string {
-  if (connector === "azure_monitor") {
+  if (connector === "azure_monitor" && sig !== "event") {
     return { log: "Traces & exceptions", metric: "KQL metrics", span: "Requests & dependencies" }[sig];
   }
-  if (connector === "cloudwatch") {
+  if (connector === "cloudwatch" && sig !== "event") {
     return { log: "Logs Insights events", metric: "CloudWatch metrics", span: "Traces" }[sig];
   }
+  if (connector === "github" && sig === "event") return "Deployments & workflow runs";
+  if (connector === "argocd" && sig === "event") return "Sync history";
   return SIGNAL_LABEL[sig];
 }
 
@@ -216,32 +241,67 @@ export const AZURE_EMPTY_LABEL = "no accessible records";
 /** v0.11: a CloudWatch template selected for a service without that resource mapped is never sent to AWS. */
 export const NOT_QUERIED_LABEL = "not queried (no mapping)";
 
+/** v0.13: an empty change-history query means nothing was recorded in that source, not that nothing changed. */
+export const NO_CHANGE_RECORDED_LABEL = "no change recorded";
+
+/** True when nothing was sent for this query (its service or resource has no mapping). */
+export function notQueried(q: Partial<Pick<QueryProvenance, "aws" | "changes">>): boolean {
+  return Boolean(q.aws?.not_queried || q.changes?.not_queried);
+}
+
 export function queryStatusLabel(
-  q: Pick<QueryProvenance, "status" | "connector" | "returned" | "error"> & Partial<Pick<QueryProvenance, "aws" | "truncated">>,
+  q: Pick<QueryProvenance, "status" | "connector" | "returned" | "error">
+    & Partial<Pick<QueryProvenance, "aws" | "truncated" | "changes">>,
 ): string {
-  if (q.status === "error" && q.aws?.not_queried) return NOT_QUERIED_LABEL;
+  if (q.status === "error" && notQueried(q)) return NOT_QUERIED_LABEL;
   if (q.status === "error") return q.error?.kind.replace("_", " ") ?? "error";
   if (q.connector === "cloudwatch" && q.aws?.partial) return `${q.returned} records (partial)`;
-  if (q.status === "empty") return q.connector === "azure_monitor" ? AZURE_EMPTY_LABEL : "no data";
-  return `${q.returned} records`;
+  const change = CHANGE_CONNECTORS.includes(q.connector);
+  if (q.status === "empty") {
+    return q.connector === "azure_monitor" ? AZURE_EMPTY_LABEL : change ? NO_CHANGE_RECORDED_LABEL : "no data";
+  }
+  return change ? `${q.returned} change record${q.returned === 1 ? "" : "s"}${q.truncated ? " (truncated)" : ""}` : `${q.returned} records`;
+}
+
+/** v0.13: where a change-history query looked: repository with environments or workflows, or Argo CD applications. */
+export function changeScope(q: Pick<QueryProvenance, "changes">): string {
+  const c = q.changes;
+  if (!c) return "";
+  const parts = [c.repository, ...(c.environments ?? []), ...(c.workflows ?? []), ...(c.applications ?? [])];
+  const scope = parts.filter(Boolean).join(" · ");
+  return `${scope || "not mapped"}${typeof c.lookback_hours === "number" ? ` · look-back ${c.lookback_hours} h` : ""}`;
 }
 
 export function queryErrorHint(q: QueryProvenance): string {
   switch (q.error?.kind) {
-    case "auth_error": return "Authentication failed: check the read-only credentials or tenant in the API settings.";
+    case "auth_error": return q.connector === "github"
+      ? "GitHub rejected the token: check GITHUB_CHANGES_TOKEN (a fine-grained, read-only token) in the API settings."
+      : q.connector === "argocd"
+        ? "Argo CD rejected the token: check ARGOCD_TOKEN (an account limited to applications, get) in the API settings."
+        : "Authentication failed: check the read-only credentials or tenant in the API settings.";
     case "permission_denied": return q.connector === "azure_monitor"
       ? "The identity may not query this workspace: assign Log Analytics Data Reader on it."
       : q.connector === "cloudwatch"
         ? "AWS denied the read: grant the action shown (logs:StartQuery/GetQueryResults on the log group, or cloudwatch:GetMetricData) to the read-only role."
-        : "The credentials were accepted but may not read this product: grant the read permission shown.";
+        : q.connector === "github"
+          ? "GitHub refused the read: give the token Deployments and Actions read access to this repository (or wait for the rate limit)."
+          : q.connector === "argocd"
+            ? "Argo CD refused the read: allow the token's role applications, get on this application."
+            : "The credentials were accepted but may not read this product: grant the read permission shown.";
     case "not_configured": return q.connector === "cloudwatch"
       ? "Not sent to AWS: map this resource for the service in CLOUDWATCH_RESOURCES_FILE to collect it."
-      : q.error?.message ?? "";
+      : CHANGE_CONNECTORS.includes(q.connector)
+        ? `Not queried: ${q.error?.message ?? "map this service in CHANGE_SOURCES_FILE"}. Its change history stays unknown.`
+        : q.error?.message ?? "";
     case "unsupported": return q.connector === "azure_monitor"
       ? "This table is not in the workspace, so this signal stays unknown for the service."
       : "This product is not available for the account or site.";
     case "not_found": return q.connector === "cloudwatch"
       ? "The log group does not exist in this region and account: check the mapping and CLOUDWATCH_REGION."
+      : q.connector === "github"
+        ? "The repository or workflow was not found (or the token cannot see it): check CHANGE_SOURCES_FILE."
+        : q.connector === "argocd"
+          ? "The application was not found (or the token's project cannot see it): check CHANGE_SOURCES_FILE."
       : "The workspace or API path was not found: check the configured identifier.";
     case "rate_limited": return "The provider rate-limited the query; retry later or select fewer templates or services.";
     case "unavailable": case "timeout": return q.connector === "cloudwatch"

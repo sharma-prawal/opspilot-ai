@@ -196,6 +196,32 @@ Full detail: [AWS_CLOUDWATCH.md](../integrations/AWS_CLOUDWATCH.md). Decisions D
     `logs:DescribeLogGroups` have no resource-level scoping.
   - Logs Insights is billed by scanned volume; OpsPilot bounds queries and records scan statistics but cannot cap cost.
 
+## Change history: GitHub and Argo CD (v0.13)
+
+Full detail: [CHANGE_HISTORY.md](../integrations/CHANGE_HISTORY.md). Decisions D148–D154.
+
+- **Destination.** The configured `GITHUB_CHANGES_API_URL` (default `https://api.github.com`) and `ARGOCD_URL` only,
+  HTTPS (loopback HTTP for the fixture), through `ReadOnlyHttp`: no redirects, `trust_env` off, timeouts, size limits.
+- **Read-only surface.** `GET` only, to paths built from `CHANGE_SOURCES_FILE`: a repository's metadata, deployments,
+  one deployment's statuses (numeric ID, fixed pattern), one workflow file's runs; Argo CD `/api/version` and one
+  application. No sync, rollback, re-run, dispatch, comment or any other write is reachable from the connector, MCP
+  or the agent.
+- **Scope.** The mapping is the allowlist (≤ 25 services; ≤ 5 environments, workflow files and applications each);
+  nothing is enumerated and services are never inferred from names. Requests carry connector/template IDs, service
+  names and a window only; repositories, paths and URLs in a request are 422. The templates are built in and cannot be
+  overridden by `TELEMETRY_TEMPLATES_FILE`.
+- **Credentials.** Dedicated `GITHUB_CHANGES_TOKEN` and `ARGOCD_TOKEN` (`SecretStr`), sent only as `Authorization`
+  headers, never returned, logged or stored in snapshots; a `GITHUB_TOKEN` in the shell is never used.
+  `GITHUB_CHANGES_`, `ARGOCD_` and `CHANGE_` are on the web-process denylist. Classic GitHub tokens are flagged
+  because they can write.
+- **Bounds.** Look-back 1–72 h (default 24); ≤ 3 deployment pages and ≤ 20 status look-ups per environment query;
+  ≤ 100 events per query; one retry.
+- **Residual risk.**
+  - Not verified against a real GitHub organization or Argo CD; tested only against a synthetic fixture.
+  - OpsPilot cannot verify that a token is read-only: use a fine-grained token and an `applications, get` role.
+  - Commit messages and deployment descriptions are stored as evidence text; credential-like values are redacted, and
+    the text is treated as data, never as instructions.
+
 ## Safety gates on model proposals (Phase B)
 
 Prompt injection and over-eager models both show up as unwarranted proposals. Measured on the first live

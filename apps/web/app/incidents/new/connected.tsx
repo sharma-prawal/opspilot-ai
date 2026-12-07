@@ -9,7 +9,7 @@ import { SeriesChart } from "@/components/visuals";
 import { api } from "@/lib/api";
 import {
   DEMO_AZURE, DEMO_CLOUDWATCH, DEMO_CONNECTED, DEMO_DATADOG, TABLE_STATE, demoSelection, isLocalDemoSetup, connectedService, parseConnectedServices, SIGNAL_STATE, STATE_LABEL, defaultWindow, queryErrorHint, queryStatusLabel,
-  signalLabel, signalsOf, templateSignal, utcIso, windowProblem,
+  changeScope, demoSources, isChangeSource, signalLabel, signalsOf, templateSignal, utcIso, windowProblem,
 } from "@/lib/connectors";
 import { utcTime } from "@/lib/format";
 import { ModelName } from "@/lib/models";
@@ -41,11 +41,18 @@ function recordText(r: NormalizedRecord): string {
     const sampled = typeof r.attributes?.["azure.item_count"] === "number" ? ` · represents ${r.attributes["azure.item_count"]} sampled items` : "";
     return `${r.status === "error" ? "ERROR " : ""}${r.name}${dur}${parent}${partial}${sampled}${r.status_message ? ` — ${r.status_message}` : ""}`;
   }
+  if (r.summary !== undefined) {
+    const a = r.attributes ?? {};
+    const version = typeof a.version === "string" ? ` · ${a.version}` : "";
+    const status = typeof a.status === "string" ? ` · ${a.status}` : "";
+    return `${r.event_type ?? "event"}${version}${status} — ${r.summary}`;
+  }
   return "";
 }
 
 const TABS: { key: TelemetrySignal; label: string }[] = [
   { key: "log", label: "Logs" }, { key: "metric", label: "Metrics" }, { key: "span", label: "Spans / requests" },
+  { key: "event", label: "Change history" },
 ];
 
 function ConnectorCard({
@@ -87,7 +94,20 @@ function ConnectorCard({
         </p>
       ) : (
         <>
-          {c.id === "cloudwatch" ? (
+          {isChangeSource(c) ? (
+            <p className="mt-1 text-[11px] text-muted">
+              <span className="font-mono">{c.endpoint}</span> · auth: {c.auth}
+              {c.token_kind ? <> ({c.token_kind})</> : null}
+              {" "}· {c.id === "github" ? "repositories" : "applications"}{" "}
+              <span className="font-mono">{(c.id === "github" ? c.repositories : c.applications)?.join(", ") || "none"}</span>
+              {" "}· services from <span className="font-mono">CHANGE_SOURCES_FILE</span>: <span className="font-mono">{c.mapped_services?.join(", ") || "none"}</span>
+              {" "}· look-back {c.lookback_hours ?? 24} h · <Badge tone="neutral" className="text-[10px]">read-only</Badge>
+              <span className="mt-0.5 block">
+                Change history says what changed, not the impact: select a log, metric or trace source too. A service
+                that is not mapped is not queried and its change history stays unknown.
+              </span>
+            </p>
+          ) : c.id === "cloudwatch" ? (
             <p className="mt-1 text-[11px] text-muted">
               region <span className="font-mono">{c.region}</span> ({c.partition}) · auth: {c.auth}
               {c.profile ? <> · profile <span className="font-mono">{c.profile}</span></> : null}
@@ -255,7 +275,11 @@ export function ConnectedView() {
 
   const previewM = useMutation({
     mutationFn: () => api.connectedPreview(body()),
-    onSuccess: (p) => { setPreview(p); setTab(p.summary.records.log ? "log" : p.summary.records.metric ? "metric" : "span"); },
+    onSuccess: (p) => {
+      setPreview(p);
+      const r = p.summary.records;
+      setTab(r.log ? "log" : r.metric ? "metric" : r.span ? "span" : r.event ? "event" : "log");
+    },
   });
 
   const create = useMutation({
@@ -291,7 +315,11 @@ export function ConnectedView() {
     setService(demo.service);
     setAffected(demo.affected);
     setSeverity(demo.severity);
-    setEnabled(demoSelection(demo, configured.map((c) => c.id)));
+    const allowed = demoSources(configured);
+    setEnabled({
+      ...demoSelection(demo, allowed),
+      ...Object.fromEntries(configured.filter((c) => !allowed.includes(c.id)).map((c) => [c.id, false])),
+    });
     setIncidentTime(demo.time);
   }
   // The local demo incidents only exist in the local test setups: Loki/Prometheus (`make telemetry-up`) and the
@@ -320,7 +348,7 @@ export function ConnectedView() {
         subtitle={
           <span>
             Query your configured Grafana Loki, Prometheus, Datadog, Azure Monitor or AWS CloudWatch for one incident window with approved templates,
-            check what came back, then investigate with the local model{" "}
+            optionally with GitHub or Argo CD change history, check what came back, then investigate with the local model{" "}
             <ModelName kind="llm" className="font-mono text-xs text-text" /> — read-only: it suggests
             remediation but never executes it.
           </span>
@@ -353,10 +381,11 @@ export function ConnectedView() {
             <code className="font-mono">PROMETHEUS_URL</code>, <code className="font-mono">DATADOG_ENABLED</code> with
             the Datadog site and keys, <code className="font-mono">AZURE_MONITOR_ENABLED</code> with a workspace ID
             and credentials, and/or <code className="font-mono">CLOUDWATCH_ENABLED</code> with a region, resource mapping
-            and AWS authentication mode in the API environment (see .env.example) and restart the API. For local test
-            setups with synthetic data run <code className="font-mono">make telemetry-up</code>,{" "}
+            and AWS authentication mode in the API environment (see .env.example) and restart the API; change history
+            (<code className="font-mono">GITHUB_CHANGES_ENABLED</code>, <code className="font-mono">ARGOCD_URL</code>)
+            needs one of them too. For local test setups with synthetic data run <code className="font-mono">make telemetry-up</code>,{" "}
             <code className="font-mono">make datadog-fixture</code>, <code className="font-mono">make azure-fixture</code>{" "}
-            or <code className="font-mono">make cloudwatch-fixture</code>.
+            or <code className="font-mono">make cloudwatch-fixture</code> (with <code className="font-mono">make change-fixture</code>).
           </Empty>
         </Card>
       ) : (
@@ -464,16 +493,19 @@ export function ConnectedView() {
                 actions={<Badge tone={preview.usable ? "success" : "danger"}>{preview.usable ? "ready" : "no data"}</Badge>}>
                 {!preview.usable && (
                   <div role="status" className="mb-4 rounded-lg border border-danger/30 bg-danger-soft/30 p-3 text-xs text-text">
-                    {failed.length
+                    {preview.summary.records.event && !preview.summary.records.log && !preview.summary.records.metric && !preview.summary.records.span
+                      ? "Only change history came back. It says what changed, not the impact: select a log, metric or trace source whose queries return records."
+                      : failed.length
                       ? "The queries failed — see the errors below. Fix the connector, then refresh the preview."
                       : "The queries succeeded but returned no data for this window and these services. Check the window and the service name."}
                   </div>
                 )}
-                <div className={`grid grid-cols-2 gap-3 ${preview.collected.span ? "sm:grid-cols-5" : "sm:grid-cols-4"}`}>
+                <div className={`grid grid-cols-2 gap-3 ${["sm:grid-cols-4", "sm:grid-cols-5", "sm:grid-cols-6"][Number(!!preview.collected.span) + Number(!!preview.collected.event)]}`}>
                   {[
                     ["Log lines", preview.summary.records.log],
                     ["Metric points", preview.summary.records.metric],
                     ...(preview.collected.span ? [["Spans", preview.summary.records.span ?? 0]] : []),
+                    ...(preview.collected.event ? [["Change records", preview.summary.records.event ?? 0]] : []),
                     ["Queries", preview.queries.length],
                     ["Failed queries", failed.length],
                   ].map(([k, v]) => (
@@ -494,8 +526,20 @@ export function ConnectedView() {
                       <dd className="font-mono text-text">{preview.collected.span.join(", ") || "— (unknown)"}</dd>
                     </>
                   )}
+                  {preview.collected.event && (
+                    <>
+                      <dt className="text-muted">Change history read for</dt>
+                      <dd className="text-text">
+                        <span className="font-mono">{preview.collected.event.join(", ") || "— (unknown)"}</span>
+                        <span className="block text-[11px] text-muted">Only the mapped repositories and applications; changes made elsewhere are not covered.</span>
+                      </dd>
+                    </>
+                  )}
                   <dt className="text-muted">Time range</dt>
-                  <dd className="text-text">{utcTime(preview.summary.start)} → {utcTime(preview.summary.end)}</dd>
+                  <dd className="text-text">
+                    {utcTime(preview.summary.start)} → {utcTime(preview.summary.end)}
+                    {preview.summary.records.event ? <span className="text-muted"> (includes the change-history look-back)</span> : null}
+                  </dd>
                   <dt className="text-muted">Redacted</dt>
                   <dd className="text-text">{preview.summary.redactions} credential-like value(s)</dd>
                 </dl>
@@ -522,6 +566,8 @@ export function ConnectedView() {
                               </span>
                             ) : q.aws?.metrics?.length ? (
                               <span className="block text-[10px] text-muted">{q.aws.region} · period {q.aws.period_seconds} s · statistic {q.aws.metrics.map((m) => m.stat).join(", ")}</span>
+                            ) : q.changes ? (
+                              <span className="block text-[10px] text-muted">change history · <span className="font-mono">{changeScope(q)}</span></span>
                             ) : null}
                             <code className="mt-0.5 block max-w-sm break-all font-mono text-[10px] text-muted">{q.query}</code>
                             {q.link?.startsWith("https://") && (
@@ -542,7 +588,7 @@ export function ConnectedView() {
                 </div>
                 <div className="mt-5">
                   <div className="flex gap-1" role="tablist" aria-label="Sample records">
-                    {TABS.filter((t) => t.key !== "span" || preview.collected.span).map(({ key: k, label }) => (
+                    {TABS.filter((t) => (t.key !== "span" || preview.collected.span) && (t.key !== "event" || preview.collected.event)).map(({ key: k, label }) => (
                       <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
                         className={`rounded-md border px-2.5 py-1 text-xs font-medium cursor-pointer ${tab === k ? "border-accent bg-accent-soft text-accent" : "border-border text-muted hover:text-text"}`}>
                         {label} ({preview.summary.records[k] ?? 0})
@@ -601,10 +647,12 @@ export function ConnectedView() {
             </Card>
             <Card title="Not available from connected telemetry">
               <p className="text-xs leading-relaxed text-text-muted">
-                Deployment and config-change history, live health, runtime configuration, datastore and queue state;
+                Configuration-change records (and deployment history unless GitHub or Argo CD is mapped for the
+                service), live health, runtime configuration, datastore and queue state;
                 traces too, unless Datadog APM spans or Application Insights requests/dependencies are collected (a
                 bounded, possibly sampled set, so a trace can be partial). AWS CloudWatch contributes Logs Insights
-                events and metrics of mapped resources only (no CloudTrail, AWS Config or X-Ray). The agent treats what
+                events and metrics of mapped resources only (no CloudTrail, AWS Config or X-Ray). GitHub and Argo CD add
+                the deployments, workflow runs and syncs of mapped services: recorded changes, not proof of cause. The agent treats what
                 is missing as unknown and the report lists it as a gap. Connectors for custom sources are planned, not
                 implemented.
               </p>

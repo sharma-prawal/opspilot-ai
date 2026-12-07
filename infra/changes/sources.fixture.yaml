@@ -1,0 +1,21 @@
+# Synthetic change-history mapping for scripts/change_history_fixture.py (fictional organisation acme-shop).
+# This file is the allowlist: only these repositories, environments, workflow files and Argo CD applications are ever
+# requested. See docs/integrations/CHANGE_HISTORY.md. Fixture tokens (loopback only, not secrets):
+#   GITHUB_CHANGES_TOKEN=github_pat_fixture_readonly   ARGOCD_TOKEN=argocd-fixture-readonly
+services:
+  inventory-service:
+    github:
+      repository: acme-shop/inventory-service
+      environments: [production]
+      workflows: [deploy.yml]
+  pricing-service:
+    github:
+      repository: acme-shop/pricing-service
+      environments: [production]
+  checkout-service:   # no deployment in the look-back
+    github:
+      repository: acme-shop/checkout-service
+      environments: [production]
+  api-gateway:        # deployed by Argo CD
+    argocd:
+      applications: [shop-api-gateway-prod]

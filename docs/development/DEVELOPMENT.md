@@ -56,13 +56,17 @@ but real PostgreSQL, the real LangGraph checkpointer and the real MCP protocol (
 | AWS CloudWatch connector (v0.11): auth isolation, region/endpoint checks, mapping validation, Logs Insights lifecycle (polling ceiling, StopQuery cleanup, cancellation, concurrency), metrics (exact dimensions, pagination, gaps, units), web-env isolation | `tests/unit/test_cloudwatch_connector.py` (botocore `Stubber` + `scripts/cloudwatch_fixture.py` through the real SDK) |
 | CloudWatch snapshot investigation and HTTP contract | `tests/unit/test_cloudwatch_investigation.py`, `tests/integration/test_cloudwatch_api.py` |
 | CloudWatch browser journeys (`E2E_CLOUDWATCH=1`) | `apps/web/e2e/cloudwatch.spec.ts` |
+| GitHub / Argo CD change history (v0.13): mapping validation, GET-only fixed paths, look-back, not-queried vs empty, 403/404, rollback inference, snapshot coverage, env isolation | `tests/unit/test_change_connectors.py` (`scripts/change_history_fixture.py` on loopback) |
+| Change history in the investigation, report and HTTP contract | `tests/unit/test_change_investigation.py`, `tests/integration/test_change_history_api.py` |
+| Change-history browser journey (`E2E_CHANGES=1 E2E_CLOUDWATCH=1`) | `apps/web/e2e/changes.spec.ts` |
 
 ### Connector fixtures for E2E
 
 `make e2e` starts only the API, the web server and the database checks. Opt-in variables add synthetic providers to
 the isolated E2E API process only (never a real account): `E2E_TELEMETRY=1` (after `make telemetry-up`),
 `E2E_DATADOG=1`, `E2E_AZURE=1`, `E2E_CLOUDWATCH=1` (fixture on 127.0.0.1:8133, mapping
-`infra/cloudwatch/resources.fixture.yaml`). Without them those providers show as not configured.
+`infra/cloudwatch/resources.fixture.yaml`), `E2E_CHANGES=1` (GitHub and Argo CD fixture on 127.0.0.1:8137, mapping
+`infra/changes/sources.fixture.yaml`). Without them those providers show as not configured.
 
 ## Adding things
 

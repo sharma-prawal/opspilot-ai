@@ -43,6 +43,16 @@ export default defineConfig({
           timeout: 60_000,
         }]
       : []),
+    // v0.13: E2E_CHANGES=1 serves the synthetic GitHub / Argo CD change-history fixture on loopback (never a real
+    // GitHub organization or Argo CD).
+    ...(process.env.E2E_CHANGES
+      ? [{
+          command: `uv run python ../../scripts/change_history_fixture.py --port ${process.env.E2E_CHANGES_PORT ?? 8137}`,
+          url: `http://127.0.0.1:${process.env.E2E_CHANGES_PORT ?? 8137}/_fixture/state`,
+          reuseExistingServer: false,
+          timeout: 60_000,
+        }]
+      : []),
     {
       command: "../../scripts/e2e-api.sh",
       url: `${E2E_API_URL}/health/live`,

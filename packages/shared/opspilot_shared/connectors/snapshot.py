@@ -9,6 +9,9 @@ What was not collected stays unknown: ``Dataset.collected`` names, per signal, t
 succeeded; the evidence provider reports any other (signal, service) as unavailable rather than as "no data".
 v0.9: the signal of each query comes from its template (a Datadog connector returns logs, metrics and spans); a
 ``span`` entry exists only when a span-capable connector was selected, so v0.6 Loki/Prometheus snapshots are unchanged.
+v0.13: change-history connectors (GitHub, Argo CD) add ``EventRecord`` deployments and an ``event`` entry in
+``collected``; it exists only when one of them was selected, so earlier snapshots are unchanged. Change events alone
+never make a snapshot usable: an investigation needs telemetry to describe the impact.
 """
 
 from __future__ import annotations
@@ -96,6 +99,14 @@ async def collect(
             if (sp.trace_id, sp.span_id) not in seen_spans:
                 seen_spans.add((sp.trace_id, sp.span_id))
                 spans.append(sp)
+    events, seen_events = [], set()
+    for res in results:  # two change templates can report the same deployment: keep its first occurrence
+        for ev in res.events:
+            event_key = (ev.service, ev.ts.isoformat(), ev.type_original, ev.summary)
+            if event_key not in seen_events:
+                seen_events.add(event_key)
+                events.append(ev)
+    events.sort(key=lambda e: e.ts)
     warnings: list[str] = []
     if len(logs) + len(metrics) + len(spans) > MAX_RECORDS:
         warnings.append(f"more than {MAX_RECORDS} records were returned; the oldest were dropped")
@@ -108,20 +119,27 @@ async def collect(
     collected: dict[str, set[str]] = {"log": set(), "metric": set()}
     if span_capable:
         collected["span"] = set()
+    if any("event" in c.signals for c, _, _ in plan):
+        collected["event"] = set()
     for res in results:
         q = res.provenance
         signal = q.returns
-        if q.status == "error":
+        if q.status == "error" and (q.changes or {}).get("not_queried"):  # v0.13: no mapping, nothing was sent
+            warnings.append(f"{q.id} not queried (no mapping in CHANGE_SOURCES_FILE)")
+        elif q.status == "error":
             err = q.error or {}
             warnings.append(f"{q.id} failed ({err.get('kind', 'error')}): {err.get('message', '')}")
         else:
             collected[signal].add(q.service)
-            if q.status == "empty":
+            if q.status == "empty" and signal == "event":  # v0.13: nothing recorded in the mapped sources only
+                warnings.append(f"{q.id} recorded no change in its look-back (changes made elsewhere are not covered)")
+            elif q.status == "empty":
                 warnings.append(f"{q.id} returned no data for this window")
         warnings += [f"{q.id}: {i}" for i in q.issues]
-    for signal, label in (("log", "logs"), ("metric", "metrics"), ("span", "traces/spans")):
-        if signal in selected:
-            missing = [s for s in dict.fromkeys(services) if s not in collected[signal]]
+    labels = (("log", "logs"), ("metric", "metrics"), ("span", "traces/spans"), ("event", "change history"))
+    for wanted, label in labels:
+        if wanted in selected:
+            missing = [s for s in dict.fromkeys(services) if s not in collected[wanted]]
             if missing:
                 warnings.append(f"no {label} could be collected for {', '.join(missing)}; they stay unknown")
     if "metric" not in selected:
@@ -131,6 +149,7 @@ async def collect(
         logs=logs,
         metrics=metrics,
         spans=spans,
+        events=events,
         warnings=warnings,
         collected={k: sorted(v) for k, v in collected.items()},
     )

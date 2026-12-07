@@ -9,6 +9,8 @@ import httpx
 from opspilot_shared.config import Settings
 from opspilot_shared.connectors.azure_monitor import AzureMonitorConnector
 from opspilot_shared.connectors.base import Limits
+from opspilot_shared.connectors.change_sources import ChangeSources, load_change_sources
+from opspilot_shared.connectors.changes import ArgoCDConnector, GitHubConnector
 from opspilot_shared.connectors.cloudwatch_resources import load_resources
 from opspilot_shared.connectors.contract import ConnectorError, TelemetryConnector
 from opspilot_shared.connectors.datadog import DatadogConnector
@@ -38,6 +40,18 @@ KNOWN = {
         "signals": ["log", "metric"],
         "env": "CLOUDWATCH_ENABLED=true, CLOUDWATCH_REGION, CLOUDWATCH_RESOURCES_FILE and a CLOUDWATCH_AUTH_MODE with "
         "its credentials",
+    },
+    "github": {
+        "name": "GitHub",
+        "signal": "event",
+        "signals": ["event"],
+        "env": "GITHUB_CHANGES_ENABLED=true, GITHUB_CHANGES_TOKEN and CHANGE_SOURCES_FILE",
+    },
+    "argocd": {
+        "name": "Argo CD",
+        "signal": "event",
+        "signals": ["event"],
+        "env": "ARGOCD_URL, ARGOCD_TOKEN and CHANGE_SOURCES_FILE",
     },
 }
 # Shown in the UI and docs so planned work is never mistaken for an implemented connector.
@@ -157,6 +171,38 @@ class ConnectorRegistry:
                 )  # type: ignore[assignment]
             except ConnectorError as exc:
                 problems["cloudwatch"] = exc.message
+        if settings.github_changes_enabled or settings.argocd_url.strip():  # v0.13 change history
+            sources: ChangeSources | None = None
+            try:
+                sources = load_change_sources(settings.change_sources_file)
+            except ConnectorError as exc:
+                for cid, on in (("github", settings.github_changes_enabled), ("argocd", settings.argocd_url.strip())):
+                    if on:
+                        problems[cid] = exc.message
+            if sources is not None and settings.github_changes_enabled:
+                try:
+                    connectors["github"] = GitHubConnector(
+                        token=settings.github_changes_token.get_secret_value(),
+                        sources=sources,
+                        limits=limits,
+                        api_url=settings.github_changes_api_url,
+                        lookback_hours=settings.change_lookback_hours,
+                        transport=transports.get("github"),
+                    )
+                except ConnectorError as exc:
+                    problems["github"] = exc.message
+            if sources is not None and settings.argocd_url.strip():
+                try:
+                    connectors["argocd"] = ArgoCDConnector(
+                        url=settings.argocd_url,
+                        token=settings.argocd_token.get_secret_value(),
+                        sources=sources,
+                        limits=limits,
+                        lookback_hours=settings.change_lookback_hours,
+                        transport=transports.get("argocd"),
+                    )
+                except ConnectorError as exc:
+                    problems["argocd"] = exc.message
         return cls(connectors, problems, template_problems)
 
     def get(self, connector_id: str) -> TelemetryConnector:

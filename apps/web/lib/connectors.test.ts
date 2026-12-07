@@ -126,6 +126,44 @@ describe("demo incidents select only their own sources", () => {
     });
     expect(demoSelection(DEMO_AZURE, ["azure_monitor", "loki"])).toEqual({ azure_monitor: true, loki: false });
     expect(demoSelection(DEMO_CLOUDWATCH, ["cloudwatch"])).toEqual({ cloudwatch: true });
+    // v0.13: the CloudWatch story also selects the synthetic change history, when configured
+    expect(demoSelection(DEMO_CLOUDWATCH, ["cloudwatch", "github", "argocd", "loki"])).toEqual({
+      cloudwatch: true, github: true, argocd: true, loki: false,
+    });
+  });
+});
+
+describe("v0.13 change-history helpers", () => {
+  it("labels change queries as change records, never as 'no change' or as collected when unmapped", async () => {
+    const { NOT_QUERIED_LABEL, NO_CHANGE_RECORDED_LABEL, changeScope, isChangeSource, queryErrorHint, signalLabel } =
+      await import("./connectors");
+    expect(isChangeSource({ id: "github" })).toBe(true);
+    expect(isChangeSource({ id: "cloudwatch" })).toBe(false);
+    expect(signalLabel("event", "github")).toBe("Deployments & workflow runs");
+    expect(signalLabel("event", "argocd")).toBe("Sync history");
+    expect(signalLabel("event", "cloudwatch")).toBe("Change history");
+    expect(queryStatusLabel({ status: "ok", connector: "github", returned: 1, error: null })).toBe("1 change record");
+    expect(queryStatusLabel({ status: "empty", connector: "argocd", returned: 0, error: null }))
+      .toBe(NO_CHANGE_RECORDED_LABEL);
+    const unmapped = { status: "error", connector: "github", returned: 0,
+      error: { kind: "not_configured", message: "audit-worker is not mapped" }, changes: { not_queried: true } } as const;
+    expect(queryStatusLabel(unmapped)).toBe(NOT_QUERIED_LABEL);
+    expect(queryErrorHint(unmapped as never)).toContain("stays unknown");
+    expect(changeScope({ changes: { repository: "acme/inv", environments: ["production"], lookback_hours: 24 } }))
+      .toBe("acme/inv · production · look-back 24 h");
+    expect(changeScope({ changes: { applications: ["shop-api-prod"] } })).toBe("shop-api-prod");
+    expect(changeScope({ changes: { not_queried: true } })).toBe("not mapped");
+    const denied = { connector: "github", error: { kind: "permission_denied", message: "x" } } as never;
+    expect(queryErrorHint(denied)).toContain("Deployments and Actions read");
+  });
+
+  it("lets a demo incident query change history only on the local fixture", async () => {
+    const { demoSources } = await import("./connectors");
+    expect(demoSources([
+      { id: "cloudwatch", endpoint: "http://127.0.0.1:8131" },
+      { id: "github", endpoint: "http://127.0.0.1:8135" },
+      { id: "argocd", endpoint: "https://argocd.example.com" },
+    ])).toEqual(["cloudwatch", "github"]);
   });
 });
 

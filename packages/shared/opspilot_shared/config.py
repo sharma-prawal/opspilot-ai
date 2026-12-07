@@ -132,6 +132,16 @@ class Settings(BaseSettings):
     cloudwatch_max_records: int = Field(default=500, ge=10, le=2000)  # events per Logs Insights query
     cloudwatch_query_timeout_seconds: float = Field(default=60.0, ge=5, le=300)  # polling ceiling per query
     cloudwatch_local_endpoint_url: str = ""  # synthetic fixture only; loopback addresses only (auth mode "fixture")
+    # v0.13 change history (read-only): GitHub deployments and workflow runs, Argo CD sync history, for the services
+    # mapped in CHANGE_SOURCES_FILE. Dedicated variables: a GITHUB_TOKEN or ARGOCD_AUTH_TOKEN in the shell (gh, argocd
+    # CLIs) is never read. docs/integrations/CHANGE_HISTORY.md
+    change_sources_file: Path | None = None  # service → repository/environments/workflows/applications (YAML)
+    change_lookback_hours: float = Field(default=24.0, ge=1, le=72)  # change queries reach this far back
+    github_changes_enabled: bool = False
+    github_changes_api_url: str = "https://api.github.com"  # GitHub Enterprise Server: https://<host>/api/v3
+    github_changes_token: SecretStr = SecretStr("")  # fine-grained, read-only: Deployments, Actions, Metadata
+    argocd_url: str = ""  # Argo CD API server, e.g. https://argocd.example.com (enables the connector)
+    argocd_token: SecretStr = SecretStr("")  # token of a read-only project role or account ("applications, get")
     telemetry_templates_file: Path | None = None  # extra/overriding query templates (JSON), see docs
     telemetry_timeout_seconds: float = Field(default=10.0, gt=0, le=60)
     telemetry_max_window_hours: float = Field(default=6.0, gt=0, le=24)

@@ -95,6 +95,7 @@ class HttpConnector:
             self.base_url,
             allowed_paths=self.allowed_paths(),
             allowed_post_paths=self.allowed_post_paths(),
+            allowed_path_patterns=self.allowed_path_patterns(),
             headers=hdrs,
             auth=http_auth or ((username, password) if username and not bearer_token else None),
             secrets=[bearer_token, password, *(hdrs.values() if headers else [])],
@@ -111,6 +112,11 @@ class HttpConnector:
 
     def allowed_post_paths(self) -> list[str]:
         """Read-only query endpoints that the provider serves as POST (v0.9). None for Loki and Prometheus."""
+        return []
+
+    def allowed_path_patterns(self) -> list[str]:
+        """v0.13: fixed regular expressions (full match) for GET paths that embed a numeric ID returned by the backend.
+        None for the telemetry connectors."""
         return []
 
     def extra_info(self) -> dict[str, Any]:

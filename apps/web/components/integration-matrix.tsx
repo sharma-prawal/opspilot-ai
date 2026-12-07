@@ -60,6 +60,14 @@ export function IntegrationMatrix() {
       access: "Read-only (Logs Insights queries, GetMetricData)",
       auth: "AWS profile / workload role / access keys",
     },
+    {
+      name: "GitHub · Argo CD",
+      icon: "connector",
+      signals: "Change history (deployments · workflow runs · syncs)",
+      state: "Implemented",
+      access: "Read-only GET (mapped repositories / applications)",
+      auth: "Fine-grained token / Argo CD account token",
+    },
   ] as const;
   return (
     <Card title="Connector capabilities">

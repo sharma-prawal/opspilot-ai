@@ -88,6 +88,9 @@ BACKEND_DENYLIST_PREFIXES: tuple[str, ...] = (
     "IDENTITY_",  # managed identity endpoint/header variables
     "CLOUDWATCH_",  # v0.11: AWS CloudWatch settings and explicit keys
     "AWS_",  # v0.11: AWS SDK credentials, profiles, web identity and container credential variables
+    "GITHUB_CHANGES_",  # v0.13: GitHub change-history token
+    "ARGOCD_",  # v0.13: Argo CD URL and token (and the argocd CLI's own variables)
+    "CHANGE_",  # v0.13: change-history mapping and look-back
     "TELEMETRY_",
     "OTEL_",
     "LANGGRAPH_",

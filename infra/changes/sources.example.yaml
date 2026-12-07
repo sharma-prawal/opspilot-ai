@@ -1,0 +1,11 @@
+# Example change-history mapping (CHANGE_SOURCES_FILE). Replace the names with your own.
+# Each service lists exactly where its changes are recorded; nothing else is ever requested.
+services:
+  checkout-api:
+    github:
+      repository: your-org/checkout-api   # owner/name
+      environments: [production]          # GitHub environments whose deployments count (≤ 5)
+      workflows: [deploy.yml]             # workflow files that deploy this service (≤ 5)
+  payments:
+    argocd:
+      applications: [payments-prod]       # Argo CD applications (≤ 5), in the control-plane namespace

@@ -4,6 +4,8 @@ Guarantees, enforced here rather than by each connector:
 
 - **One destination.** Requests go only to the configured base URL plus a path from the connector's fixed allowlist.
   No caller supplies a URL, host or path, so a request cannot be steered at another (internal) service.
+- **Fixed paths.** Each path is an exact string from the allowlist or (v0.13) a full match of a connector's fixed
+  pattern whose only variable part is a numeric ID the backend itself returned (a GitHub deployment's status list).
 - **GET only, plus explicitly approved POST queries.** ``get_json`` sends GETs to the connector's GET allowlist.
   ``post_json`` exists because some providers (Datadog) run *read* queries as POST with a JSON body; it accepts only
   paths in the connector's separate, fixed POST allowlist (each one a documented search/query endpoint), and a
@@ -26,6 +28,7 @@ from __future__ import annotations
 import asyncio
 import ipaddress
 import json
+import re
 import time
 from collections.abc import Iterable
 from typing import Any
@@ -81,6 +84,7 @@ class ReadOnlyHttp:
         *,
         allowed_paths: Iterable[str],
         allowed_post_paths: Iterable[str] = (),
+        allowed_path_patterns: Iterable[str] = (),
         headers: dict[str, str] | None = None,
         auth: tuple[str, str] | httpx.Auth | None = None,
         secrets: Iterable[str] = (),
@@ -94,6 +98,7 @@ class ReadOnlyHttp:
         self.base_url = base_url
         self._paths = frozenset(allowed_paths)
         self._post_paths = frozenset(allowed_post_paths)
+        self._patterns = tuple(re.compile(p) for p in allowed_path_patterns)
         self._max_retries = max(0, min(int(max_retries), 3))
         self._max_retry_wait = max(0.0, min(float(max_retry_wait), 30.0))
         self._sleep = sleep or asyncio.sleep
@@ -120,7 +125,7 @@ class ReadOnlyHttp:
 
     async def get_json(self, path: str, params: dict[str, str] | None = None) -> tuple[Any, float]:
         """(decoded JSON, latency ms). Raises ``ConnectorError`` for every failure."""
-        if path not in self._paths:  # programming error in a connector, never caller input
+        if path not in self._paths and not any(p.fullmatch(path) for p in self._patterns):  # connector bug, not input
             raise ConnectorError("invalid_request", f"path {path!r} is not allowed for this connector")
         return await self._send("GET", path, params=params)
 

@@ -1,0 +1,28 @@
+# Synthetic change-history mapping with failure scenarios, for tests (scripts/change_history_fixture.py).
+services:
+  inventory-service:
+    github:
+      repository: acme-shop/inventory-service
+      environments: [production]
+      workflows: [deploy.yml]
+  pricing-service:
+    github:
+      repository: acme-shop/pricing-service
+      environments: [production]
+  checkout-service:
+    github:
+      repository: acme-shop/checkout-service
+      environments: [production]
+  api-gateway:
+    argocd:
+      applications: [shop-api-gateway-prod]
+  audit-worker:       # the token cannot see this repository (404)
+    github:
+      repository: acme-shop/audit-worker
+      environments: [production]
+  search-service:     # rollback in the history, then a failed sync
+    argocd:
+      applications: [search-service-prod]
+  billing-service:    # the token's role may not get this application (403)
+    argocd:
+      applications: [billing-service-prod]

@@ -1076,3 +1076,27 @@ Not done (next session, in order):
 - Publication authorized: commit these release docs to main, push normally, require Python and web CI success on
   that exact candidate SHA, then create annotated v0.12.0 and publish as Latest. Any CI/tag/release verification
   failure stops publication. No force push, service restart, new milestone, model evaluation or production mutation.
+
+
+## Status — 2026-12-07, v0.13 change history (branch `feature/change-history-v0.13`, not released)
+
+- Implemented roadmap v0.13: read-only **GitHub** (deployments with statuses per mapped environment; runs of mapped
+  deployment workflows) and **Argo CD** (sync history, inferred rollbacks, failed/running operations) change-history
+  connectors on the existing contract, snapshot and investigation path. New signal `event`; `CHANGE_SOURCES_FILE` is
+  the allowlist; look-back `CHANGE_LOOKBACK_HOURS` (24 h). Decisions D148–D154; guide
+  `docs/integrations/CHANGE_HISTORY.md`.
+- Agent side: no graph or changes-agent change. Connected incidents with change history get a prompt note, a
+  `coverage` block on change tools, "Change claim without a change record" for uncited change claims, a *Change
+  history* coverage row, look-back provenance and a next step. Without a change source the v0.11 wording is unchanged
+  (tested). Simulator prompts, outputs and reports are untouched, so `make evaluate` was not re-run.
+- Not done (ROADMAP v0.13 updated): configuration-change records; flagging a cited change of another service or outside
+  the look-back. Verified only against the synthetic fixture (`make change-fixture`, port 8135; E2E port 8137), never
+  a real GitHub organization or Argo CD.
+- Web: GitHub and Argo CD connector cards, preview counts/tab/provenance for change records, incident provenance,
+  Integrations card moved to implemented, architecture node; the CloudWatch fixture incident also selects the change
+  fixture (loopback endpoints only).
+- Checks: `make lint` passed (ruff, mypy 118 files, 4 import contracts, ESLint, TypeScript); `make test`: 765 Python
+  passed, 3 skipped; 112 web tests passed. E2E with `E2E_CHANGES=1 E2E_CLOUDWATCH=1` (`changes.spec.ts`,
+  `cloudwatch.spec.ts`, real local model): 4 passed, 2 skipped by design. The first browser runs found three bugs
+  fixed here: the BFF route allowlist lacked `github`/`argocd`; the CloudWatch demo with change history was 42
+  queries (over 40), so workflow runs are now opt-in; the report header called change history "telemetry".

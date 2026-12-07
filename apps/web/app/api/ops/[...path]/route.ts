@@ -26,7 +26,7 @@ const MUTATIONS: Rule[] = [
   // v0.6 connected observability: connection tests, service discovery and snapshots contact the configured
   // Loki/Prometheus/Datadog/Azure Monitor/AWS CloudWatch, so they are operator-only. The request carries IDs and a
   // time window, never a URL, workspace, region, log group, table or query.
-  { pattern: /^api\/v1\/connectors\/(loki|prometheus|datadog|azure_monitor|cloudwatch)\/(test|services)$/, role: "operator" },
+  { pattern: /^api\/v1\/connectors\/(loki|prometheus|datadog|azure_monitor|cloudwatch|github|argocd)\/(test|services)$/, role: "operator" },
   { pattern: /^api\/v1\/incidents\/connected\/preview$/, role: "operator" },
   { pattern: /^api\/v1\/incidents\/connected$/, role: "operator" },
   { pattern: /^api\/v1\/incidents\/[0-9a-f-]{36}\/investigations$/, role: "operator" },
