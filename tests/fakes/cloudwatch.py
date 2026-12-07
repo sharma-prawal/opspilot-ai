@@ -14,7 +14,7 @@ import threading
 import urllib.request
 from collections.abc import Iterator
 from contextlib import contextmanager
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -38,6 +38,16 @@ SCENARIOS = ROOT / "infra/cloudwatch/resources.scenarios.yaml"
 WINDOW = {"start": "2026-11-18T13:30:00Z", "end": "2026-11-18T15:30:00Z"}
 W = FetchWindow(start=datetime.fromisoformat(WINDOW["start"]), end=datetime.fromisoformat(WINDOW["end"]))
 INCIDENT_TIME = cw.INCIDENT_TIME
+# Tests run "as of" a few days after the fixture incident, so the metric resolution (1-minute data for 15 days, then
+# coarser) does not change with the calendar date the suite happens to run on.
+FIXED_NOW = datetime(2026, 11, 23, 12, tzinfo=UTC)
+
+
+def pin_clock(reg: ConnectorRegistry) -> ConnectorRegistry:
+    c = reg.get("cloudwatch")
+    assert isinstance(c, CloudWatchConnector)
+    c._now = lambda: FIXED_NOW
+    return reg
 
 
 class FixtureServer:
@@ -71,6 +81,7 @@ async def no_sleep(_: float) -> None:
 
 def connector(url: str, resources: Path = STORY, **kw: Any) -> CloudWatchConnector:
     kw.setdefault("sleep", no_sleep)
+    kw.setdefault("now", lambda: FIXED_NOW)
     return CloudWatchConnector(
         region="us-east-1",
         resources=load_resources(resources),
@@ -94,4 +105,4 @@ def settings(url: str, resources: Path = STORY, **over: Any) -> Settings:
 
 
 def registry(url: str, resources: Path = STORY, **over: Any) -> ConnectorRegistry:
-    return ConnectorRegistry.from_settings(settings(url, resources, **over))
+    return pin_clock(ConnectorRegistry.from_settings(settings(url, resources, **over)))

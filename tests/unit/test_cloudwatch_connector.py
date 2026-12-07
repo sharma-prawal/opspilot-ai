@@ -39,7 +39,7 @@ from opspilot_shared.connectors.cloudwatch_resources import (
 )
 from opspilot_shared.connectors.contract import ConnectorError, FetchWindow
 from opspilot_shared.connectors.templates import load_templates
-from tests.fakes.cloudwatch import SCENARIOS, STORY, W, connector, cw, fixture_server, no_sleep
+from tests.fakes.cloudwatch import FIXED_NOW, SCENARIOS, STORY, W, connector, cw, fixture_server, no_sleep
 
 SECRET_KEY = "sentinel-secret-key-DO-NOT-LEAK-0000000"
 SESSION_TOKEN = "sentinel-session-token-DO-NOT-LEAK"
@@ -82,6 +82,7 @@ def stubbed(resources: ResourceMap = RES, **kw: Any) -> tuple[CloudWatchConnecto
     for s in stubs.values():
         s.activate()
     kw.setdefault("sleep", no_sleep)
+    kw.setdefault("now", lambda: FIXED_NOW)
     c = CloudWatchConnector(region="us-east-1", resources=resources, limits=Limits(), clients=clients, **kw)
     return c, stubs
 

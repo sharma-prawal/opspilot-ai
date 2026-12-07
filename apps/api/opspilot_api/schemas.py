@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, get_args
 
 from pydantic import AfterValidator, AwareDatetime, BaseModel, ConfigDict, Field
 
+from opspilot_shared.connectors.contract import ConnectorKind
 from opspilot_shared.domain.actions import ApprovalDecisionKind
 from opspilot_shared.domain.common import ServiceName, Severity
 from opspilot_shared.domain.knowledge import RetrievalFilters, RetrievalMode
@@ -50,18 +51,22 @@ class UploadIncidentRequest(UploadPreviewRequest):
     incident_time: str = Field(min_length=10, max_length=64)
 
 
+MAX_SOURCES = len(get_args(ConnectorKind))
+
+
 class ConnectorSourceIn(BaseModel):
     """One configured connector and the approved templates to run (v0.6; Datadog v0.9; Azure Monitor v0.10). IDs
     only: no query text, URL, host, workspace, path or HTTP method is accepted."""
 
     model_config = ConfigDict(extra="forbid")
-    connector: Literal["loki", "prometheus", "datadog", "azure_monitor", "cloudwatch"]
+    connector: ConnectorKind
     templates: list[Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{1,40}$")]] = Field(min_length=1, max_length=12)
 
 
 class ConnectedPreviewRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")  # an unknown field (e.g. "query" or "url") is an error, not ignored
-    sources: list[ConnectorSourceIn] = Field(min_length=1, max_length=4)  # one per implemented connector
+    # one per implemented connector: follows the connector list (it was a fixed 4, so selecting all five failed)
+    sources: list[ConnectorSourceIn] = Field(min_length=1, max_length=MAX_SOURCES)
     service: ServiceName
     affected_services: list[ServiceName] = Field(default_factory=list, max_length=3)
     start: AwareDatetime

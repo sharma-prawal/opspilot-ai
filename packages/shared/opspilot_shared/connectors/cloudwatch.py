@@ -485,6 +485,7 @@ class CloudWatchConnector:
         clients: dict[str, Any] | None = None,
         sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
         monotonic: Callable[[], float] = time.monotonic,
+        now: Callable[[], datetime] | None = None,
     ) -> None:
         mode = auth_mode.strip().lower()
         if mode not in AUTH_MODES:
@@ -504,6 +505,8 @@ class CloudWatchConnector:
         self.query_timeout = max(5.0, min(float(query_timeout), 300.0))
         self._sleep = sleep
         self._monotonic = monotonic
+        # wall clock for the metric resolution choice (older data is kept at coarser periods); injectable for tests
+        self._now: Callable[[], datetime] = now or (lambda: datetime.now(UTC))
         self._gate = asyncio.Semaphore(CONCURRENCY)
         self._clients: dict[str, Any] = dict(clients or {})
         self._client_lock = threading.Lock()
@@ -1065,7 +1068,7 @@ class CloudWatchConnector:
         self, t: QueryTemplate, res: ServiceResources, window: FetchWindow, prov: QueryProvenance, aws: dict[str, Any]
     ) -> list[MetricRecord]:
         defs = self.metric_queries(t, res)
-        period = metric_period(window)
+        period = metric_period(window, self._now())
         prov.step_seconds = period
         aws["period_seconds"] = period
         aws["metrics"] = [{k: d[k] for k in ("namespace", "metric_name", "stat", "dimensions", "unit")} for d in defs]

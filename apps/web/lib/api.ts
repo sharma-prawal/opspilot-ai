@@ -45,7 +45,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     let message = `${res.status} ${res.statusText}`;
     try {
       const body = await res.json();
-      message = body?.error?.message ?? (typeof body?.detail === "string" ? body.detail : JSON.stringify(body?.detail ?? body));
+      message = body?.error?.message ?? (typeof body?.detail === "string" ? body.detail : validationMessage(body?.detail) ?? JSON.stringify(body?.detail ?? body));
     } catch { /* non-JSON error body */ }
     throw new ApiError(res.status, message);
   }
@@ -106,3 +106,13 @@ export const api = {
   search: (query: string, mode: string, top_k = 8) => post<SearchResponse>("api/v1/knowledge/search", { query, mode, top_k }),
   documents: () => request<KbDocument[]>("api/v1/knowledge/documents"),
 };
+
+/** A request-validation error list (`[{loc, msg}]`) as readable text, e.g. "sources: List should have at most 5 items". */
+export function validationMessage(detail: unknown): string | null {
+  if (!Array.isArray(detail) || !detail.length) return null;
+  const parts = detail.map((d) => {
+    const loc = Array.isArray(d?.loc) ? d.loc.filter((x: unknown) => x !== "body").join(".") : "";
+    return typeof d?.msg === "string" ? (loc ? `${loc}: ${d.msg}` : d.msg) : null;
+  });
+  return parts.every(Boolean) ? parts.join("; ") : null;
+}
