@@ -55,9 +55,11 @@ test("operator connects Loki and Prometheus, previews telemetry and gets a cited
   const investigationId = page.url().split("/").pop()!;
   await expect(page.getByText("Read-only analysis of connected telemetry.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "RCA Postmortem Report" })).toBeVisible({ timeout: 420_000 });
+  // v0.12: the saved outcome badge sits in the collapsed "Model summary and report-reading notes" section
+  await page.locator("summary", { hasText: "Model summary and report-reading notes" }).click();
   await expect(page.getByText(/Analysis (complete|inconclusive)/).first()).toBeVisible();
   await expect(page.getByRole("button", { name: /Approve/ })).toHaveCount(0);
-  await expect(page.getByText(/Model-estimated confidence, not a calibrated statistical probability/)).toBeVisible();
+  await expect(page.getByText(/Model-assigned confidence is uncalibrated/).first()).toBeVisible(); // v0.12 wording
   await page.getByRole("button", { name: "Expand Report" }).click();
   const report = page.locator(".prose-report");
   await expect(report).toContainText("Ranked hypotheses");
@@ -80,7 +82,7 @@ test("operator connects Loki and Prometheus, previews telemetry and gets a cited
   expect(md).not.toContain("sk_test_EXAMPLE");
   expect(md).toContain("not calibrated probabilities"); // confidence is labelled model-estimated, uncalibrated
 
-  const incidentHref = await page.getByRole("link", { name: "incident view" }).getAttribute("href");
+  const incidentHref = await page.getByRole("link", { name: "incident view", includeHidden: true }).getAttribute("href");
   const incidentId = incidentHref!.split("/").pop()!;
   await page.goto(`/incidents/${incidentId}`);
   await expect(page.getByText("Connected telemetry snapshot")).toBeVisible();

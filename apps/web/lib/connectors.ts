@@ -13,6 +13,8 @@ export const DEMO_CONNECTED = {
   affected: "payment-service",
   severity: "SEV2",
   time: "2026-11-12T09:16",
+  /** The only source(s) holding this incident: loading it selects just these. */
+  sources: ["loki", "prometheus"] as ConnectorId[],
 };
 
 /** The incident of the synthetic Datadog fixture (scripts/datadog_fixture.py, `make datadog-fixture`). */
@@ -24,6 +26,8 @@ export const DEMO_DATADOG = {
   affected: "inventory-service",
   severity: "SEV2",
   time: "2026-11-15T14:05",
+  /** The only source(s) holding this incident: loading it selects just these. */
+  sources: ["datadog"] as ConnectorId[],
 };
 
 /** The incident of the synthetic Azure Monitor fixture (scripts/azure_monitor_fixture.py, `make azure-fixture`). */
@@ -35,6 +39,8 @@ export const DEMO_AZURE = {
   affected: "payment-service, inventory-service",
   severity: "SEV2",
   time: "2026-11-16T10:35",
+  /** The only source(s) holding this incident: loading it selects just these. */
+  sources: ["azure_monitor"] as ConnectorId[],
 };
 
 /** The incident of the synthetic AWS CloudWatch fixture (scripts/cloudwatch_fixture.py, `make cloudwatch-fixture`). */
@@ -46,7 +52,39 @@ export const DEMO_CLOUDWATCH = {
   affected: "checkout-service, api-gateway",
   severity: "SEV2",
   time: "2026-11-18T14:12",
+  /** The only source(s) holding this incident: loading it selects just these. */
+  sources: ["cloudwatch"] as ConnectorId[],
 };
+
+/** Loki tenant of the local demo setup (`make telemetry-up`, TELEMETRY_DEMO_TENANT). */
+export const LOCAL_DEMO_TENANT = "opspilot-demo";
+
+/**
+ * True only for the local demo setup: Loki on a loopback address with the demo tenant. Its incident exists nowhere
+ * else, so the "Use the local demo incident" shortcut is not offered against a real Loki or Prometheus.
+ */
+export function isLocalDemoSetup(connectors: Pick<ConnectorInfo, "id" | "configured" | "endpoint" | "tenant">[]): boolean {
+  return connectors.some((c) => {
+    if (c.id !== "loki" || !c.configured || c.tenant !== LOCAL_DEMO_TENANT || !c.endpoint) return false;
+    try {
+      const host = new URL(c.endpoint).hostname;
+      return host === "127.0.0.1" || host === "localhost" || host === "[::1]" || host === "::1";
+    } catch {
+      return false;
+    }
+  });
+}
+
+/**
+ * Which configured sources a demo incident should query: only the ones that hold it. Each local setup tells its own
+ * incident on its own date, so querying the others adds only empty or unrelated results (and, with every default
+ * template ticked, exceeds the per-snapshot query limit).
+ */
+export function demoSelection(
+  demo: { sources: ConnectorId[] }, configured: ConnectorId[],
+): Partial<Record<ConnectorId, boolean>> {
+  return Object.fromEntries(configured.map((id) => [id, demo.sources.includes(id)]));
+}
 
 /**
  * v0.9: service names for connected telemetry are kept exactly (trimmed, lower-cased), never rewritten into another

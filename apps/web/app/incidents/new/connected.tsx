@@ -8,7 +8,7 @@ import { Badge, Button, Card, Empty, ErrorNote, PageHeader } from "@/components/
 import { SeriesChart } from "@/components/visuals";
 import { api } from "@/lib/api";
 import {
-  DEMO_AZURE, DEMO_CLOUDWATCH, DEMO_CONNECTED, DEMO_DATADOG, TABLE_STATE, connectedService, parseConnectedServices, SIGNAL_STATE, STATE_LABEL, defaultWindow, queryErrorHint, queryStatusLabel,
+  DEMO_AZURE, DEMO_CLOUDWATCH, DEMO_CONNECTED, DEMO_DATADOG, TABLE_STATE, demoSelection, isLocalDemoSetup, connectedService, parseConnectedServices, SIGNAL_STATE, STATE_LABEL, defaultWindow, queryErrorHint, queryStatusLabel,
   signalLabel, signalsOf, templateSignal, utcIso, windowProblem,
 } from "@/lib/connectors";
 import { utcTime } from "@/lib/format";
@@ -291,6 +291,7 @@ export function ConnectedView() {
     setService(demo.service);
     setAffected(demo.affected);
     setSeverity(demo.severity);
+    setEnabled(demoSelection(demo, configured.map((c) => c.id)));
     setIncidentTime(demo.time);
   }
   // The local demo incidents only exist in the local test setups: Loki/Prometheus (`make telemetry-up`) and the
@@ -299,7 +300,7 @@ export function ConnectedView() {
   const ddFixture = configured.some((c) => c.id === "datadog" && c.fixture);
   const azFixture = configured.some((c) => c.id === "azure_monitor" && c.fixture);
   const cwFixture = configured.some((c) => c.id === "cloudwatch" && c.fixture);
-  const v06Demo = configured.some((c) => c.id === "loki" || c.id === "prometheus");
+  const v06Demo = isLocalDemoSetup(configured); // the synthetic Nov 12 incident exists only in `make telemetry-up`
 
   const busy = previewM.isPending || create.isPending;
   const samples = preview?.samples[tab] ?? [];
@@ -361,15 +362,17 @@ export function ConnectedView() {
       ) : (
         <div className="grid gap-6 lg:grid-cols-3">
           <div className="space-y-6 lg:col-span-2">
-            <Card title="1. Incident and window" subtitle="Times are UTC. The agent treats this text as data, not instructions."
-              actions={
-                <div className="flex max-w-[16rem] flex-wrap justify-end gap-2 sm:max-w-none">
+            <Card title="1. Incident and window" subtitle="Times are UTC. The agent treats this text as data, not instructions.">
+              {/* In the body, not the header's actions slot: the header does not let actions wrap, so four buttons
+                  overflowed the card. Here they wrap at any width. */}
+              {(v06Demo || ddFixture || azFixture || cwFixture) && (
+                <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Load a synthetic demo incident">
                   {v06Demo && <Button size="sm" variant="secondary" onClick={() => loadDemo()}>Use the local demo incident</Button>}
                   {ddFixture && <Button size="sm" variant="secondary" onClick={() => loadDemo(DEMO_DATADOG)}>Use the Datadog fixture incident</Button>}
                   {azFixture && <Button size="sm" variant="secondary" onClick={() => loadDemo(DEMO_AZURE)}>Use the Azure fixture incident</Button>}
                   {cwFixture && <Button size="sm" variant="secondary" onClick={() => loadDemo(DEMO_CLOUDWATCH)}>Use the CloudWatch fixture incident</Button>}
                 </div>
-              }>
+              )}
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="sm:col-span-2">
                   <Field label="Title" htmlFor="cn-title">

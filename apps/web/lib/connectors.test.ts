@@ -113,3 +113,32 @@ describe("v0.11 AWS CloudWatch helpers", () => {
     expect(queryErrorHint(denied)).toContain("logs:StartQuery");
   });
 });
+
+describe("demo incidents select only their own sources", () => {
+  it("ticks the demo's sources and unticks every other configured one", async () => {
+    const { demoSelection, DEMO_CONNECTED, DEMO_DATADOG, DEMO_AZURE, DEMO_CLOUDWATCH } = await import("./connectors");
+    const all = ["loki", "prometheus", "datadog", "azure_monitor", "cloudwatch"] as const;
+    expect(demoSelection(DEMO_DATADOG, [...all])).toEqual({
+      loki: false, prometheus: false, datadog: true, azure_monitor: false, cloudwatch: false,
+    });
+    expect(demoSelection(DEMO_CONNECTED, [...all])).toEqual({
+      loki: true, prometheus: true, datadog: false, azure_monitor: false, cloudwatch: false,
+    });
+    expect(demoSelection(DEMO_AZURE, ["azure_monitor", "loki"])).toEqual({ azure_monitor: true, loki: false });
+    expect(demoSelection(DEMO_CLOUDWATCH, ["cloudwatch"])).toEqual({ cloudwatch: true });
+  });
+});
+
+describe("local demo incident shortcut", () => {
+  it("is offered only for the local Loki demo setup, never for a real Loki or Prometheus", async () => {
+    const { isLocalDemoSetup } = await import("./connectors");
+    const loki = { id: "loki", configured: true, endpoint: "http://127.0.0.1:3310", tenant: "opspilot-demo" } as const;
+    expect(isLocalDemoSetup([loki])).toBe(true);
+    expect(isLocalDemoSetup([{ ...loki, endpoint: "http://localhost:3310" }])).toBe(true);
+    expect(isLocalDemoSetup([{ ...loki, endpoint: "https://loki.client.example" }])).toBe(false);
+    expect(isLocalDemoSetup([{ ...loki, tenant: "client-prod" }])).toBe(false);
+    expect(isLocalDemoSetup([{ ...loki, tenant: null }])).toBe(false);
+    expect(isLocalDemoSetup([{ ...loki, configured: false }])).toBe(false);
+    expect(isLocalDemoSetup([{ id: "prometheus", configured: true, endpoint: "http://127.0.0.1:9390", tenant: null }])).toBe(false);
+  });
+});

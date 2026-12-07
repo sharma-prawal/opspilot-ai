@@ -47,9 +47,11 @@ test("operator uploads files from disk, gets a cited read-only RCA, downloads it
   await expect(page.getByText("Read-only analysis of uploaded evidence.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "RCA Postmortem Report" })).toBeVisible({ timeout: 420_000 });
 
+  // v0.12: the saved outcome badge sits in the collapsed "Model summary and report-reading notes" section
+  await page.locator("summary", { hasText: "Model summary and report-reading notes" }).click();
   await expect(page.getByText(/Analysis (complete|inconclusive)/).first()).toBeVisible();
   await expect(page.getByRole("button", { name: /Approve/ })).toHaveCount(0); // read-only: nothing to approve
-  await expect(page.getByText(/\d+ supporting/).first()).toBeVisible();
+  await expect(page.getByText(/\d+ cited supports?/).first()).toBeVisible(); // v0.12 wording
   await page.getByRole("button", { name: "Expand Report" }).click();
   const report = page.locator(".prose-report");
   await expect(report).toContainText("Ranked hypotheses");
@@ -66,7 +68,7 @@ test("operator uploads files from disk, gets a cited read-only RCA, downloads it
   expect(md).toContain("Recommended next investigation steps");
   expect(md).not.toContain("sk_test_EXAMPLE"); // the credential in the example log never reaches the report
 
-  const incidentHref = await page.getByRole("link", { name: "incident view" }).getAttribute("href");
+  const incidentHref = await page.getByRole("link", { name: "incident view", includeHidden: true }).getAttribute("href");
   const incidentId = incidentHref!.split("/").pop()!;
   const ds = await (await page.request.get(`/api/ops/api/v1/incidents/${incidentId}/dataset`)).json();
   const stored = path.join(UPLOAD_DIR, ds.dataset_id);
