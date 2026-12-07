@@ -22,7 +22,7 @@ from opspilot_shared.connectors.registry import ConnectorRegistry
 from opspilot_shared.db.models import OpsActionRequest, OpsIncident, OpsUploadedDataset, SimActionExecution
 from tests.fakes.azure_monitor import LOCAL as AZ_LOCAL
 from tests.fakes.azure_monitor import WORKSPACE, FakeAzureMonitor
-from tests.fakes.cloudwatch import INCIDENT_TIME, WINDOW, FixtureServer, cw, fixture_server, settings
+from tests.fakes.cloudwatch import INCIDENT_TIME, WINDOW, FixtureServer, cw, fixture_server, pin_clock, settings
 from tests.fakes.datadog import API_KEY, APP_KEY, FakeDatadog
 from tests.fakes.models import ScriptedChatModel
 from tests.fakes.telemetry import FakeTelemetry
@@ -96,6 +96,7 @@ async def client(settings_, session_factory, embedder, ingested, cwsrv) -> Async
             "azure_monitor": azm.transport(),
         },
     )
+    pin_clock(registry)
     chat = ScriptedChatModel({PlanOutput: plan, RcaOutput: pool_rca})
     app = create_app(
         settings_,
@@ -264,8 +265,10 @@ async def test_preview_create_investigate_report_and_delete(
 
 
 async def test_cloudwatch_with_every_other_provider(client: httpx.AsyncClient) -> None:
+    # all five connectors in one request: the limit follows the connector list (it was a fixed 4)
     sources = [
         {"connector": "loki", "templates": ["errors_warnings"]},
+        {"connector": "prometheus", "templates": ["http_5xx_ratio"]},
         {"connector": "datadog", "templates": ["errors_warnings"]},
         {"connector": "azure_monitor", "templates": ["trace_warnings"]},
         {"connector": "cloudwatch", "templates": ["cw_errors"]},
@@ -284,6 +287,7 @@ async def test_cloudwatch_with_every_other_provider(client: httpx.AsyncClient) -
     assert r.status_code == 200, r.text
     q = {x["id"]: x for x in r.json()["queries"]}
     assert q["loki/errors_warnings/checkout-api"]["status"] == "ok"
+    assert q["prometheus/http_5xx_ratio/checkout-api"]["status"] == "ok"
     assert q["cloudwatch/cw_errors/checkout-api"]["aws"]["not_queried"]  # not mapped: never sent to AWS
     assert q["cloudwatch/cw_errors/inventory-service"]["status"] == "empty"  # the fixture holds 2026-11-18 only
 

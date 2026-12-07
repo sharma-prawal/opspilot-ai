@@ -221,6 +221,12 @@ export function ConnectedView() {
   const sources = configured.filter(isOn).map((c) => ({ connector: c.id, templates: templatesOf(c) }));
   if (!sources.length) problems.push("Select at least one configured connector.");
   if (sources.some((s) => !s.templates.length)) problems.push("Choose at least one template for each selected connector.");
+  // Every template runs once per service; the API refuses more than max_queries in one snapshot.
+  const queryCount = sources.reduce((n, s) => n + s.templates.length, 0) * (1 + others.services.filter((x) => x !== primary).slice(0, 3).length);
+  const maxQueries = connectors.data?.max_queries ?? 40;
+  if (queryCount > maxQueries) {
+    problems.push(`This selection runs ${queryCount} queries (templates × services); at most ${maxQueries}. Untick some sources or templates.`);
+  }
 
   function body(): ConnectedRequest {
     return {
