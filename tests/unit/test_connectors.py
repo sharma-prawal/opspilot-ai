@@ -364,3 +364,31 @@ async def test_too_many_queries_are_refused() -> None:
         await collect(reg, big, services, W)
     with pytest.raises(ConnectorError, match="unknown"):
         await collect(reg, [SourceSelection("loki", ("drop_everything",))], ["checkout-api"], W)
+
+
+def test_a_request_may_select_every_implemented_connector_once() -> None:
+    """The source limit follows the connector list; selecting all five used to fail with a fixed limit of 4."""
+    from typing import get_args
+
+    from pydantic import ValidationError
+
+    from opspilot_api.schemas import MAX_SOURCES, ConnectedPreviewRequest
+    from opspilot_shared.connectors.contract import ConnectorKind
+
+    kinds = get_args(ConnectorKind)
+    assert MAX_SOURCES == len(kinds) == 5
+    body = {
+        "service": "checkout-api",
+        "affected_services": [],
+        "start": "2026-11-12T07:30:00Z",
+        "end": "2026-11-12T09:45:00Z",
+        "incident_time": None,
+    }
+    req = ConnectedPreviewRequest.model_validate(
+        {**body, "sources": [{"connector": k, "templates": ["x_template"]} for k in kinds]}
+    )
+    assert [s.connector for s in req.sources] == list(kinds)
+    with pytest.raises(ValidationError):
+        ConnectedPreviewRequest.model_validate(
+            {**body, "sources": [{"connector": "loki", "templates": ["x_template"]}] * (MAX_SOURCES + 1)}
+        )

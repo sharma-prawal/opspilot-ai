@@ -1,4 +1,4 @@
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { api, clearSession } from "./api";
 
 afterEach(() => { vi.unstubAllGlobals(); clearSession(); });
@@ -37,4 +37,15 @@ it.each([
     headers: { "content-type": "application/json" },
   })));
   expect((await api.actions("legacy"))[0].authorization).toBeNull();
+});
+
+describe("validationMessage", () => {
+  it("turns a request-validation list into readable text", async () => {
+    const { validationMessage } = await import("./api");
+    expect(validationMessage([{ type: "too_long", loc: ["body", "sources"], msg: "List should have at most 5 items after validation, not 6" }]))
+      .toBe("sources: List should have at most 5 items after validation, not 6");
+    expect(validationMessage([{ loc: ["body", "service"], msg: "a" }, { loc: ["body"], msg: "b" }])).toBe("service: a; b");
+    expect(validationMessage("not a list")).toBeNull();
+    expect(validationMessage([{ unexpected: true }])).toBeNull();
+  });
 });
