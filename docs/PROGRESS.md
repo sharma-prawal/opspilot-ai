@@ -1096,4 +1096,7 @@ Not done (next session, in order):
   Integrations card moved to implemented, architecture node; the CloudWatch fixture incident also selects the change
   fixture (loopback endpoints only).
 - Checks: `make lint` passed (ruff, mypy 118 files, 4 import contracts, ESLint, TypeScript); `make test`: 765 Python
-  passed, 3 skipped; 112 web tests passed.
+  passed, 3 skipped; 112 web tests passed. E2E with `E2E_CHANGES=1 E2E_CLOUDWATCH=1` (`changes.spec.ts`,
+  `cloudwatch.spec.ts`, real local model): 4 passed, 2 skipped by design. The first browser runs found three bugs
+  fixed here: the BFF route allowlist lacked `github`/`argocd`; the CloudWatch demo with change history was 42
+  queries (over 40), so workflow runs are now opt-in; the report header called change history "telemetry".
