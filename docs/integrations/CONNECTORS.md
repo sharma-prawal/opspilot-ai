@@ -12,7 +12,7 @@ claimed from historical data.
 | Datadog | logs (search), metrics (timeseries query), APM spans (search) | **implemented in v0.9**, tested only against a synthetic contract fixture: [DATADOG.md](DATADOG.md). Events are not collected |
 | Azure Monitor / Application Insights | traces and exceptions (AppTraces, AppExceptions), requests and dependencies (AppRequests, AppDependencies), KQL-derived metrics, over one Log Analytics workspace | **implemented in v0.10**, tested only against a synthetic Logs API fixture; not verified against a real Azure workspace: [AZURE_MONITOR.md](AZURE_MONITOR.md). Native resource metrics, sovereign clouds and change history are not collected |
 | AWS CloudWatch | Logs Insights events from approved log groups, GetMetricData metrics of mapped ALB/ECS/Lambda/custom resources, one commercial-partition region | **implemented in v0.11** through the AWS SDK, tested only against a synthetic protocol fixture; not verified against a real AWS account: [AWS_CLOUDWATCH.md](AWS_CLOUDWATCH.md). CloudTrail, AWS Config and X-Ray are not collected |
-| Custom adapters | any | planned: implement the contract below |
+| Custom adapters | any | in-tree today: implement the contract below. Out-of-tree plugins are planned for v0.15 ([roadmap](../ROADMAP.md#v015--custom-adapters-as-a-supported-extension-point)) |
 
 Thanos, Mimir and VictoriaMetrics expose the Prometheus query API, but they were not tested.
 
