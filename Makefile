@@ -40,10 +40,10 @@ simulate: ## Create a simulated INC-001 incident
 investigate: ## End-to-end CLI run: simulate, investigate, approve, print RCA report
 	uv run opspilot investigate --scenario INC-001 --decision approve
 
-telemetry-up: ## Start local Loki, Prometheus, Tempo and Jaeger with synthetic telemetry (127.0.0.1, tmpfs)
+telemetry-up: ## Start local Loki, Prometheus, Tempo, Jaeger and Grafana with synthetic telemetry (127.0.0.1, tmpfs)
 	./scripts/telemetry-up.sh
 
-telemetry-down: ## Remove the local Loki, Prometheus, Tempo and Jaeger test containers (no volumes exist)
+telemetry-down: ## Remove the local Loki, Prometheus, Tempo, Jaeger and Grafana test containers (no volumes exist)
 	./scripts/telemetry-down.sh
 
 datadog-fixture: ## Serve the synthetic Datadog API fixture on 127.0.0.1:8126 for the v0.9 connector (foreground)

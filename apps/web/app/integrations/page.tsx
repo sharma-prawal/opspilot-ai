@@ -215,7 +215,7 @@ Confirm 5xx error ratio returns below baseline 0.1%.`,
       "A service label on your series (PROMETHEUS_SERVICE_LABEL, default service)",
     ],
     configuration:
-      "Apply migration 0011 (make migrate). Set PROMETHEUS_URL (and optionally PROMETHEUS_BEARER_TOKEN or PROMETHEUS_USERNAME/PROMETHEUS_PASSWORD, PROMETHEUS_SERVICE_LABEL, TELEMETRY_TEMPLATES_FILE) in the API environment and restart it. Then Incidents → Connected telemetry. Local test setup with synthetic data: make telemetry-up (stop with make telemetry-down).",
+      "Apply migration 0011 (make migrate). Set PROMETHEUS_URL (and optionally PROMETHEUS_BEARER_TOKEN or PROMETHEUS_USERNAME/PROMETHEUS_PASSWORD, PROMETHEUS_SERVICE_LABEL, TELEMETRY_TEMPLATES_FILE) in the API environment and restart it. Or, through Grafana (v0.14): GRAFANA_URL, GRAFANA_TOKEN (a Viewer service-account token) and GRAFANA_PROMETHEUS_UID instead of PROMETHEUS_URL and its credentials. Then Incidents → Connected telemetry. Local test setup with synthetic data: make telemetry-up (stop with make telemetry-down).",
     exampleQuery: {
       language: "promql",
       code: `# Built-in template http_5xx_ratio, rendered for one service ($selector, $rate):
@@ -251,7 +251,7 @@ sum(rate(http_requests_total{service="checkout-api",status=~"5.."}[5m]))
       "A service label on your streams (LOKI_SERVICE_LABEL, default service_name)",
     ],
     configuration:
-      "Apply migration 0011 (make migrate). Set LOKI_URL (and optionally LOKI_TENANT_ID, LOKI_BEARER_TOKEN or LOKI_USERNAME/LOKI_PASSWORD, LOKI_SERVICE_LABEL) in the API environment and restart it. Lines per query: TELEMETRY_MAX_LOG_LINES (default 2000). Local test setup: make telemetry-up / make telemetry-down.",
+      "Apply migration 0011 (make migrate). Set LOKI_URL (and optionally LOKI_TENANT_ID, LOKI_BEARER_TOKEN or LOKI_USERNAME/LOKI_PASSWORD, LOKI_SERVICE_LABEL) in the API environment and restart it. Or, through Grafana (v0.14): GRAFANA_URL, GRAFANA_TOKEN (a Viewer service-account token) and GRAFANA_LOKI_UID instead of LOKI_URL, LOKI_TENANT_ID and Loki credentials. Lines per query: TELEMETRY_MAX_LOG_LINES (default 2000). Local test setup: make telemetry-up / make telemetry-down.",
     exampleQuery: {
       language: "text",
       code: `// Built-in template errors_warnings, rendered for one service:
@@ -396,12 +396,12 @@ AppRequests
       "Observed service-to-service calls from parent/child spans, flagged partial when a parent span is missing",
     ],
     prerequisites: [
-      "A Grafana Tempo HTTP API (port 3200) or a Jaeger v2 query service (api_v3, port 16686) reachable from the API; a Grafana datasource proxy is not supported yet",
+      "A Grafana Tempo HTTP API (port 3200) or a Jaeger v2 query service (api_v3, port 16686) reachable from the API, or a Grafana with a Tempo or Jaeger datasource (proxy mode, v0.14)",
       "Services instrumented with OpenTelemetry (resource.service.name); names must be lower-case slugs to be queried",
       "The OpenTelemetry Collector is a pipeline, not a store: point OpsPilot at the backend it exports to, or upload an OTLP/JSON trace export",
     ],
     configuration:
-      "Set TEMPO_URL (optional TEMPO_TENANT_ID, TEMPO_BEARER_TOKEN or TEMPO_USERNAME/TEMPO_PASSWORD) and/or JAEGER_URL (optional JAEGER_BEARER_TOKEN or JAEGER_USERNAME/JAEGER_PASSWORD) in the API environment (backend only; never NEXT_PUBLIC_*) and restart the API. TRACES_MAX_TRACES (default 20) and TRACES_MAX_SPANS (default 500) bound each query; TRACES_SLOW_SPAN_MS (default 1000) sets the slow-span threshold. Local test setup: make telemetry-up starts Tempo 2.10.10 and Jaeger 2.23.0 with the synthetic incident; make trace-fixture serves both APIs without Docker. Verified only against those local containers and the fixture, not Grafana Cloud or a production Jaeger.",
+      "Set TEMPO_URL (optional TEMPO_TENANT_ID, TEMPO_BEARER_TOKEN or TEMPO_USERNAME/TEMPO_PASSWORD) and/or JAEGER_URL (optional JAEGER_BEARER_TOKEN or JAEGER_USERNAME/JAEGER_PASSWORD) in the API environment (backend only; never NEXT_PUBLIC_*) and restart the API. Or, through Grafana: GRAFANA_URL, GRAFANA_TOKEN (a Viewer service-account token) and GRAFANA_TEMPO_UID / GRAFANA_JAEGER_UID instead. TRACES_MAX_TRACES (default 20) and TRACES_MAX_SPANS (default 500) bound each query; TRACES_SLOW_SPAN_MS (default 1000) sets the slow-span threshold. Local test setup: make telemetry-up starts Tempo 2.10.10 and Jaeger 2.23.0 with the synthetic incident; make trace-fixture serves both APIs without Docker. Verified only against those local containers and the fixture, not Grafana Cloud or a production Jaeger.",
     exampleQuery: {
       language: "text",
       code: `// Built-in template error_spans, rendered for one service:
@@ -414,7 +414,7 @@ AppRequests
       "Spans become SpanRecords, the same record that Datadog APM and OTLP uploads produce: trace, span and parent IDs (Tempo's base64 decoded to hex), kind, duration, status and message, service.version and a few semantic-convention attributes (route, status code, peer.service, db.system), credential-like values redacted, cited as tempo|jaeger/<template>/<service>:span N. Spans that matched the template are marked matched. Failing spans appear in log searches and parent/child spans across services become observed dependencies. Connected investigations stay read-only.",
     troubleshooting: [
       "Test connection reads Tempo's build info and tags (or Jaeger's service list), so a wrong URL or rejected credentials show separately.",
-      "Tempo 404: TEMPO_URL must be Tempo's own API, not Grafana. Jaeger 404 on every query: JAEGER_URL must be the v2 query service, not a collector's OTLP port.",
+      "Tempo 404: TEMPO_URL must be Tempo's own API, not Grafana (to go through Grafana, set GRAFANA_TEMPO_UID instead). Jaeger 404 on every query: JAEGER_URL must be the v2 query service, not a collector's OTLP port.",
       "'no matching trace' means no sampled request matched in the window; it is not evidence that nothing failed.",
       "'the 20-trace limit was reached': the snapshot holds a sample; raise TRACES_MAX_TRACES or narrow the window.",
     ],
@@ -458,6 +458,41 @@ GET /api/v1/applications/<app>            # Argo CD: status.history and operatio
       "'no change recorded' means nothing in that source during the look-back; changes made elsewhere (consoles, other pipelines) are not covered.",
     ],
     targetNode: "Changes Agent (connected-telemetry snapshot)",
+  },
+  {
+    id: "grafana-proxy",
+    name: "Grafana datasource proxy",
+    category: "logs",
+    mode: "connected",
+    status: "implemented",
+    tagline:
+      "Reach Loki, Prometheus, Tempo and Jaeger through the Grafana you already run, with one read-only service-account token (v0.14).",
+    evidenceContributed: [
+      "The same logs, metrics and traces as the direct connectors, queried through Grafana's datasource proxy",
+      "Provenance that names the Grafana datasource each query went through",
+    ],
+    prerequisites: [
+      "A Grafana service account with the Viewer role and a token for it (Administration → Users and access → Service accounts)",
+      "The UID of each datasource to use (Connections → Data sources → the datasource; the UID is in its URL)",
+      "Grafana reachable from the OpsPilot API over https (http only for a loopback address)",
+    ],
+    configuration:
+      "Set GRAFANA_URL and GRAFANA_TOKEN, and GRAFANA_LOKI_UID, GRAFANA_PROMETHEUS_UID, GRAFANA_TEMPO_UID and/or GRAFANA_JAEGER_UID, in the API environment (backend only; never NEXT_PUBLIC_*), and restart the API. A backend is configured either directly or through Grafana, never both: unset its own URL, tenant and credentials, which stay in the Grafana datasource. UIDs are configured, never discovered. Local test setup: make telemetry-up starts Grafana 13.3.2 with the four synthetic backends as datasources and writes a Viewer token's settings to var/telemetry/grafana.env.",
+    exampleQuery: {
+      language: "text",
+      code: `// Loki's errors_warnings template, through Grafana:
+GET <GRAFANA_URL>/api/datasources/proxy/uid/<GRAFANA_LOKI_UID>/loki/api/v1/query_range?query=...
+Authorization: Bearer <GRAFANA_TOKEN>`,
+    },
+    normalization:
+      "Records are exactly those of the direct connectors (same templates, limits and citations); only the base URL and the credential change. Test connection also checks that Grafana answers, that the UID names a datasource of the expected type, and whether the token can change Grafana (flagged, never used).",
+    troubleshooting: [
+      "'no datasource with UID … is visible to this token': check the UID, and that the service account's organization owns the datasource.",
+      "'is a prometheus datasource, not loki': the UID belongs to another datasource type.",
+      "'set together with LOKI_URL': remove the direct settings of a backend you reach through Grafana.",
+      "'The token can change Grafana': OpsPilot only reads, but give the service account the Viewer role.",
+    ],
+    targetNode: "Telemetry Agent (connected-telemetry snapshot)",
   },
   {
     id: "custom-adapter",

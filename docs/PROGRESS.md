@@ -1129,3 +1129,34 @@ Not done (next session, in order):
   passed, 3 skipped; 114 web tests passed. E2E `traces.spec.ts` with `E2E_TRACES=1` (real local model): 1 passed,
   1 skipped by design; without it: 1 passed, 1 skipped. The other E2E specs were updated to untick Tempo/Jaeger but
   were not re-run in this session.
+
+## Status — 2026-12-08, v0.14 Grafana proxy mode (branch `feature/grafana-proxy-v0.14`, not released)
+
+- Implemented the second part of roadmap v0.14: Loki, Prometheus, Tempo and Jaeger can be reached through Grafana's
+  datasource proxy (`/api/datasources/proxy/uid/<uid>/…`) with one Grafana service-account token instead of direct
+  URLs. Settings `GRAFANA_URL`, `GRAFANA_TOKEN` and `GRAFANA_{LOKI,PROMETHEUS,TEMPO,JAEGER}_UID`; a backend is
+  configured directly or through Grafana, never both (a registry problem, not a silent choice). Decisions D163–D167;
+  guide `docs/integrations/GRAFANA_PROXY.md`.
+- The same connectors and GET allowlists run below the proxy prefix. The Grafana-side client may only call
+  `/api/health`, `/api/datasources/uid/<uid>` and `/api/access-control/user/permissions`. The connection test reports
+  the Grafana version, checks that the UID exists and has the expected datasource type, and warns (without failing)
+  when the token holds write permissions; Grafana's own error is prefixed "Grafana:". The token is never in
+  connector info, provenance, snapshots, reports or the web build (`GRAFANA_` is on the web env denylist).
+- Provenance: each query records `via` (Grafana URL, datasource UID and type). Report header and query sections say
+  the backend was queried through Grafana; connector cards, preview and incident view show "through Grafana ·
+  datasource <uid>" and warn when the token can write. No agent graph or prompt change, so `make evaluate` was not
+  re-run.
+- Local stack: `make telemetry-up` now also runs `grafana/grafana:13.3.2` (127.0.0.1:3330, tmpfs storage, random
+  admin password that is never written to disk) with four provisioned datasources, and `scripts/grafana_setup.py`
+  creates a Viewer service account and writes `var/telemetry/grafana.env` (0600). `make telemetry-down` removes it.
+- Verified against the real Grafana 13.3.2 container with a Viewer token: all four connection tests ok, collection
+  through the proxy (Loki 126, Prometheus 153, Tempo 98, Jaeger 86 records), no token in describe output or
+  provenance. An Editor token is flagged (41 write permissions); a wrong-type or unknown UID gives a clear error.
+  `make telemetry-up` itself was not re-run end to end in this session (it would recreate the Loki/Prometheus used by
+  the running app); the Grafana service, provisioning and setup script were exercised individually.
+- Not tested against Grafana Cloud, Grafana Enterprise data source permissions, or a Grafana behind an
+  authenticating proxy. The running local app still uses direct URLs.
+- Checks: `make lint` passed (ruff, mypy 120 files, 4 import contracts, ESLint, TypeScript); `make test`: 816 Python
+  passed, 3 skipped; 116 web tests passed. E2E `grafana.spec.ts` with `E2E_GRAFANA=1` against the real Grafana 13.3.2
+  (real local model): 1 passed, and the report names the Grafana route with no token in it; without `E2E_GRAFANA`:
+  1 skipped. The other E2E specs were not re-run in this session.

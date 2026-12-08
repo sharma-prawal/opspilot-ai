@@ -62,6 +62,8 @@ but real PostgreSQL, the real LangGraph checkpointer and the real MCP protocol (
 | Tempo / Jaeger traces (v0.14): GET-only allowlisted paths, TraceQL/api_v3 parameters, base64 and hex IDs, whole-trace reads, trace and span caps, `matched`/`parent_missing`, 404 as empty, auth errors, env isolation | `tests/unit/test_trace_connectors.py` (`scripts/trace_fixture.py` on loopback) |
 | Traces in the investigation, report and HTTP contract | `tests/unit/test_trace_investigation.py`, `tests/integration/test_traces_api.py` |
 | Traces browser journey (`E2E_TRACES=1`) | `apps/web/e2e/traces.spec.ts` |
+| Grafana proxy mode (v0.14): proxy base URL per datasource, direct-or-Grafana conflicts, datasource type and token permission checks, allowlisted paths only, provenance `via`, no token in responses | `tests/unit/test_grafana_proxy.py` (`tests/fakes/grafana.py`) |
+| Grafana proxy browser journey (`E2E_GRAFANA=1`, after `make telemetry-up`) | `apps/web/e2e/grafana.spec.ts` |
 
 ### Connector fixtures for E2E
 
@@ -69,7 +71,8 @@ but real PostgreSQL, the real LangGraph checkpointer and the real MCP protocol (
 the isolated E2E API process only (never a real account): `E2E_TELEMETRY=1` (after `make telemetry-up`),
 `E2E_DATADOG=1`, `E2E_AZURE=1`, `E2E_CLOUDWATCH=1` (fixture on 127.0.0.1:8133, mapping
 `infra/cloudwatch/resources.fixture.yaml`), `E2E_CHANGES=1` (GitHub and Argo CD fixture on 127.0.0.1:8137, mapping
-`infra/changes/sources.fixture.yaml`), `E2E_TRACES=1` (Tempo and Jaeger fixture on 127.0.0.1:8141). Without them those providers show as not configured.
+`infra/changes/sources.fixture.yaml`), `E2E_TRACES=1` (Tempo and Jaeger fixture on 127.0.0.1:8141), `E2E_GRAFANA=1` (Loki, Prometheus, Tempo and Jaeger through
+the local Grafana of `make telemetry-up`, with the token of `var/telemetry/grafana.env`). Without them those providers show as not configured.
 
 ## Adding things
 

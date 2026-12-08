@@ -147,6 +147,11 @@ class QueryProvenance(BaseModel):
         description="v0.14 Tempo/Jaeger: matching traces found, traces read, matched spans, the trace and span limits "
         "and the slow-span threshold applied. Never credentials",
     )
+    via: dict[str, Any] | None = Field(
+        default=None,
+        description="v0.14 Grafana proxy mode: the Grafana base URL and the datasource UID and type the query went "
+        "through. Never the token",
+    )
 
     @property
     def returns(self) -> Signal:

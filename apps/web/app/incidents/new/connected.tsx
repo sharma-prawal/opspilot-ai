@@ -9,7 +9,7 @@ import { SeriesChart } from "@/components/visuals";
 import { api } from "@/lib/api";
 import {
   DEMO_AZURE, DEMO_CLOUDWATCH, DEMO_CONNECTED, DEMO_DATADOG, TABLE_STATE, demoSelection, isLocalDemoSetup, connectedService, parseConnectedServices, SIGNAL_STATE, STATE_LABEL, defaultWindow, queryErrorHint, queryStatusLabel,
-  changeScope, demoSources, isChangeSource, isTraceSource, signalLabel, signalsOf, templateSignal, traceScope, utcIso,
+  changeScope, demoSources, isChangeSource, isTraceSource, signalLabel, signalsOf, templateSignal, traceScope, utcIso, viaLabel,
   windowProblem,
 } from "@/lib/connectors";
 import { utcTime } from "@/lib/format";
@@ -112,6 +112,7 @@ function ConnectorCard({
             <p className="mt-1 text-[11px] text-muted">
               <span className="font-mono">{c.endpoint}</span> · auth: {c.auth}
               {c.tenant ? <> · tenant <span className="font-mono">{c.tenant}</span></> : null}
+              {c.via ? <> · {viaLabel(c)}</> : null}
               {" "}· service = <span className="font-mono">resource.service.name</span> · up to{" "}
               {c.limits_extra?.max_traces_per_query ?? "?"} traces and {c.limits_extra?.max_spans_per_query ?? "?"} spans
               per query · slow ≥ {c.slow_span_ms ?? "?"} ms · <Badge tone="neutral" className="text-[10px]">read-only</Badge>
@@ -137,7 +138,8 @@ function ConnectorCard({
           <p className="mt-1 text-[11px] text-muted">
             <span className="font-mono">{c.endpoint}</span>{c.site ? <> · site <span className="font-mono">{c.site}</span></> : null}
             {" "}· auth: {c.auth}
-            {c.tenant ? <> · tenant <span className="font-mono">{c.tenant}</span></> : null} · service {c.site ? "tag" : "label"}{" "}
+            {c.tenant ? <> · tenant <span className="font-mono">{c.tenant}</span></> : null}
+            {c.via ? <> · {viaLabel(c)}</> : null} · service {c.site ? "tag" : "label"}{" "}
             <span className="font-mono">{c.service_label}</span>{c.env ? <> · env <span className="font-mono">{c.env}</span></> : null}
           </p>
           )}
@@ -584,6 +586,7 @@ export function ConnectedView() {
                             ) : q.traces ? (
                               <span className="block text-[10px] text-muted">traces · {traceScope(q)}</span>
                             ) : null}
+                            {q.via && <span className="block text-[10px] text-muted">{viaLabel(q)}</span>}
                             <code className="mt-0.5 block max-w-sm break-all font-mono text-[10px] text-muted">{q.query}</code>
                             {q.link?.startsWith("https://") && (
                               <a href={q.link} target="_blank" rel="noopener noreferrer" className="text-[10px] text-accent hover:underline">Open in Datadog ↗</a>

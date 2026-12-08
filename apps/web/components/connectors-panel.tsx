@@ -90,6 +90,19 @@ export function ConnectorsPanel() {
                       <dl className="mt-2 grid grid-cols-[max-content_1fr] gap-x-3 gap-y-0.5 text-text-muted">
                         <dt>Endpoint</dt>
                         <dd className="font-mono text-text">{c.endpoint}</dd>
+                        {c.via?.kind === "grafana" && (
+                          <>
+                            <dt>Through</dt>
+                            <dd>
+                              Grafana <span className="font-mono">{c.via.grafana}</span> · datasource{" "}
+                              <span className="font-mono">{c.via.datasource_uid}</span> ({c.via.datasource_type}); the
+                              backend&apos;s URL, tenant and credentials stay in Grafana
+                              {c.via.token_can_write && (
+                                <span className="text-warn"> · the token can change Grafana: prefer a Viewer service account</span>
+                              )}
+                            </dd>
+                          </>
+                        )}
                         {c.workspace_id && (
                           <>
                             <dt>Workspace</dt>

@@ -97,6 +97,8 @@ export interface ConnectorInfo {
   // v0.13 change history (mapping and look-back only: never a token)
   mapped_services?: string[]; lookback_hours?: number; max_events_per_query?: number; repositories?: string[];
   applications?: string[]; token_kind?: string;
+  /** v0.14 Grafana proxy mode: the backend is reached through this Grafana datasource (never the token). */
+  via?: GrafanaVia | null;
   // v0.14 Tempo / Jaeger (threshold only: never a credential)
   slow_span_ms?: number;
 }
@@ -139,6 +141,8 @@ export interface QueryProvenance {
     repository?: string; environments?: string[]; workflows?: string[]; applications?: string[];
     lookback_hours?: number; not_queried?: boolean;
   } | null;
+  /** v0.14 Grafana proxy mode: the Grafana datasource the query went through. */
+  via?: GrafanaVia | null;
   /** v0.14 Tempo / Jaeger: matching traces found and read, matched spans, the limits and the slow-span threshold. */
   traces?: {
     matching_traces?: number; traces_read?: number; matched_spans?: number; max_traces?: number; max_spans?: number;
@@ -277,4 +281,9 @@ export interface Overview {
 export interface DependencyHealth {
   checks: Record<string, { ok: boolean; [k: string]: unknown }>;
   config: Record<string, unknown>;
+}
+
+/** v0.14: how a Loki, Prometheus, Tempo or Jaeger connector reaches its backend in Grafana proxy mode. */
+export interface GrafanaVia {
+  kind: "grafana"; grafana: string; datasource_uid: string; datasource_type: string; token_can_write?: boolean;
 }

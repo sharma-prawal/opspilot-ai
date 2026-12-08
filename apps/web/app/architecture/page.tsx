@@ -457,6 +457,19 @@ const COMPONENT_DETAILS: Record<string, ComponentDetail> = {
     technicalSpecs: ["Tempo HTTP API (TraceQL search, /api/v2/traces)", "Jaeger v2 api_v3 (OTLP JSON)", "Tested with grafana/tempo:2.10.10 and jaegertracing/jaeger:2.23.0"],
     implementationStatus: "implemented",
   },
+  "grafana-proxy": {
+    id: "grafana-proxy",
+    name: "Grafana Datasource Proxy (v0.14)",
+    category: "Evidence Source",
+    role: "Lets the Loki, Prometheus, Tempo and Jaeger connectors reach their backends through Grafana's datasource proxy: the base URL becomes <GRAFANA_URL>/api/datasources/proxy/uid/<uid> and the only credential is one Grafana service-account token. The connectors, templates, limits and records are unchanged.",
+    sourcePath: "packages/shared/opspilot_shared/connectors/grafana.py",
+    inputs: ["GRAFANA_URL, GRAFANA_TOKEN and configured datasource UIDs (never discovered)"],
+    outputs: ["The backend connector's records, with provenance naming the Grafana datasource", "Connection checks: Grafana health, datasource type, token write permissions"],
+    safetyBoundary: "GET only, to the backend connector's allowlisted paths below the configured datasources' proxy prefix, plus Grafana's health, the configured datasource's settings and the token's own permissions. A backend is configured directly or through Grafana, never both. A write-capable token is flagged; it is only ever used to read.",
+    errorPathways: "An unknown UID, a datasource of the wrong type or a rejected token fails the connection test with a Grafana-specific message; backend errors through the proxy are reported per query as for direct connections.",
+    technicalSpecs: ["Grafana HTTP API: /api/datasources/proxy/uid/<uid>/…, /api/datasources/uid/<uid>, /api/access-control/user/permissions", "Tested with grafana/grafana:13.3.2 and a Viewer service-account token"],
+    implementationStatus: "implemented",
+  },
   "src-ext-adapters": {
     id: "src-ext-adapters",
     name: "Further Observability Adapters (planned)",
@@ -1032,6 +1045,19 @@ const SOURCES_NODES: CustomNodeType[] = [
       detailId: "change-history",
     },
   },
+  {
+    id: "src-grafana-proxy",
+    type: "custom",
+    position: { x: 320, y: 560 },
+    data: {
+      label: "Grafana (datasource proxy)",
+      category: "Source (Connected)",
+      tone: "success",
+      status: "implemented",
+      tech: "Loki · Prometheus · Tempo · Jaeger via one Viewer token",
+      detailId: "grafana-proxy",
+    },
+  },
 
   // Column 2: Protocol & Adapter Seams
   {
@@ -1134,6 +1160,7 @@ const SOURCES_EDGES: Edge[] = [
   { id: "se-10", source: "src-datadog-cloud", target: "seam-ext-adapters", label: "REST / SDK", style: { strokeDasharray: "5,5" } },
   { id: "se-11", source: "src-tracing", target: "seam-ext-adapters", label: "OTLP Trace Spans", style: { strokeDasharray: "5,5" } },
   { id: "se-12", source: "src-ci-cd", target: "seam-ext-adapters", label: "GET mapped deployments / applications", animated: true },
+  { id: "se-15", source: "src-grafana-proxy", target: "seam-ext-adapters", label: "GET /api/datasources/proxy/uid/<uid>/…", animated: true },
   { id: "se-13", source: "seam-ext-adapters", target: "norm-evidence", label: "Snapshot → stored-evidence provider", animated: true },
 
   // Planned dotted amber edges

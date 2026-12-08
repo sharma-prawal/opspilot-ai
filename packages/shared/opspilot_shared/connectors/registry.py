@@ -14,14 +14,20 @@ from opspilot_shared.connectors.changes import ArgoCDConnector, GitHubConnector
 from opspilot_shared.connectors.cloudwatch_resources import load_resources
 from opspilot_shared.connectors.contract import ConnectorError, TelemetryConnector
 from opspilot_shared.connectors.datadog import DatadogConnector
+from opspilot_shared.connectors.grafana import GrafanaProxied, GrafanaVia, grafana_via
 from opspilot_shared.connectors.loki import LokiConnector
 from opspilot_shared.connectors.prometheus import PrometheusConnector
 from opspilot_shared.connectors.templates import load_templates
 from opspilot_shared.connectors.traces import JaegerConnector, TempoConnector
 
 KNOWN = {
-    "loki": {"name": "Grafana Loki", "signal": "log", "signals": ["log"], "env": "LOKI_URL"},
-    "prometheus": {"name": "Prometheus", "signal": "metric", "signals": ["metric"], "env": "PROMETHEUS_URL"},
+    "loki": {"name": "Grafana Loki", "signal": "log", "signals": ["log"], "env": "LOKI_URL or GRAFANA_LOKI_UID"},
+    "prometheus": {
+        "name": "Prometheus",
+        "signal": "metric",
+        "signals": ["metric"],
+        "env": "PROMETHEUS_URL or GRAFANA_PROMETHEUS_UID",
+    },
     "datadog": {
         "name": "Datadog",
         "signal": "log",
@@ -54,8 +60,8 @@ KNOWN = {
         "signals": ["event"],
         "env": "ARGOCD_URL, ARGOCD_TOKEN and CHANGE_SOURCES_FILE",
     },
-    "tempo": {"name": "Grafana Tempo", "signal": "span", "signals": ["span"], "env": "TEMPO_URL"},
-    "jaeger": {"name": "Jaeger", "signal": "span", "signals": ["span"], "env": "JAEGER_URL"},
+    "tempo": {"name": "Grafana Tempo", "signal": "span", "signals": ["span"], "env": "TEMPO_URL or GRAFANA_TEMPO_UID"},
+    "jaeger": {"name": "Jaeger", "signal": "span", "signals": ["span"], "env": "JAEGER_URL or GRAFANA_JAEGER_UID"},
 }
 # Shown in the UI and docs so planned work is never mistaken for an implemented connector.
 PLANNED = ("custom adapters",)
@@ -91,32 +97,69 @@ class ConnectorRegistry:
         transports = transports or {}
         connectors: dict[str, TelemetryConnector] = {}
         problems: dict[str, str] = {}
-        if settings.loki_url.strip():
+        # v0.14: Loki, Prometheus, Tempo and Jaeger are reached directly (<X>_URL and its credentials) or through a
+        # Grafana datasource proxy (GRAFANA_<X>_UID with GRAFANA_URL and GRAFANA_TOKEN), never both.
+        vias: dict[str, GrafanaVia | None] = {}
+        for kind in ("loki", "prometheus", "tempo", "jaeger"):
             try:
-                connectors["loki"] = LokiConnector(
-                    url=settings.loki_url,
-                    tenant_id=settings.loki_tenant_id.strip(),
-                    service_label=settings.loki_service_label,
-                    templates=templates,
-                    limits=limits,
-                    bearer_token=settings.loki_bearer_token.get_secret_value(),
-                    username=settings.loki_username,
-                    password=settings.loki_password.get_secret_value(),
-                    transport=transports.get("loki"),
+                vias[kind] = grafana_via(settings, kind)
+            except ConnectorError as exc:
+                problems[kind] = exc.message
+
+        def direct(kind: str, url: str, **creds: Any) -> dict[str, Any] | None:
+            """Connection keyword arguments for ``kind``: through Grafana, directly, or ``None`` (not configured)."""
+            if kind in problems:
+                return None
+            via = vias.get(kind)
+            if via is not None:
+                return {"url": via.proxy_url, "bearer_token": via.token, "transport": transports.get(kind)}
+            if not url.strip():
+                return None
+            return {"url": url, **creds, "transport": transports.get(kind)}
+
+        def proxied(kind: str, connector: TelemetryConnector) -> TelemetryConnector:
+            via = vias.get(kind)
+            if via is None:
+                return connector
+            return GrafanaProxied(
+                connector,
+                via,
+                timeout=limits.timeout,
+                transport=transports.get("grafana", transports.get(kind)),
+            )
+
+        if (
+            kw := direct(
+                "loki",
+                settings.loki_url,
+                tenant_id=settings.loki_tenant_id.strip(),
+                bearer_token=settings.loki_bearer_token.get_secret_value(),
+                username=settings.loki_username,
+                password=settings.loki_password.get_secret_value(),
+            )
+        ) is not None:
+            try:
+                connectors["loki"] = proxied(
+                    "loki",
+                    LokiConnector(service_label=settings.loki_service_label, templates=templates, limits=limits, **kw),
                 )
             except ConnectorError as exc:
                 problems["loki"] = exc.message
-        if settings.prometheus_url.strip():
+        if (
+            kw := direct(
+                "prometheus",
+                settings.prometheus_url,
+                bearer_token=settings.prometheus_bearer_token.get_secret_value(),
+                username=settings.prometheus_username,
+                password=settings.prometheus_password.get_secret_value(),
+            )
+        ) is not None:
             try:
-                connectors["prometheus"] = PrometheusConnector(
-                    url=settings.prometheus_url,
-                    service_label=settings.prometheus_service_label,
-                    templates=templates,
-                    limits=limits,
-                    bearer_token=settings.prometheus_bearer_token.get_secret_value(),
-                    username=settings.prometheus_username,
-                    password=settings.prometheus_password.get_secret_value(),
-                    transport=transports.get("prometheus"),
+                connectors["prometheus"] = proxied(
+                    "prometheus",
+                    PrometheusConnector(
+                        service_label=settings.prometheus_service_label, templates=templates, limits=limits, **kw
+                    ),
                 )
             except ConnectorError as exc:
                 problems["prometheus"] = exc.message
@@ -180,29 +223,31 @@ class ConnectorRegistry:
             "max_spans": settings.traces_max_spans,
             "slow_span_ms": settings.traces_slow_span_ms,
         }
-        if settings.tempo_url.strip():  # v0.14 distributed traces
+        if (
+            kw := direct(  # v0.14 distributed traces
+                "tempo",
+                settings.tempo_url,
+                tenant_id=settings.tempo_tenant_id.strip(),
+                bearer_token=settings.tempo_bearer_token.get_secret_value(),
+                username=settings.tempo_username,
+                password=settings.tempo_password.get_secret_value(),
+            )
+        ) is not None:
             try:
-                connectors["tempo"] = TempoConnector(
-                    url=settings.tempo_url,
-                    tenant_id=settings.tempo_tenant_id.strip(),
-                    bearer_token=settings.tempo_bearer_token.get_secret_value(),
-                    username=settings.tempo_username,
-                    password=settings.tempo_password.get_secret_value(),
-                    transport=transports.get("tempo"),
-                    **traces,  # type: ignore[arg-type]
-                )
+                connectors["tempo"] = proxied("tempo", TempoConnector(**kw, **traces))  # type: ignore[arg-type]
             except ConnectorError as exc:
                 problems["tempo"] = exc.message
-        if settings.jaeger_url.strip():
+        if (
+            kw := direct(
+                "jaeger",
+                settings.jaeger_url,
+                bearer_token=settings.jaeger_bearer_token.get_secret_value(),
+                username=settings.jaeger_username,
+                password=settings.jaeger_password.get_secret_value(),
+            )
+        ) is not None:
             try:
-                connectors["jaeger"] = JaegerConnector(
-                    url=settings.jaeger_url,
-                    bearer_token=settings.jaeger_bearer_token.get_secret_value(),
-                    username=settings.jaeger_username,
-                    password=settings.jaeger_password.get_secret_value(),
-                    transport=transports.get("jaeger"),
-                    **traces,  # type: ignore[arg-type]
-                )
+                connectors["jaeger"] = proxied("jaeger", JaegerConnector(**kw, **traces))  # type: ignore[arg-type]
             except ConnectorError as exc:
                 problems["jaeger"] = exc.message
         if settings.github_changes_enabled or settings.argocd_url.strip():  # v0.13 change history

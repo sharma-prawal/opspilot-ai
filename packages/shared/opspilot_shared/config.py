@@ -153,6 +153,15 @@ class Settings(BaseSettings):
     jaeger_bearer_token: SecretStr = SecretStr("")
     jaeger_username: str = ""
     jaeger_password: SecretStr = SecretStr("")
+    # v0.14 Grafana datasource proxy mode: Loki, Prometheus, Tempo and Jaeger through one Grafana and one Viewer
+    # service-account token. A backend with a UID here is reached at <GRAFANA_URL>/api/datasources/proxy/uid/<uid>;
+    # its direct URL, tenant and credentials must then be unset (the Grafana datasource holds them).
+    grafana_url: str = ""
+    grafana_token: SecretStr = SecretStr("")
+    grafana_loki_uid: str = ""
+    grafana_prometheus_uid: str = ""
+    grafana_tempo_uid: str = ""
+    grafana_jaeger_uid: str = ""
     traces_max_traces: int = Field(default=20, ge=1, le=50)  # matching traces read per trace query
     traces_max_spans: int = Field(default=500, ge=10, le=2000)  # spans kept per trace query
     traces_slow_span_ms: int = Field(default=1000, ge=1, le=600_000)  # slow_spans threshold
