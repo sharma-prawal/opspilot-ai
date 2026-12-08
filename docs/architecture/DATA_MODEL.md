@@ -113,6 +113,19 @@ erDiagram
   `azure.item_count` (when not 1), `dependency.target` and `parent_missing` as attributes.
 - Deleted with the incident, like uploads.
 
+## Alert inbox (v0.16, migration 0012)
+
+- `ops.alerts`: one row per alert instance, unique on (`source`, `fingerprint`, `starts_at`)
+  (`uq_ops_alerts_identity`). Columns: `status` (`firing`/`resolved`, check `ck_alerts_status`), `alertname`,
+  `severity` (SEV1–4) and `severity_label`, `service` (null when unmapped), cleaned `labels` and `annotations` (JSONB),
+  `generator_url`, `state` (check `ck_alerts_state`: `inbox`, `unmapped`, `pending`, `processing`, `incident`,
+  `investigating`, `waiting`, `failed`, `dismissed`), `problem`, `incident_id` and `investigation_id`
+  (`ON DELETE SET NULL`), `notifications`, `received_at`, `last_seen_at`, `resolved_at`, `claimed_at` (processing
+  claim; a claim older than 10 minutes is taken over).
+- Indexes: `ix_ops_alerts_state (state, received_at)`, `ix_ops_alerts_incident_id`.
+- Audit actions: `alert.resolved` and `alert.opened` (on the incident), `alert.dismissed` (on the alert).
+- Used only by the API's own role; the MCP roles have no grant on it.
+
 ## Status enumerations
 
 - Incident: `open → investigating → awaiting_approval → mitigated | resolved`, or `open` again on failure.

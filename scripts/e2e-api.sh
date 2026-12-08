@@ -96,6 +96,15 @@ if [[ -n "${E2E_SEARCH:-}" ]]; then
   url_var="$(echo "$engine" | tr '[:lower:]' '[:upper:]')_URL"
   [[ "${!url_var}" == http://127.0.0.1:* ]] || { fail "E2E_SEARCH only uses the local search engine"; exit 1; }
 fi
+# v0.16: E2E_ALERTS=1 accepts the webhook of the local Alertmanager of `make alerts-up 8100` with the settings it wrote to
+# var/alerts/alerts.env (fresh token, never printed); E2E_ALERT_MODE picks inbox, snapshot (default) or investigate.
+# Otherwise alert intake is off, whatever .env says.
+export ALERTS_ENABLED=false ALERTMANAGER_WEBHOOK_TOKEN= ALERT_SOURCES_FILE= ALERT_INTAKE_MODE=inbox
+if [[ -n "${E2E_ALERTS:-}" ]]; then
+  [[ -f var/alerts/alerts.env ]] || { fail "E2E_ALERTS needs var/alerts/alerts.env: run make alerts-up API_PORT=8100"; exit 1; }
+  set -a; source var/alerts/alerts.env; set +a
+  export ALERT_INTAKE_MODE="${E2E_ALERT_MODE:-snapshot}"
+fi
 E2E_API_PORT="${E2E_API_PORT:-8100}"
 [[ "$DB_NAME" == *_test ]] || { fail "E2E API refuses database '$DB_NAME' (must end in _test)"; exit 1; }
 [[ "$E2E_API_PORT" != "${API_PORT:-8000}" ]] || { fail "E2E API port must differ from the dev API port"; exit 1; }

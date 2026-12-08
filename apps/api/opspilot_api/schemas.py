@@ -80,6 +80,8 @@ class ConnectedIncidentRequest(ConnectedPreviewRequest):
     description: str = Field(default="", max_length=4000)
     severity: Severity = Severity.SEV2
     incident_time: AwareDatetime
+    # v0.16: the inbox alert this incident was opened from (the alert is linked to the new incident)
+    alert_id: uuid.UUID | None = None
 
 
 class InvestigationOut(Dto):

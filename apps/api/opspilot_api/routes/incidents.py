@@ -69,8 +69,15 @@ async def connected_preview(rt: Runtime, body: ConnectedPreviewRequest) -> dict[
 
 @router.post("/connected", status_code=status.HTTP_201_CREATED, dependencies=[Operator])
 async def connected_incident(rt: Runtime, body: ConnectedIncidentRequest) -> Incident:
-    """Create an incident backed by a read-only Loki/Prometheus snapshot; investigate it like an upload (v0.6)."""
-    return await rt.connected.create(body)
+    """Create an incident backed by a read-only Loki/Prometheus snapshot; investigate it like an upload (v0.6).
+
+    v0.16: with ``alert_id`` the incident is opened from an inbox alert, which is then linked to it."""
+    if body.alert_id:
+        await rt.alerts.openable(body.alert_id)  # refused before any backend is contacted
+    incident = await rt.connected.create(body)
+    if body.alert_id:
+        await rt.alerts.attach(body.alert_id, incident.id)
+    return incident
 
 
 @router.get("/{incident_id}/dataset")

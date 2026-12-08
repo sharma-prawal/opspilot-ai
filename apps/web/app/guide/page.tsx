@@ -529,8 +529,48 @@ make stop && make dev`}
     },
     {
       number: 13,
+      id: "alerts",
+      title: "13. Alerts from Prometheus Alertmanager",
+      summary: "Receive alerts into an inbox; optionally open snapshot incidents and investigations automatically (v0.16).",
+      content: (
+        <div className="space-y-3 text-xs leading-relaxed text-text-muted">
+          <p>
+            OpsPilot can receive alerts from Prometheus Alertmanager. Each alert appears on the{" "}
+            <strong className="text-text">Alerts</strong> page with what the intake did with it. An alert is a starting point,
+            not evidence: its text is stored as Alertmanager reported it and never verified.
+          </p>
+          <p>
+            <strong className="text-text">Set up.</strong> Generate a separate token of at least 32 characters, then set{" "}
+            <code className="font-mono">ALERTS_ENABLED=true</code>, <code className="font-mono">ALERTMANAGER_WEBHOOK_TOKEN</code>{" "}
+            and <code className="font-mono">ALERT_SOURCES_FILE</code> (which alert labels map to which services, and what to
+            collect; example <code className="font-mono">infra/alerts/sources.example.yaml</code>) in the API environment and
+            restart it. In Alertmanager, add a webhook receiver for{" "}
+            <code className="font-mono">POST /api/v1/alerts/alertmanager</code> with <code className="font-mono">send_resolved: true</code>{" "}
+            and the token in a bearer <code className="font-mono">credentials_file</code>. Alertmanager must run on this machine or
+            a network you control; do not expose the API to the internet.
+          </p>
+          <ul className="list-disc space-y-1 pl-4">
+            <li><strong className="text-text">inbox</strong> (default): alerts are stored. <strong className="text-text">Investigate</strong> opens the connected-telemetry form pre-filled from the alert; the new incident is linked to it.</li>
+            <li><strong className="text-text">snapshot</strong>: a mapped firing alert also opens a read-only connected-telemetry incident with the sources and window of the routing file. Alerts of one service close together share an incident.</li>
+            <li><strong className="text-text">investigate</strong>: the read-only investigation also starts, through the same queue as the Start analysis button.</li>
+          </ul>
+          <p>
+            Alerts whose labels name no mapped service stay <em>unmapped</em> for you to decide. A <em>resolved</em> notification
+            is recorded on the incident, never treated as verified recovery, and never closes it.
+          </p>
+          <CodeBlock language="bash" code={`make alerts-up       # local Alertmanager 0.35.1; settings in var/alerts/alerts.env
+make alerts-send SCENARIOS="checkout latency unmapped"
+make alerts-down`} />
+          <p>
+            Details, every check and the alert states: <code className="font-mono">docs/integrations/ALERTS.md</code>.
+          </p>
+        </div>
+      ),
+    },
+    {
+      number: 14,
       id: "troubleshooting",
-      title: "13. Troubleshooting & Essential CLI Commands",
+      title: "14. Troubleshooting & Essential CLI Commands",
       summary: "Common commands from Makefile and CLI tools.",
       content: (
         <div className="space-y-3 text-xs leading-relaxed text-text-muted">
@@ -568,9 +608,9 @@ make infra-down`}
       ),
     },
     {
-      number: 14,
+      number: 15,
       id: "boundaries-limitations",
-      title: "14. Limitations & Security Boundaries",
+      title: "15. Limitations & Security Boundaries",
       summary: "Experimental sandbox simulator notice and threat boundaries.",
       content: (
         <div className="space-y-3 text-xs leading-relaxed text-text-muted">

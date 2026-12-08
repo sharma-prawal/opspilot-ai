@@ -176,6 +176,14 @@ without changes to OpsPilot's source.
 
 ### v0.16 — Alert intake: Alertmanager, PagerDuty, Opsgenie
 
+**Status.** Alertmanager implemented on the v0.16 branch: `POST /api/v1/alerts/alertmanager` with its own bearer
+token, an alert inbox (`ops.alerts`, Alerts page), routing by `ALERT_SOURCES_FILE`, and three modes (`inbox`,
+`snapshot`, `investigate`). Verified against a real local `prom/alertmanager:v0.35.1`:
+[ALERTS.md](integrations/ALERTS.md), decisions D176–D184. Differences from the proposal: no separate background
+worker (the API's maintenance sweep and existing investigation queue do the work, by choice); unmapped alerts wait in
+the inbox instead of creating a draft incident; a person opens the pre-filled form from an inbox alert. **PagerDuty and
+Opsgenie are not implemented**: they still wait for the Track C sign-in and deployment work.
+
 **Goal.** A firing alert creates an incident with the right service and window, and can start an investigation
 without anyone filling in the form.
 
@@ -236,7 +244,7 @@ rules.
 
 | Priority | Item | Why |
 |---|---|---|
-| P1 | Background worker for investigations, outside the API process, with a DB-backed queue | Needed for alert intake. Checkpoints already make runs portable |
+| P1 | Background worker for investigations, outside the API process, with a DB-backed queue | Needed for hosted pagers and high alert volume (v0.16 Alertmanager intake runs in the API's maintenance sweep). Checkpoints already make runs portable |
 | P1 | OIDC sign-in, per-user approval audit, approver different from requester | Replaces the shared role passphrases. Needed before any network exposure |
 | P1 | Multi-worker readiness: DB-enforced admission budget, fencing through the checkpointer, stale-owner takeover tests | Today there is one execution owner per database |
 | P1 | Per-server OS users or containers for the MCP servers | A compromised child process can still read `.env` as the same OS user |

@@ -80,6 +80,7 @@ Rules
 | MCP read server | child of API over stdio | read-only ops + knowledge tools |
 | MCP action server | child of API over stdio | approval-gated sandbox remediation |
 | Next.js | `make dev` | operator UI |
+| Prometheus Alertmanager (optional, v0.16) | yours, or `make alerts-up` locally | sends alert notifications to the API's webhook |
 
 MCP servers run as stdio children by default so no extra port is opened. Both can also be served
 over Streamable HTTP on 127.0.0.1 (`opspilot-mcp --transport streamable-http`) for use by other
@@ -106,7 +107,20 @@ MCP hosts.
 
 See `AGENT_WORKFLOWS.md` for the graph.
 
-### 6.2 Knowledge ingestion
+### 6.2 Alert intake (v0.16, optional)
+
+1. Alertmanager posts a v4 notification to `POST /api/v1/alerts/alertmanager` with its own bearer token. The API
+   checks token, size, rate, schema and age, stores each alert once in `ops.alerts` and returns. No backend or model
+   call happens in the request.
+2. With `ALERT_INTAKE_MODE=snapshot` or `investigate`, a background pass in the API process (started by the webhook,
+   retried by the 15 s maintenance sweep) claims pending alerts, takes the read-only snapshot defined by
+   `ALERT_SOURCES_FILE` through the connected-telemetry service, and opens or joins an incident.
+3. In `investigate` mode it starts the investigation through the same admission queue as 6.1; a full queue leaves the
+   alert waiting for the next sweep.
+
+See `docs/integrations/ALERTS.md`.
+
+### 6.3 Knowledge ingestion
 
 Discover → parse → normalise → metadata → hash/dedup → chunk → embed → store → index.
 See `RAG_PIPELINE.md`.

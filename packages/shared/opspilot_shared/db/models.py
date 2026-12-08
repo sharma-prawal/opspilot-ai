@@ -468,6 +468,46 @@ class OpsWorkflowCommand(Base):
     delivered_at: Mapped[datetime | None] = mapped_column(TZ)
 
 
+class OpsAlert(Base):
+    """One alert received through the alert intake (v0.16), keyed by source, fingerprint and start time.
+
+    ``state``: ``inbox`` (stored; a person decides), ``unmapped`` (no service in ALERT_SOURCES_FILE), ``pending``
+    (waiting for the snapshot), ``processing``, ``incident`` (incident created or linked), ``investigating``
+    (investigation queued), ``waiting`` (investigation refused for capacity; retried), ``failed`` (with ``problem``),
+    ``dismissed``. Labels and annotations are cleaned, bounded data (``opspilot_shared.alerts.normalize``)."""
+
+    __tablename__ = "alerts"
+    __table_args__ = (
+        UniqueConstraint("source", "fingerprint", "starts_at", name="uq_ops_alerts_identity"),
+        Index("ix_ops_alerts_state", "state", "received_at"),
+        {"schema": "ops"},
+    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    source: Mapped[str] = mapped_column(String(16))
+    fingerprint: Mapped[str] = mapped_column(String(64))
+    starts_at: Mapped[datetime] = mapped_column(TZ)
+    ends_at: Mapped[datetime | None] = mapped_column(TZ)
+    status: Mapped[str] = mapped_column(String(16))  # firing | resolved, as last reported
+    alertname: Mapped[str] = mapped_column(String(200))
+    severity: Mapped[str] = mapped_column(String(8))
+    severity_label: Mapped[str] = mapped_column(String(32), default="")
+    service: Mapped[str | None] = mapped_column(String(63))
+    labels: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+    annotations: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+    generator_url: Mapped[str | None] = mapped_column(String(500))
+    state: Mapped[str] = mapped_column(String(16))
+    problem: Mapped[str | None] = mapped_column(Text)
+    incident_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("ops.incidents.id", ondelete="SET NULL"), index=True
+    )
+    investigation_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("ops.investigations.id", ondelete="SET NULL"))
+    notifications: Mapped[int] = mapped_column(Integer, default=1)
+    received_at: Mapped[datetime] = _now()
+    last_seen_at: Mapped[datetime] = mapped_column(TZ, server_default=func.now())
+    resolved_at: Mapped[datetime | None] = mapped_column(TZ)
+    claimed_at: Mapped[datetime | None] = mapped_column(TZ)
+
+
 class OpsAuditLog(Base):
     __tablename__ = "audit_log"
     __table_args__ = {"schema": "ops"}

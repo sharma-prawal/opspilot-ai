@@ -179,6 +179,7 @@ export interface ConnectedRequest {
 
 export interface ConnectedIncidentRequest extends ConnectedRequest {
   title: string; description: string; severity: string; incident_time: string;
+  alert_id?: string; // v0.16: the inbox alert this incident is opened from
 }
 
 export interface ConnectedPreview {
@@ -301,4 +302,30 @@ export interface DependencyHealth {
 /** v0.14: how a Loki, Prometheus, Tempo or Jaeger connector reaches its backend in Grafana proxy mode. */
 export interface GrafanaVia {
   kind: "grafana"; grafana: string; datasource_uid: string; datasource_type: string; token_can_write?: boolean;
+}
+
+// ---- v0.16 alert intake (Alertmanager webhook → alert inbox → optional automatic snapshot/investigation)
+export type AlertState =
+  | "inbox" | "unmapped" | "pending" | "processing" | "incident" | "investigating" | "waiting" | "failed" | "dismissed";
+export type AlertIntakeMode = "inbox" | "snapshot" | "investigate";
+
+export interface AlertRecord {
+  id: string; source: string; fingerprint: string; starts_at: string; ends_at: string | null;
+  status: "firing" | "resolved"; alertname: string; severity: string; severity_label: string; service: string | null;
+  labels: Record<string, string>; annotations: Record<string, string>; generator_url: string | null;
+  state: AlertState; problem: string | null; incident_id: string | null; investigation_id: string | null;
+  notifications: number; received_at: string; last_seen_at: string; resolved_at: string | null;
+}
+
+export interface AlertIntakeStatus {
+  enabled: boolean; token_configured: boolean; mode: AlertIntakeMode; webhook_path: string;
+  max_age_hours: number; rate_limit_per_minute: number;
+  routing: {
+    file: string | null; service_label: string | null; services: string[]; rules: number; merge_minutes: number;
+    snapshot: {
+      before_minutes: number; after_minutes: number;
+      sources: { connector: string; templates: string[]; configured: boolean }[];
+    } | null;
+  };
+  problems: string[];
 }

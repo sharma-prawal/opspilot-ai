@@ -10,12 +10,13 @@ const LINKS = [
   { href: "/", label: "Overview", sec: "01" },
   { href: "/incidents", label: "Incidents", sec: "02" },
   { href: "/incidents/new", label: "Analyze data", sec: "03" },
-  { href: "/architecture", label: "Architecture", sec: "04" },
-  { href: "/integrations", label: "Integrations", sec: "05" },
-  { href: "/guide", label: "Guide", sec: "06" },
-  { href: "/safety", label: "Safety", sec: "07" },
-  { href: "/approvals", label: "Approvals", sec: "08" },
-  { href: "/knowledge", label: "Knowledge", sec: "09" },
+  { href: "/alerts", label: "Alerts", sec: "04" },
+  { href: "/architecture", label: "Architecture", sec: "05" },
+  { href: "/integrations", label: "Integrations", sec: "06" },
+  { href: "/guide", label: "Guide", sec: "07" },
+  { href: "/safety", label: "Safety", sec: "08" },
+  { href: "/approvals", label: "Approvals", sec: "09" },
+  { href: "/knowledge", label: "Knowledge", sec: "10" },
 ];
 
 export function Nav() {

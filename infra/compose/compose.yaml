@@ -168,6 +168,28 @@ services:
       - /usr/share/opensearch/data:uid=1000,gid=0
     mem_limit: 1280m  # 512 MB heap; ~950 MB observed after start
 
+  # v0.16 alert intake: a real Prometheus Alertmanager that sends its webhook to the OpsPilot API on this machine
+  # (`make alerts-up`). Its configuration and a fresh webhook token are written to var/alerts/ by
+  # scripts/alerts_setup.py; notification state lives in tmpfs. Loopback only.
+  alertmanager:
+    profiles: ["alerts"]
+    image: prom/alertmanager:v0.35.1
+    container_name: opspilot-alertmanager
+    command:
+      - --config.file=/etc/alertmanager/opspilot.yml
+      - --storage.path=/alertmanager
+      - --cluster.listen-address=  # single instance: no gossip port
+    ports:
+      - "127.0.0.1:${ALERTMANAGER_PORT:-9093}:9093"
+    volumes:
+      - ../../var/alerts/alertmanager.yml:/etc/alertmanager/opspilot.yml:ro
+      - ../../var/alerts/webhook-token:/etc/alertmanager/secrets/webhook-token:ro
+    tmpfs:
+      - /alertmanager:uid=65534,gid=65534
+    extra_hosts:
+      - "host.docker.internal:host-gateway"  # Docker Desktop provides it; this adds it on Linux engines
+    mem_limit: 128m
+
   adminer:
     profiles: ["tools"]
     image: adminer:6.3.0
