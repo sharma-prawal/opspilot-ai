@@ -220,4 +220,22 @@ describe("local demo incident shortcut", () => {
     expect(isLocalDemoSetup([{ ...loki, configured: false }])).toBe(false);
     expect(isLocalDemoSetup([{ id: "prometheus", configured: true, endpoint: "http://127.0.0.1:9390", tenant: null }])).toBe(false);
   });
+
+  it("v0.14: is offered through the local Grafana's provisioned Loki datasource, never a remote Grafana", async () => {
+    const { isLocalDemoSetup } = await import("./connectors");
+    const via = { kind: "grafana", grafana: "http://127.0.0.1:3330", datasource_uid: "opspilot-loki", datasource_type: "loki" } as const;
+    const loki = { id: "loki", configured: true, endpoint: "http://127.0.0.1:3330/api/datasources/proxy/uid/opspilot-loki", tenant: null, via } as const;
+    expect(isLocalDemoSetup([loki])).toBe(true);
+    expect(isLocalDemoSetup([{ ...loki, endpoint: "https://grafana.example.com/api/datasources/proxy/uid/opspilot-loki" }])).toBe(false);
+    expect(isLocalDemoSetup([{ ...loki, via: { ...via, datasource_uid: "prod-loki" } }])).toBe(false);
+  });
+});
+
+describe("Grafana proxy mode (v0.14)", () => {
+  it("labels the route of a connector or a query, and nothing for a direct connection", async () => {
+    const { viaLabel } = await import("./connectors");
+    expect(viaLabel({ via: { kind: "grafana", datasource_uid: "opspilot-tempo" } })).toBe("through Grafana · datasource opspilot-tempo");
+    expect(viaLabel({ via: null })).toBe("");
+    expect(viaLabel({})).toBe("");
+  });
 });

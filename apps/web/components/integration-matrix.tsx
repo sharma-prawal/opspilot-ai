@@ -69,6 +69,14 @@ export function IntegrationMatrix() {
       auth: "Bearer / basic / none (Tempo tenant header)",
     },
     {
+      name: "Grafana datasource proxy",
+      icon: "metrics",
+      signals: "Loki, Prometheus, Tempo and Jaeger through one Grafana",
+      state: "Implemented",
+      access: "Read-only GET below /api/datasources/proxy/uid/<configured UID>",
+      auth: "Grafana service-account token (Viewer)",
+    },
+    {
       name: "GitHub · Argo CD",
       icon: "connector",
       signals: "Change history (deployments · workflow runs · syncs)",

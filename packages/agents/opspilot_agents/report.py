@@ -218,14 +218,15 @@ def render_report(state: dict[str, Any]) -> str:
             f"({held}) queried for the incident window{with_changes} (taken {_ts(inc.get('snapshot_at'))}). "
             "No action was executed "
             f"through {through} or anywhere else and recovery was not verified; the historical data does not show the "
-            "current state.",
+            f"current state.{_via_note(inc)}",
             "",
         ]
     elif is_connected(inc):
         lines += [
             "> **Connected telemetry — read-only analysis.** Findings come only from a snapshot of Loki logs and "
             f"Prometheus metrics queried for the incident window (taken {_ts(inc.get('snapshot_at'))}). No action "
-            "was executed and recovery was not verified; the historical data does not show the current state.",
+            f"was executed and recovery was not verified; the historical data does not show the current state."
+            f"{_via_note(inc)}",
             "",
         ]
     elif uploaded:
@@ -605,6 +606,19 @@ def _trace_row(state: dict[str, Any]) -> list[tuple[str, str]]:
     return [("Traces", text)]
 
 
+def _via_note(inc: dict[str, Any]) -> str:
+    """v0.14: one sentence when queries went through a Grafana datasource proxy (empty otherwise)."""
+    queries = inc.get("telemetry_queries") or []
+    proxied = [q for q in queries if (q.get("via") or {}).get("kind") == "grafana"]
+    if not proxied:
+        return ""
+    names = list(dict.fromkeys(PROVIDER_NAMES.get(str(q.get("connector")), str(q.get("connector"))) for q in proxied))
+    return (
+        f" {' and '.join(names)} {'was' if len(names) == 1 else 'were'} queried through Grafana's datasource proxy "
+        "with a service-account token."
+    )
+
+
 def _query_section(inc: dict[str, Any]) -> list[str]:
     """v0.6 provenance: every connector query behind the snapshot, as run."""
     queries = inc.get("telemetry_queries") or []
@@ -630,6 +644,9 @@ def _query_section(inc: dict[str, Any]) -> list[str]:
         res = f"{status}, {q.get('returned', 0)} record(s)" + (" (truncated)" if q.get("truncated") else "")
         step = f", step {q['step_seconds']} s" if q.get("step_seconds") else ""
         source = str(q.get("connector_name"))
+        via = q.get("via") or {}
+        if via.get("kind") == "grafana":  # v0.14 Grafana datasource proxy
+            source += f" through Grafana (datasource `{via.get('datasource_uid')}`)"
         if q.get("site"):  # v0.9 Datadog: site and signal; a Log Explorer link when one was built
             source += f" ({q['site']}, {q.get('signal')})"
         elif q.get("workspace"):  # v0.10 Azure Monitor: workspace, signal and source tables

@@ -222,6 +222,25 @@ Full detail: [CHANGE_HISTORY.md](../integrations/CHANGE_HISTORY.md). Decisions D
   - Commit messages and deployment descriptions are stored as evidence text; credential-like values are redacted, and
     the text is treated as data, never as instructions.
 
+## Grafana datasource proxy mode (v0.14)
+
+Full detail: [GRAFANA_PROXY.md](../integrations/GRAFANA_PROXY.md). Decisions D163–D167.
+
+- **Destination.** `GRAFANA_URL` only (https, or loopback http), through `ReadOnlyHttp`. The backend connectors' base
+  URL is `<GRAFANA_URL>/api/datasources/proxy/uid/<configured uid>`.
+- **Read-only surface.** GET only: each backend connector's allowlisted read paths below its configured datasource's
+  proxy prefix, plus `/api/health`, `/api/datasources/uid/<configured uid>` and
+  `/api/access-control/user/permissions`. No other datasource, dashboard or admin endpoint is reachable.
+- **Scope.** Datasource UIDs are configured, never discovered. A backend is configured directly or through Grafana,
+  never both; a mix is refused with a message on the connector.
+- **Credentials.** One `GRAFANA_TOKEN` (`SecretStr`), sent only as an `Authorization` header to `GRAFANA_URL`, never
+  returned, logged or stored in snapshots; `GRAFANA_` is on the web-process denylist. The backends' URLs, tenants and
+  credentials stay in Grafana. A token with any write, create or delete permission is flagged in the connection test.
+- **Local setup.** A per-run admin password (never stored) creates a Viewer service account; its token is written only
+  to `var/telemetry/grafana.env` (0600, git-ignored) and never printed.
+- **Residual risk.** OpsPilot cannot make a token read-only: use the Viewer role. Not tested against Grafana Cloud or
+  Grafana Enterprise data source permissions.
+
 ## Distributed traces: Grafana Tempo and Jaeger (v0.14)
 
 Full detail: [TRACES.md](../integrations/TRACES.md). Decisions D155–D162.

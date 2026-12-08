@@ -1,0 +1,36 @@
+# v0.14 Grafana datasource proxy test setup: the four synthetic backends of `make telemetry-up` as Grafana datasources
+# with fixed UIDs, so OpsPilot can reach them through /api/datasources/proxy/uid/<uid>/... with one Viewer token.
+# The Loki tenant is set here (as a real Grafana datasource would), not by OpsPilot.
+apiVersion: 1
+prune: true
+datasources:
+  - name: Loki (OpsPilot demo)
+    uid: opspilot-loki
+    type: loki
+    access: proxy
+    url: http://loki:3100
+    jsonData:
+      httpHeaderName1: X-Scope-OrgID
+    secureJsonData:
+      httpHeaderValue1: opspilot-demo
+    editable: false
+  - name: Prometheus (OpsPilot demo)
+    uid: opspilot-prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    jsonData:
+      httpMethod: GET
+    editable: false
+  - name: Tempo (OpsPilot demo)
+    uid: opspilot-tempo
+    type: tempo
+    access: proxy
+    url: http://tempo:3200
+    editable: false
+  - name: Jaeger (OpsPilot demo)
+    uid: opspilot-jaeger
+    type: jaeger
+    access: proxy
+    url: http://jaeger-telemetry:16686
+    editable: false

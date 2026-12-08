@@ -215,7 +215,7 @@ class LoadedUpload:
 def _query_view(q: dict[str, Any]) -> dict[str, Any]:
     keys = ("id", "connector", "connector_name", "template_label", "service", "query", "start", "end", "step_seconds")
     view = {k: q.get(k) for k in (*keys, "limit", "status", "returned", "truncated", "unit")}
-    for k in ("signal", "site", "link", "workspace", "tables", "aws", "changes", "traces"):  # v0.9-v0.14
+    for k in ("signal", "site", "link", "workspace", "tables", "aws", "changes", "traces", "via"):  # v0.9-v0.14
         if q.get(k) is not None:
             view[k] = q[k]
     if any("sampled telemetry" in str(i) for i in q.get("issues") or []):  # v0.10 Azure: ItemCount-weighted values

@@ -79,6 +79,7 @@ postmortem knowledge base. Deterministic code, not the model, computes:
 | **Grafana Loki** | Logs (LogQL, approved query templates) | `make telemetry-up` | Local Loki 3.5 container |
 | **Prometheus** | Metrics (PromQL, approved query templates) | `make telemetry-up` | Local Prometheus 3.5 container |
 | **Grafana Tempo · Jaeger** (traces) | Whole distributed traces with error or slow spans of the affected services (built-in templates) | `make telemetry-up` or `make trace-fixture` | Local Tempo 2.10 and Jaeger 2.23 containers, synthetic fixture |
+| **Grafana** (datasource proxy) | Loki, Prometheus, Tempo and Jaeger through the Grafana you already run, with one Viewer service-account token | `make telemetry-up` | Local Grafana 13.3 container |
 | **Datadog** | Logs, APM trace metrics, indexed APM spans | `make datadog-fixture` | Synthetic API fixture only |
 | **Azure Monitor / Application Insights** | Traces, exceptions, requests, dependencies and query-derived metrics from one Log Analytics workspace | `make azure-fixture` | Synthetic API fixture only |
 | **AWS CloudWatch** | Logs Insights events from mapped log groups, and metrics of mapped load balancers, ECS services, Lambda functions and custom metrics | `make cloudwatch-fixture` | Synthetic fixture through the real AWS SDK only |
@@ -90,7 +91,8 @@ again and its evidence can be reproduced.
 
 Setup guides: [Loki and Prometheus](docs/integrations/CONNECTORS.md) · [Datadog](docs/integrations/DATADOG.md) ·
 [Azure Monitor](docs/integrations/AZURE_MONITOR.md) · [AWS CloudWatch](docs/integrations/AWS_CLOUDWATCH.md) ·
-[GitHub and Argo CD change history](docs/integrations/CHANGE_HISTORY.md) · [Tempo and Jaeger traces](docs/integrations/TRACES.md)
+[GitHub and Argo CD change history](docs/integrations/CHANGE_HISTORY.md) · [Tempo and Jaeger traces](docs/integrations/TRACES.md) ·
+[Grafana datasource proxy](docs/integrations/GRAFANA_PROXY.md)
 
 ## Adding your own sources
 
@@ -107,8 +109,8 @@ There is no plugin system or UI for custom adapters yet; the Integrations page l
    built-in cloud connector was added this way. See the
    [provider contract](docs/integrations/CONNECTORS.md#interface-contract-for-new-providers).
 
-New sources are added to the [Evidence sources](#evidence-sources) table above as they ship. Planned next: Grafana
-datasource proxy mode, out-of-tree adapter plugins with a conformance kit, and alert
+New sources are added to the [Evidence sources](#evidence-sources) table above as they ship. Planned next:
+out-of-tree adapter plugins with a conformance kit, and alert
 intake (Alertmanager, PagerDuty, Opsgenie). See the [roadmap](docs/ROADMAP.md).
 
 ## Features
@@ -215,7 +217,7 @@ Each external source has a local stand-in with a fictional incident. Start the o
 terminal:
 
 ```bash
-make telemetry-up        # Loki :3310, Prometheus :9390, Tempo :3320, Jaeger :16696 (Docker containers)
+make telemetry-up        # Loki :3310, Prometheus :9390, Tempo :3320, Jaeger :16696, Grafana :3330 (Docker)
 make datadog-fixture     # synthetic Datadog API on 127.0.0.1:8126
 make azure-fixture       # synthetic Azure Monitor API on 127.0.0.1:8128
 make cloudwatch-fixture  # synthetic AWS CloudWatch API on 127.0.0.1:8131
@@ -291,6 +293,10 @@ the required permissions, settings, limits and what the provider can and cannot 
 - **Tempo / Jaeger traces:** `TEMPO_URL` and/or `JAEGER_URL` (the Jaeger v2 query service), with a proxy token or
   basic auth if your deployment requires one, and `TEMPO_TENANT_ID` for a multi-tenant Tempo. Services are matched by
   the `service.name` resource attribute. [Guide](docs/integrations/TRACES.md).
+- **Through Grafana:** if you reach these backends only through Grafana, set `GRAFANA_URL`, a Viewer service-account
+  `GRAFANA_TOKEN` and the UID of each datasource (`GRAFANA_LOKI_UID`, `GRAFANA_PROMETHEUS_UID`, `GRAFANA_TEMPO_UID`,
+  `GRAFANA_JAEGER_UID`) instead of the backend's own URL and credentials.
+  [Guide](docs/integrations/GRAFANA_PROXY.md).
 
 Restart the API after changing settings, then use **Test connection** on **Integrations**.
 

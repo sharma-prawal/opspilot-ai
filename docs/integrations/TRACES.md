@@ -9,8 +9,8 @@ snapshot. Nothing is executed, and recovery is never claimed from historical dat
 
 > **Status.** Verified against `grafana/tempo:2.10.10` and `jaegertracing/jaeger:2.23.0` in `make telemetry-up`, and
 > against a synthetic fixture (`make trace-fixture`). Not tested against Grafana Cloud Traces, a multi-tenant Tempo
-> behind a gateway, or Jaeger v1. Connecting through Grafana's datasource proxy is planned as a follow-up
-> ([roadmap](../ROADMAP.md#v014--distributed-traces-and-grafana-as-a-gateway)).
+> behind a gateway, or Jaeger v1. Both can also be reached through Grafana's datasource proxy with one Viewer
+> service-account token: [GRAFANA_PROXY.md](GRAFANA_PROXY.md).
 
 ## What it collects, and what it does not
 

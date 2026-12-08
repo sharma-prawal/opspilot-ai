@@ -65,9 +65,16 @@ export const LOCAL_DEMO_TENANT = "opspilot-demo";
  * True only for the local demo setup: Loki on a loopback address with the demo tenant. Its incident exists nowhere
  * else, so the "Use the local demo incident" shortcut is not offered against a real Loki or Prometheus.
  */
-export function isLocalDemoSetup(connectors: Pick<ConnectorInfo, "id" | "configured" | "endpoint" | "tenant">[]): boolean {
+/** v0.14: the Loki datasource UID provisioned by infra/telemetry/grafana/datasources.yaml. */
+export const LOCAL_DEMO_GRAFANA_LOKI_UID = "opspilot-loki";
+
+export function isLocalDemoSetup(
+  connectors: Pick<ConnectorInfo, "id" | "configured" | "endpoint" | "tenant" | "via">[],
+): boolean {
   return connectors.some(
-    (c) => c.id === "loki" && c.configured && c.tenant === LOCAL_DEMO_TENANT && isLoopbackUrl(c.endpoint),
+    (c) => c.id === "loki" && c.configured && isLoopbackUrl(c.endpoint)
+      // direct: the demo tenant; v0.14 through the local Grafana of `make telemetry-up`: its provisioned datasource
+      && (c.tenant === LOCAL_DEMO_TENANT || c.via?.datasource_uid === LOCAL_DEMO_GRAFANA_LOKI_UID),
   );
 }
 
@@ -293,6 +300,11 @@ export function changeScope(q: Pick<QueryProvenance, "changes">): string {
 }
 
 /** v0.14: how much of the matching traffic a trace query read, and the limits that bounded it. */
+/** v0.14 Grafana proxy mode: "through Grafana · datasource <uid>", or "" for a direct connection. */
+export function viaLabel(x: { via?: { kind: string; datasource_uid: string } | null }): string {
+  return x.via?.kind === "grafana" ? `through Grafana · datasource ${x.via.datasource_uid}` : "";
+}
+
 export function traceScope(q: Pick<QueryProvenance, "traces">): string {
   const t = q.traces;
   if (!t) return "";

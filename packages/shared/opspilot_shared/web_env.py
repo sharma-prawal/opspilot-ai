@@ -93,6 +93,7 @@ BACKEND_DENYLIST_PREFIXES: tuple[str, ...] = (
     "TEMPO_",  # v0.14: Tempo URL, tenant and credentials
     "JAEGER_",  # v0.14: Jaeger URL and credentials
     "TRACES_",  # v0.14: trace query limits
+    "GRAFANA_",  # v0.14: Grafana URL, service-account token and datasource UIDs (proxy mode)
     "CHANGE_",  # v0.13: change-history mapping and look-back
     "TELEMETRY_",
     "OTEL_",

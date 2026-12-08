@@ -18,7 +18,7 @@ import {
 } from "@/components/ui";
 import { api } from "@/lib/api";
 import { humanize, utcTime } from "@/lib/format";
-import { changeScope, notQueried, queryStatusLabel, traceScope } from "@/lib/connectors";
+import { changeScope, notQueried, queryStatusLabel, traceScope, viaLabel } from "@/lib/connectors";
 import { formatBytes } from "@/lib/uploads";
 
 export function IncidentView() {
@@ -264,6 +264,7 @@ export function IncidentView() {
                         {q.traces && (
                           <span className="block text-[10px] text-muted">traces · {traceScope(q)}</span>
                         )}
+                        {q.via && <span className="block text-[10px] text-muted">{viaLabel(q)}</span>}
                         <code className="block break-all font-mono text-[10px] text-muted">{q.query}</code>
                         {q.link?.startsWith("https://") && (
                           <a href={q.link} target="_blank" rel="noopener noreferrer" className="text-[10px] text-accent hover:underline">

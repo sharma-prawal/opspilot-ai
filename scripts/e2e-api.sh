@@ -60,6 +60,19 @@ if [[ -n "${E2E_TRACES:-}" ]]; then
 else
   export TEMPO_URL= JAEGER_URL=  # never inherit a developer's trace settings from .env
 fi
+# v0.14: E2E_GRAFANA=1 reaches the local Loki, Prometheus, Tempo and Jaeger of `make telemetry-up` through its local
+# Grafana's datasource proxy, with the Viewer token in var/telemetry/grafana.env (written by `make telemetry-up`; never
+# printed). The direct settings of those four are cleared, as proxy mode requires.
+if [[ -n "${E2E_GRAFANA:-}" ]]; then
+  [[ -f var/telemetry/grafana.env ]] || { fail "E2E_GRAFANA needs var/telemetry/grafana.env: run make telemetry-up"; exit 1; }
+  set -a; source var/telemetry/grafana.env; set +a
+  [[ "$GRAFANA_URL" == http://127.0.0.1:* ]] || { fail "E2E_GRAFANA only uses the local Grafana"; exit 1; }
+  export LOKI_URL= LOKI_TENANT_ID= LOKI_BEARER_TOKEN= PROMETHEUS_URL= PROMETHEUS_BEARER_TOKEN= TEMPO_URL= TEMPO_TENANT_ID=
+  export TEMPO_BEARER_TOKEN= JAEGER_URL= JAEGER_BEARER_TOKEN=
+  export TELEMETRY_TEMPLATES_FILE="infra/telemetry/query-templates.json"
+else
+  export GRAFANA_URL= GRAFANA_TOKEN= GRAFANA_LOKI_UID= GRAFANA_PROMETHEUS_UID= GRAFANA_TEMPO_UID= GRAFANA_JAEGER_UID=
+fi
 E2E_API_PORT="${E2E_API_PORT:-8100}"
 [[ "$DB_NAME" == *_test ]] || { fail "E2E API refuses database '$DB_NAME' (must end in _test)"; exit 1; }
 [[ "$E2E_API_PORT" != "${API_PORT:-8000}" ]] || { fail "E2E API port must differ from the dev API port"; exit 1; }
