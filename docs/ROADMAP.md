@@ -98,6 +98,12 @@ CloudTrail and Config, the Azure Activity Log, and Datadog Events.
 
 ### v0.14 — Distributed traces and Grafana as a gateway
 
+**Status.** Grafana Tempo and Jaeger connectors are implemented on the v0.14 branch, verified against local
+`grafana/tempo:2.10.10` and `jaegertracing/jaeger:2.23.0` containers in `make telemetry-up` and a synthetic fixture:
+[TRACES.md](integrations/TRACES.md), decisions D155–D162. Grafana datasource proxy mode is not implemented yet; it is
+the next piece of this release. The "failing client calls to downstream services" template is covered by
+`error_spans` reading whole traces (the failing downstream span is in the trace), not by a separate template.
+
 **Goal.** Add trace evidence from self-hosted tracing backends, and let teams connect through the Grafana they
 already run.
 

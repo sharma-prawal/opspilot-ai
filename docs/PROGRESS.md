@@ -1100,3 +1100,32 @@ Not done (next session, in order):
   `cloudwatch.spec.ts`, real local model): 4 passed, 2 skipped by design. The first browser runs found three bugs
   fixed here: the BFF route allowlist lacked `github`/`argocd`; the CloudWatch demo with change history was 42
   queries (over 40), so workflow runs are now opt-in; the report header called change history "telemetry".
+
+## Status — 2026-12-08, v0.14 distributed traces (branch `feature/traces-v0.14`, not released)
+
+- Implemented the first part of roadmap v0.14: read-only **Grafana Tempo** (TraceQL search + trace by ID) and
+  **Jaeger** (v2 query service, `api_v3`) connectors on the existing contract, signal `span` and `SpanRecord`. Built-in
+  templates `error_spans`, `slow_spans` (default on) and `service_traces`; whole traces, ≤ 20 traces and 500 spans per
+  query; `matched` / `parent_missing` flags; citations `tempo|jaeger/<template>/<service>:span N`. Decisions D155–D162;
+  guide `docs/integrations/TRACES.md`.
+- Trace sampling is anchored at the operator's incident time (D162): the first browser run with the real model read
+  only 09:41–09:45 of a 06:16–09:46 window and the timeline called 09:41 the first error (onset 09:14). Now half of each
+  query's trace budget is read up to the incident time; the report and preview show the time span covered, and an
+  error seen only in trace spans is "earliest error in the sampled traces". On the real containers both backends then
+  returned traces from 09:14:01.
+- Agent side: no graph change. `search_logs` serves span-only services (D158); prompt trace note, "trace spans" label,
+  *Traces* coverage row, per-query trace provenance and trace-aware next steps. Without a trace source prompts and
+  report are unchanged (tested). Simulator prompts and outputs are untouched, so `make evaluate` was not re-run.
+- Local stack: `make telemetry-up` now also runs `grafana/tempo:2.10.10` (127.0.0.1:3320) and
+  `jaegertracing/jaeger:2.23.0` (compose service `jaeger-telemetry`, 127.0.0.1:16696) seeded with the same
+  2026-11-12 story (994 traces, 3343 spans); Loki and Prometheus output unchanged. `make trace-fixture` (8139; E2E
+  8141) serves the same traces without Docker.
+- Web: Tempo and Jaeger connector cards, trace provenance in preview and incident view, "Spans / requests" samples,
+  Integrations entry moved to implemented, architecture node, BFF allowlist; the local demo incident selects them only
+  on loopback URLs.
+- Not done: Grafana datasource proxy mode (next PR of v0.14). Not tested against Grafana Cloud Traces, a gateway-
+  protected multi-tenant Tempo or Jaeger v1.
+- Checks: `make lint` passed (ruff, mypy 119 files, 4 import contracts, ESLint, TypeScript); `make test`: 795 Python
+  passed, 3 skipped; 114 web tests passed. E2E `traces.spec.ts` with `E2E_TRACES=1` (real local model): 1 passed,
+  1 skipped by design; without it: 1 passed, 1 skipped. The other E2E specs were updated to untick Tempo/Jaeger but
+  were not re-run in this session.

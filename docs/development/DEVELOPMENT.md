@@ -59,6 +59,9 @@ but real PostgreSQL, the real LangGraph checkpointer and the real MCP protocol (
 | GitHub / Argo CD change history (v0.13): mapping validation, GET-only fixed paths, look-back, not-queried vs empty, 403/404, rollback inference, snapshot coverage, env isolation | `tests/unit/test_change_connectors.py` (`scripts/change_history_fixture.py` on loopback) |
 | Change history in the investigation, report and HTTP contract | `tests/unit/test_change_investigation.py`, `tests/integration/test_change_history_api.py` |
 | Change-history browser journey (`E2E_CHANGES=1 E2E_CLOUDWATCH=1`) | `apps/web/e2e/changes.spec.ts` |
+| Tempo / Jaeger traces (v0.14): GET-only allowlisted paths, TraceQL/api_v3 parameters, base64 and hex IDs, whole-trace reads, trace and span caps, `matched`/`parent_missing`, 404 as empty, auth errors, env isolation | `tests/unit/test_trace_connectors.py` (`scripts/trace_fixture.py` on loopback) |
+| Traces in the investigation, report and HTTP contract | `tests/unit/test_trace_investigation.py`, `tests/integration/test_traces_api.py` |
+| Traces browser journey (`E2E_TRACES=1`) | `apps/web/e2e/traces.spec.ts` |
 
 ### Connector fixtures for E2E
 
@@ -66,7 +69,7 @@ but real PostgreSQL, the real LangGraph checkpointer and the real MCP protocol (
 the isolated E2E API process only (never a real account): `E2E_TELEMETRY=1` (after `make telemetry-up`),
 `E2E_DATADOG=1`, `E2E_AZURE=1`, `E2E_CLOUDWATCH=1` (fixture on 127.0.0.1:8133, mapping
 `infra/cloudwatch/resources.fixture.yaml`), `E2E_CHANGES=1` (GitHub and Argo CD fixture on 127.0.0.1:8137, mapping
-`infra/changes/sources.fixture.yaml`). Without them those providers show as not configured.
+`infra/changes/sources.fixture.yaml`), `E2E_TRACES=1` (Tempo and Jaeger fixture on 127.0.0.1:8141). Without them those providers show as not configured.
 
 ## Adding things
 
