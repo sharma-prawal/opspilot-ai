@@ -62,8 +62,10 @@ export interface UploadedDataset {
   created_at: string; retention_days: number;
 }
 
-// ---- v0.6 connected observability (Datadog: v0.9, Azure Monitor: v0.10, AWS CloudWatch: v0.11, change history: v0.13)
-export type ConnectorId = "loki" | "prometheus" | "datadog" | "azure_monitor" | "cloudwatch" | "github" | "argocd";
+// ---- v0.6 connected observability (Datadog: v0.9, Azure Monitor: v0.10, AWS CloudWatch: v0.11, change history: v0.13,
+// Tempo and Jaeger traces: v0.14)
+export type ConnectorId =
+  "loki" | "prometheus" | "datadog" | "azure_monitor" | "cloudwatch" | "github" | "argocd" | "tempo" | "jaeger";
 /** v0.13: `event` is change history (deployments, workflow runs, syncs): what changed, never the impact. */
 export type TelemetrySignal = "log" | "metric" | "span" | "event";
 
@@ -85,7 +87,7 @@ export interface ConnectorInfo {
   limits_extra?: { max_spans_per_query?: number; max_pages_per_query?: number; max_records_per_query?: number;
     max_operations_expanded?: number; server_wait_seconds?: number; queries_in_flight?: number;
     query_timeout_seconds?: number; max_polls_per_query?: number; max_log_groups_per_query?: number;
-    max_metric_pages?: number };
+    max_metric_pages?: number; max_traces_per_query?: number };
   // v0.10 Azure Monitor (workspace ID and auth mode only: never a credential)
   workspace_id?: string; auth_mode?: string; cloud?: string; tables?: string[];
   // v0.11 AWS CloudWatch (region, profile name, role ARN and mapping only: never a key or token)
@@ -95,6 +97,8 @@ export interface ConnectorInfo {
   // v0.13 change history (mapping and look-back only: never a token)
   mapped_services?: string[]; lookback_hours?: number; max_events_per_query?: number; repositories?: string[];
   applications?: string[]; token_kind?: string;
+  // v0.14 Tempo / Jaeger (threshold only: never a credential)
+  slow_span_ms?: number;
 }
 
 export interface ConnectorList { connectors: ConnectorInfo[]; template_problems: string[]; planned: string[]; max_queries: number }
@@ -134,6 +138,12 @@ export interface QueryProvenance {
   changes?: {
     repository?: string; environments?: string[]; workflows?: string[]; applications?: string[];
     lookback_hours?: number; not_queried?: boolean;
+  } | null;
+  /** v0.14 Tempo / Jaeger: matching traces found and read, matched spans, the limits and the slow-span threshold. */
+  traces?: {
+    matching_traces?: number; traces_read?: number; matched_spans?: number; max_traces?: number; max_spans?: number;
+    slow_span_ms?: number; partial_spans?: number;
+    sample_from?: string; sample_to?: string; anchored_at?: string; read_before_incident?: number;
   } | null;
 }
 

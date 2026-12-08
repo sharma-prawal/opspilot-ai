@@ -88,7 +88,7 @@ test("operator previews CloudWatch logs and metrics and gets a cited read-only R
     "/ecs/shop-prod/inventory-service: readable", "/ecs/shop-prod/audit-worker: access denied",
     "/ecs/shop-prod/pricing-service: not found"]) await expect(card.getByText(s, { exact: true })).toBeVisible();
   await expect(card.getByText(/account 111122223333/).first()).toBeVisible();
-  for (const name of ["Grafana Loki", "Prometheus", "Datadog", "Azure Monitor"]) {
+  for (const name of ["Grafana Loki", "Prometheus", "Datadog", "Azure Monitor", "Grafana Tempo", "Jaeger"]) {
     const other = page.getByRole("checkbox", { name: `Use ${name}` });
     if ((await other.count()) && (await other.isEnabled())) await other.uncheck();
   }

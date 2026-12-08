@@ -1,5 +1,5 @@
 // Client helpers for connected observability (v0.6; Datadog v0.9; Azure Monitor v0.10; AWS CloudWatch v0.11; GitHub and
-// Argo CD change history v0.13). The API validates everything again.
+// Argo CD change history v0.13; Tempo and Jaeger traces v0.14). The API validates everything again.
 import type {
   ChartSeries, ConnectionState, ConnectorId, ConnectorInfo, QueryProvenance, QueryTemplate, SignalState, TelemetrySignal,
 } from "./types";
@@ -8,13 +8,14 @@ import type {
 export const DEMO_CONNECTED = {
   title: "Checkout payments failing",
   description:
-    "Checkout error-rate alert fired at 09:16 UTC; customers report payment errors. (Synthetic telemetry from the local Loki/Prometheus test setup.)",
+    "Checkout error-rate alert fired at 09:16 UTC; customers report payment errors. (Synthetic telemetry from the local Loki/Prometheus/Tempo/Jaeger test setup.)",
   service: "checkout-api",
   affected: "payment-service",
   severity: "SEV2",
   time: "2026-11-12T09:16",
-  /** The only source(s) holding this incident: loading it selects just these. */
-  sources: ["loki", "prometheus"] as ConnectorId[],
+  /** The only source(s) holding this incident: loading it selects just these. v0.14: Tempo and Jaeger hold the same
+   * story as traces (the same trace IDs as the log lines); unconfigured ones are skipped. */
+  sources: ["loki", "prometheus", "tempo", "jaeger"] as ConnectorId[],
 };
 
 /** The incident of the synthetic Datadog fixture (scripts/datadog_fixture.py, `make datadog-fixture`). */
@@ -82,11 +83,14 @@ export function isLoopbackUrl(endpoint: string | undefined | null): boolean {
 }
 
 /**
- * Sources a synthetic demo incident may query: change-history connectors only when they point at the local fixture,
- * so the CloudWatch fixture incident never sends its fictional services to a real GitHub or Argo CD.
+ * Sources a synthetic demo incident may query: change-history and trace connectors only when they point at a local
+ * fixture or container, so a demo incident never sends its fictional services to a real GitHub, Argo CD, Tempo or
+ * Jaeger.
  */
 export function demoSources(connectors: Pick<ConnectorInfo, "id" | "endpoint">[]): ConnectorId[] {
-  return connectors.filter((c) => !CHANGE_CONNECTORS.includes(c.id) || isLoopbackUrl(c.endpoint)).map((c) => c.id);
+  return connectors
+    .filter((c) => !(CHANGE_CONNECTORS.includes(c.id) || TRACE_CONNECTORS.includes(c.id)) || isLoopbackUrl(c.endpoint))
+    .map((c) => c.id);
 }
 
 /**
@@ -134,6 +138,13 @@ export function isChangeSource(c: Pick<ConnectorInfo, "id">): boolean {
   return CHANGE_CONNECTORS.includes(c.id);
 }
 
+/** v0.14: connectors that read distributed traces (whole traces of the requests that matched a template). */
+export const TRACE_CONNECTORS: ConnectorId[] = ["tempo", "jaeger"];
+
+export function isTraceSource(c: Pick<ConnectorInfo, "id">): boolean {
+  return TRACE_CONNECTORS.includes(c.id);
+}
+
 /** Signal names per provider: Azure Monitor's span signal is Application Insights requests and dependencies. */
 export function signalLabel(sig: TelemetrySignal, connector?: ConnectorId | string): string {
   if (connector === "azure_monitor" && sig !== "event") {
@@ -142,6 +153,7 @@ export function signalLabel(sig: TelemetrySignal, connector?: ConnectorId | stri
   if (connector === "cloudwatch" && sig !== "event") {
     return { log: "Logs Insights events", metric: "CloudWatch metrics", span: "Traces" }[sig];
   }
+  if ((connector === "tempo" || connector === "jaeger") && sig === "span") return "Traces";
   if (connector === "github" && sig === "event") return "Deployments & workflow runs";
   if (connector === "argocd" && sig === "event") return "Sync history";
   return SIGNAL_LABEL[sig];
@@ -249,13 +261,21 @@ export function notQueried(q: Partial<Pick<QueryProvenance, "aws" | "changes">>)
   return Boolean(q.aws?.not_queried || q.changes?.not_queried);
 }
 
+/** v0.14: an empty trace query means no request matched the template in the window, not that nothing failed. */
+export const NO_MATCHING_TRACE_LABEL = "no matching trace";
+
 export function queryStatusLabel(
   q: Pick<QueryProvenance, "status" | "connector" | "returned" | "error">
-    & Partial<Pick<QueryProvenance, "aws" | "truncated" | "changes">>,
+    & Partial<Pick<QueryProvenance, "aws" | "truncated" | "changes" | "traces">>,
 ): string {
   if (q.status === "error" && notQueried(q)) return NOT_QUERIED_LABEL;
   if (q.status === "error") return q.error?.kind.replace("_", " ") ?? "error";
   if (q.connector === "cloudwatch" && q.aws?.partial) return `${q.returned} records (partial)`;
+  if (TRACE_CONNECTORS.includes(q.connector)) {
+    if (q.status === "empty") return NO_MATCHING_TRACE_LABEL;
+    const n = q.traces?.traces_read;
+    return `${q.returned} span${q.returned === 1 ? "" : "s"}${typeof n === "number" ? ` in ${n} trace${n === 1 ? "" : "s"}` : ""}`;
+  }
   const change = CHANGE_CONNECTORS.includes(q.connector);
   if (q.status === "empty") {
     return q.connector === "azure_monitor" ? AZURE_EMPTY_LABEL : change ? NO_CHANGE_RECORDED_LABEL : "no data";
@@ -272,9 +292,27 @@ export function changeScope(q: Pick<QueryProvenance, "changes">): string {
   return `${scope || "not mapped"}${typeof c.lookback_hours === "number" ? ` · look-back ${c.lookback_hours} h` : ""}`;
 }
 
+/** v0.14: how much of the matching traffic a trace query read, and the limits that bounded it. */
+export function traceScope(q: Pick<QueryProvenance, "traces">): string {
+  const t = q.traces;
+  if (!t) return "";
+  const read = `${t.traces_read ?? 0} of ${t.matching_traces ?? 0} matching trace${t.matching_traces === 1 ? "" : "s"} read`;
+  const limits = `≤ ${t.max_traces ?? "?"} traces, ${t.max_spans ?? "?"} spans`;
+  const slow = typeof t.slow_span_ms === "number" ? ` · slow ≥ ${t.slow_span_ms} ms` : "";
+  const partial = t.partial_spans ? ` · ${t.partial_spans} span${t.partial_spans === 1 ? "" : "s"} with a missing parent` : "";
+  const hhmm = (iso: string) => iso.slice(11, 16);
+  const span = t.sample_from && t.sample_to ? ` · traces from ${hhmm(t.sample_from)} to ${hhmm(t.sample_to)} UTC` : "";
+  const anchor = t.anchored_at ? ` · ${t.read_before_incident ?? 0} up to the incident time` : "";
+  return `${read} · ${limits}${slow}${partial}${span}${anchor}`;
+}
+
 export function queryErrorHint(q: QueryProvenance): string {
   switch (q.error?.kind) {
-    case "auth_error": return q.connector === "github"
+    case "auth_error": return q.connector === "tempo"
+      ? "Tempo rejected the request: check TEMPO_BEARER_TOKEN or TEMPO_USERNAME/TEMPO_PASSWORD, and TEMPO_TENANT_ID for a multi-tenant Tempo."
+      : q.connector === "jaeger"
+        ? "Jaeger rejected the request: check JAEGER_BEARER_TOKEN or JAEGER_USERNAME/JAEGER_PASSWORD (the proxy in front of the query service)."
+        : q.connector === "github"
       ? "GitHub rejected the token: check GITHUB_CHANGES_TOKEN (a fine-grained, read-only token) in the API settings."
       : q.connector === "argocd"
         ? "Argo CD rejected the token: check ARGOCD_TOKEN (an account limited to applications, get) in the API settings."
@@ -296,7 +334,11 @@ export function queryErrorHint(q: QueryProvenance): string {
     case "unsupported": return q.connector === "azure_monitor"
       ? "This table is not in the workspace, so this signal stays unknown for the service."
       : "This product is not available for the account or site.";
-    case "not_found": return q.connector === "cloudwatch"
+    case "not_found": return q.connector === "tempo"
+      ? "Tempo's API was not found: TEMPO_URL must point at Tempo's HTTP API (port 3200 by default), not at Grafana."
+      : q.connector === "jaeger"
+        ? "Jaeger's api_v3 was not found: JAEGER_URL must point at the Jaeger v2 query service (port 16686), not at a collector."
+        : q.connector === "cloudwatch"
       ? "The log group does not exist in this region and account: check the mapping and CLOUDWATCH_REGION."
       : q.connector === "github"
         ? "The repository or workflow was not found (or the token cannot see it): check CHANGE_SOURCES_FILE."

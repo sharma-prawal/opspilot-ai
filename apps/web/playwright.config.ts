@@ -43,6 +43,15 @@ export default defineConfig({
           timeout: 60_000,
         }]
       : []),
+    // v0.14: E2E_TRACES=1 serves the synthetic Tempo / Jaeger trace fixture on loopback (never a real tracing backend).
+    ...(process.env.E2E_TRACES
+      ? [{
+          command: `uv run python ../../scripts/trace_fixture.py --port ${process.env.E2E_TRACES_PORT ?? 8141}`,
+          url: `http://127.0.0.1:${process.env.E2E_TRACES_PORT ?? 8141}/_fixture/state`,
+          reuseExistingServer: false,
+          timeout: 60_000,
+        }]
+      : []),
     // v0.13: E2E_CHANGES=1 serves the synthetic GitHub / Argo CD change-history fixture on loopback (never a real
     // GitHub organization or Argo CD).
     ...(process.env.E2E_CHANGES

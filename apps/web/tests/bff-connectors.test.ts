@@ -48,6 +48,10 @@ const ROUTES = [
   "api/v1/connectors/github/services",
   "api/v1/connectors/argocd/test",
   "api/v1/connectors/argocd/services",
+  "api/v1/connectors/tempo/test",
+  "api/v1/connectors/tempo/services",
+  "api/v1/connectors/jaeger/test",
+  "api/v1/connectors/jaeger/services",
   "api/v1/incidents/connected/preview",
   "api/v1/incidents/connected",
 ];
@@ -77,6 +81,8 @@ describe("BFF connector routes", () => {
       "api/v1/connectors/cloudwatch/log_groups", "api/v1/connectors/cloudwatch/test/x", "api/v1/connectors/aws/test",
       "api/v1/connectors/github/deployments", "api/v1/connectors/github/test/x", "api/v1/connectors/gh/test",
       "api/v1/connectors/argocd/sync", "api/v1/connectors/argocd/rollback", "api/v1/connectors/argo/test",
+      "api/v1/connectors/tempo/search", "api/v1/connectors/tempo/traces", "api/v1/connectors/tempo/test/x",
+      "api/v1/connectors/jaeger/traces", "api/v1/connectors/jaeger/api/v3/traces", "api/v1/connectors/otel/test",
     ]) {
       expect((await POST(req(path, "operator"), ctx(path))).status, path).toBe(404);
     }

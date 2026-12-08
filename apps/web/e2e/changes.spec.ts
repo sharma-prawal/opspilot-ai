@@ -59,7 +59,7 @@ test("operator previews CloudWatch telemetry with GitHub and Argo CD change hist
   const argo = card(page, "Argo CD");
   await argo.getByRole("button", { name: "Test connection" }).click();
   await expect(argo.getByText("Connected", { exact: true })).toBeVisible({ timeout: 60_000 });
-  for (const name of ["Grafana Loki", "Prometheus", "Datadog", "Azure Monitor"]) {
+  for (const name of ["Grafana Loki", "Prometheus", "Datadog", "Azure Monitor", "Grafana Tempo", "Jaeger"]) {
     const other = page.getByRole("checkbox", { name: `Use ${name}` });
     if ((await other.count()) && (await other.isEnabled())) await other.uncheck();
   }

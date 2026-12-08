@@ -35,6 +35,10 @@ test("operator connects Loki and Prometheus, previews telemetry and gets a cited
   const cloudwatch = page.getByRole("checkbox", { name: "Use AWS CloudWatch" });
   if ((await cloudwatch.count()) && (await cloudwatch.isEnabled())) await cloudwatch.uncheck(); // v0.11: likewise
   await page.getByRole("button", { name: "Use the local demo incident" }).click();
+  for (const name of ["Grafana Tempo", "Jaeger"]) { // v0.14: this journey covers Loki/Prometheus only
+    const trace = page.getByRole("checkbox", { name: `Use ${name}` });
+    if ((await trace.count()) && (await trace.isEnabled())) await trace.uncheck();
+  }
   await expect(page.getByLabel("Window start (UTC)")).toHaveValue("2026-11-12T06:16");
   await page.getByRole("button", { name: "Find services in this window" }).click();
   await expect(page.getByRole("button", { name: "search-api", exact: true })).toBeVisible();
