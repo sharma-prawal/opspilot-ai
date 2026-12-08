@@ -84,6 +84,22 @@ export function IntegrationMatrix() {
       access: "Read-only GET (mapped repositories / applications)",
       auth: "Fine-grained token / Argo CD account token",
     },
+    {
+      name: "Custom adapters (plugin · declarative JSON)",
+      icon: "connector",
+      signals: "Logs · metrics · spans, as the adapter declares",
+      state: "Custom · unverified",
+      access: "Read-only, checked by OpsPilot's guard; a plugin runs in the API process",
+      auth: "The adapter's own settings (variables with its prefix)",
+    },
+    {
+      name: "Elasticsearch · OpenSearch (example plugin)",
+      icon: "logs",
+      signals: "Logs · log-derived error counts and volume",
+      state: "Custom · unverified",
+      access: "Read-only (_search; Elasticsearch privilege check)",
+      auth: "API key (Elasticsearch) / basic / none",
+    },
   ] as const;
   return (
     <Card title="Connector capabilities">
@@ -120,7 +136,7 @@ export function IntegrationMatrix() {
                 <td>{r.signals}</td>
                 <td>
                   <Badge
-                    tone={r.state === "Implemented" ? "success" : "neutral"}
+                    tone={r.state === "Implemented" ? "success" : r.state === "Custom · unverified" ? "warn" : "neutral"}
                   >
                     {r.state}
                   </Badge>

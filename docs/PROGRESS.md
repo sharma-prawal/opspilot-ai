@@ -1160,3 +1160,43 @@ Not done (next session, in order):
   passed, 3 skipped; 116 web tests passed. E2E `grafana.spec.ts` with `E2E_GRAFANA=1` against the real Grafana 13.3.2
   (real local model): 1 passed, and the report names the Grafana route with no token in it; without `E2E_GRAFANA`:
   1 skipped. The other E2E specs were not re-run in this session.
+
+## Status — 2026-12-08, v0.15 custom adapters (branch `feature/custom-adapters-v0.15`, not released)
+
+- Implemented roadmap v0.15: custom adapters as a supported extension point, without changes to OpsPilot's source for
+  each new store. Decisions D168–D175; guides `docs/integrations/CUSTOM_ADAPTERS.md` and `ELASTICSEARCH.md`.
+- **Plugins.** Entry points in the `opspilot.connectors` group are imported only when named in `CONNECTOR_PLUGINS`
+  (at most 8 custom adapters). Unlisted installed plugins are reported as `available_plugins`, never imported; a
+  broken or conflicting plugin becomes a `custom_problems` entry. Connector kinds are now `BuiltInKind` plus a
+  pattern (`^[a-z][a-z0-9_]{1,30}$`) checked by the API, the BFF and the registry; `MAX_SOURCES` grows by
+  `MAX_CUSTOM`. A plugin sees only its own `<KIND>_` variables.
+- **Guard.** `CustomConnector` wraps every custom adapter: input validation before the call, a deadline, typed errors,
+  refusal of inconsistent results, caps, second redaction, secret scrubbing, no deep link. Plugins are not
+  sandboxed; the docs and UI say so.
+- **Conformance kit.** `opspilot_shared.connectors.conformance.ConformanceSuite` (10 checks). Loki, the declarative
+  adapter and both example plugin engines pass; a deliberately broken adapter fails each check.
+- **Declarative adapters.** `JSON_ADAPTERS_FILE` (YAML): GET to fixed paths, placeholders `service`/`start`/`end`/
+  `limit` only, JSONPath field mappings for logs and metrics. Example `infra/adapters/example.yaml` against
+  `make json-api-fixture` (127.0.0.1:8143).
+- **Example plugin.** `plugins/opspilot-elasticsearch` (separate package; entry points `elasticsearch`, `opensearch`):
+  error/warning and lifecycle logs, error-count and volume histograms. Verified against real local containers
+  (`make search-up`): Elasticsearch 9.5.7 with a read-only API key and OpenSearch 3.10.1 gave the same results for the
+  08:00–10:00 window (services checkout-api, payment-service, search-api; 195 errors_warnings lines per service,
+  first error 09:14:14; 241 histogram points per metric template); no write warning for the read key; the API key
+  appears in no output. Elastic Cloud, Amazon OpenSearch Service and the OpenSearch security plugin were not tested.
+- **UI and report.** Connector list, Integrations catalogue, capability matrix, architecture view and incident form
+  show *Custom · unverified* with the plugin package or adapter file; the BFF forwards any valid kind. The prompt
+  note and the RCA header and provenance name evidence from a custom adapter as unverified. The simulator prompts are
+  unchanged, so `make evaluate` was not re-run.
+- **Security.** `CONNECTOR_PLUGINS`, `JSON_ADAPTERS_`, `ELASTICSEARCH_` and `OPENSEARCH_` are on the web-process
+  denylist; other custom prefixes are not on its allowlist (tested with sentinel values).
+- Checks: `make lint` passed (ruff, ruff format, mypy 125 files, 6 import contracts, ESLint, TypeScript); `make test`:
+  926 Python passed, 3 skipped; 119 web tests passed (after a later change to the declarative provenance, the 670
+  unit tests and lint were re-run and passed). E2E `custom.spec.ts` with `E2E_ADAPTERS=1 E2E_SEARCH=1` against the
+  JSON log API fixture and the real local OpenSearch 3.10.1 (real local model): 3 passed. The report header and
+  provenance name "Orders log API (custom adapter)", the provenance shows each request as sent, and the token appears
+  nowhere. The E2E run found that declarative provenance showed the request template; it now records the request
+  sent. The Elasticsearch journey was not run in the browser (only one engine runs at a time; Elasticsearch was
+  verified through the registry). The other E2E specs were not re-run.
+- Not done: Elastic Cloud / Amazon OpenSearch Service, plugin sandboxing (by design, documented), custom change
+  history (`event`), custom adapters through the Grafana proxy.

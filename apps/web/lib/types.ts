@@ -63,15 +63,17 @@ export interface UploadedDataset {
 }
 
 // ---- v0.6 connected observability (Datadog: v0.9, Azure Monitor: v0.10, AWS CloudWatch: v0.11, change history: v0.13,
-// Tempo and Jaeger traces: v0.14)
-export type ConnectorId =
+// Tempo and Jaeger traces: v0.14; custom adapters: v0.15)
+export type BuiltInConnectorId =
   "loki" | "prometheus" | "datadog" | "azure_monitor" | "cloudwatch" | "github" | "argocd" | "tempo" | "jaeger";
+/** v0.15: a custom adapter (plugin or declarative) adds its own kind, matching `^[a-z][a-z0-9_]{1,30}$`. */
+export type ConnectorId = BuiltInConnectorId | (string & {});
 /** v0.13: `event` is change history (deployments, workflow runs, syncs): what changed, never the impact. */
 export type TelemetrySignal = "log" | "metric" | "span" | "event";
 
 export interface QueryTemplate {
   id: string; connector: ConnectorId; label: string; description: string; query: string; metric: string | null;
-  unit: string; default: boolean; source: "built-in" | "file"; signal?: TelemetrySignal | null; expand_traces?: number;
+  unit: string; default: boolean; source: "built-in" | "file" | "plugin"; signal?: TelemetrySignal | null; expand_traces?: number;
 }
 
 export interface ConnectorInfo {
@@ -101,9 +103,22 @@ export interface ConnectorInfo {
   via?: GrafanaVia | null;
   // v0.14 Tempo / Jaeger (threshold only: never a credential)
   slow_span_ms?: number;
+  /** v0.15: present only for a custom adapter, which OpsPilot has not verified. */
+  custom?: CustomOrigin;
 }
 
-export interface ConnectorList { connectors: ConnectorInfo[]; template_problems: string[]; planned: string[]; max_queries: number }
+export interface CustomOrigin {
+  source: "plugin" | "declarative"; verified: false;
+  entry_point?: string; package?: string | null; version?: string | null; docs_url?: string | null; file?: string;
+}
+
+export interface ConnectorList {
+  connectors: ConnectorInfo[]; template_problems: string[]; planned: string[]; max_queries: number;
+  /** v0.15: why an allowlisted plugin or declarative adapter was not loaded (never a credential). */
+  custom_problems?: string[];
+  /** v0.15: installed plugin entry points that are not in CONNECTOR_PLUGINS (never imported). */
+  available_plugins?: string[];
+}
 
 export type ConnectionState =
   "ok" | "partial" | "not_configured" | "auth_error" | "permission_denied" | "rate_limited" | "unavailable" | "error";

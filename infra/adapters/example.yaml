@@ -1,0 +1,46 @@
+# v0.15 declarative JSON-over-HTTP adapter (docs/integrations/CUSTOM_ADAPTERS.md): an in-house log API as an OpsPilot
+# connector, without Python. This one describes the synthetic API of `make json-api-fixture` (127.0.0.1:8143).
+# Enable it with JSON_ADAPTERS_FILE=infra/adapters/example.yaml and ORDERS_API_TOKEN=orders-api-fixture-readonly.
+#
+# Rules (checked when the file is loaded; a broken adapter is reported and skipped):
+# - paths are fixed text below base_url, sent with GET only;
+# - query-parameter values may use only ${service}, ${start}, ${end} and ${limit};
+# - credentials come from environment variables named <KIND>_* (here ORDERS_API_*), never from this file.
+adapters:
+  - kind: orders_api
+    name: Orders log API
+    base_url: http://127.0.0.1:8143/api
+    auth: {type: bearer, token_env: ORDERS_API_TOKEN}
+    time_format: epoch_ms
+    service_label: svc
+    test: {path: /health, version: $.version}
+    services:
+      path: /services
+      params: {from: "${start}", to: "${end}"}
+      items: $.services[*]
+    templates:
+      - id: errors_warnings
+        label: Errors and warnings
+        description: Error and warning lines of the service, newest first
+        signal: log
+        path: /logs/search
+        params: {service: "${service}", from: "${start}", to: "${end}", level: "error,warn", limit: "${limit}"}
+        items: $.results[*]
+        fields: {time: $.ts, message: $.msg, level: $.level, service: $.svc, trace_id: $.trace_id}
+      - id: all_logs
+        label: All log lines
+        signal: log
+        default: false
+        path: /logs/search
+        params: {service: "${service}", from: "${start}", to: "${end}", limit: "${limit}"}
+        items: $.results[*]
+        fields: {time: $.ts, message: $.msg, level: $.level, service: $.svc, trace_id: $.trace_id}
+      - id: error_ratio
+        label: Share of error lines per minute
+        signal: metric
+        metric: log_error_ratio
+        unit: ratio
+        path: /metrics/error-ratio
+        params: {service: "${service}", from: "${start}", to: "${end}"}
+        items: $.points[*]
+        fields: {time: $.t, value: $.v}

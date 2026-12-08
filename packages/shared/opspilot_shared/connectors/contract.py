@@ -13,23 +13,29 @@ Since v0.13 a connector can also return *change history* (signal ``event``: ``Ev
 and Argo CD), the same records an uploaded change-event file produces. Since v0.14 Grafana Tempo and Jaeger return
 distributed traces (signal ``span``) over their own read APIs.
 Asynchronous backends (CloudWatch Logs Insights: start, poll, stop) run their whole lifecycle inside ``fetch``, so the
-contract is unchanged. To add a provider (a custom store), implement
-``TelemetryConnector`` and register
-it in ``opspilot_shared.connectors.registry``; see docs/integrations/CONNECTORS.md.
+contract is unchanged. Since v0.15 a provider can live outside this repository: an entry-point plugin
+(``opspilot_shared.connectors.plugins``) or a declarative JSON-over-HTTP adapter
+(``opspilot_shared.connectors.declarative``), both checked by the conformance kit
+(``opspilot_shared.connectors.conformance``); see docs/integrations/CUSTOM_ADAPTERS.md.
 """
 
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any, Literal, Protocol, runtime_checkable
+from typing import Annotated, Any, Literal, Protocol, get_args, runtime_checkable
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from opspilot_shared.uploads.model import EventRecord, LogRecord, MetricRecord, SpanRecord
 
-ConnectorKind = Literal[
+BuiltInKind = Literal[
     "loki", "prometheus", "datadog", "azure_monitor", "cloudwatch", "github", "argocd", "tempo", "jaeger"
 ]
+BUILT_IN_KINDS: tuple[str, ...] = get_args(BuiltInKind)
+# v0.15: custom adapters (entry-point plugins and declarative JSON-over-HTTP adapters) add their own kinds, so a kind is
+# a validated slug rather than a fixed list. Which kinds exist is decided by the registry at start-up.
+KIND_PATTERN = r"^[a-z][a-z0-9_]{1,30}$"
+ConnectorKind = Annotated[str, Field(pattern=KIND_PATTERN)]
 Signal = Literal["log", "metric", "span", "event"]
 ErrorKind = Literal[
     "not_configured",  # the connector is not set up (no URL) or its configuration is invalid
@@ -80,7 +86,7 @@ class QueryTemplate(BaseModel):
         default=0, ge=0, le=20, description="v0.9 span templates: also fetch the other spans of up to N matched traces"
     )
     default: bool = True
-    source: Literal["built-in", "file"] = "built-in"
+    source: Literal["built-in", "file", "plugin"] = "built-in"  # v0.15 "plugin": shipped by a custom adapter
 
     @property
     def returns(self) -> Signal:
@@ -201,7 +207,7 @@ class TelemetryConnector(Protocol):
     def id(self) -> str: ...  # stable identifier used in requests: "loki", "prometheus", "datadog"
 
     @property
-    def kind(self) -> ConnectorKind: ...
+    def kind(self) -> str: ...
 
     @property
     def signal(self) -> Signal: ...  # primary signal (the only one for Loki and Prometheus)

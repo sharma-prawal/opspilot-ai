@@ -12,7 +12,6 @@ import httpx
 from opspilot_shared.connectors.contract import (
     ConnectionStatus,
     ConnectorError,
-    ConnectorKind,
     FetchWindow,
     QueryProvenance,
     QueryTemplate,
@@ -61,7 +60,7 @@ def step_for(window: FetchWindow) -> int:
 class HttpConnector:
     """Common configuration, validation and test logic. Subclasses implement the backend specifics."""
 
-    KIND: ConnectorKind
+    KIND: str
     SIGNAL: Signal
     NAME: str
 
@@ -128,7 +127,7 @@ class HttpConnector:
         return self.KIND
 
     @property
-    def kind(self) -> ConnectorKind:
+    def kind(self) -> str:
         return self.KIND
 
     @property

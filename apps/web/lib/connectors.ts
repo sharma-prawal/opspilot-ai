@@ -1,7 +1,7 @@
 // Client helpers for connected observability (v0.6; Datadog v0.9; Azure Monitor v0.10; AWS CloudWatch v0.11; GitHub and
 // Argo CD change history v0.13; Tempo and Jaeger traces v0.14). The API validates everything again.
 import type {
-  ChartSeries, ConnectionState, ConnectorId, ConnectorInfo, QueryProvenance, QueryTemplate, SignalState, TelemetrySignal,
+  ChartSeries, ConnectionState, ConnectorId, ConnectorInfo, CustomOrigin, QueryProvenance, QueryTemplate, SignalState, TelemetrySignal,
 } from "./types";
 
 /** The synthetic incident served by `make telemetry-up` (scripts/generate_telemetry.py). */
@@ -366,4 +366,11 @@ export function queryErrorHint(q: QueryProvenance): string {
     case "response_too_large": return "The answer was too large: narrow the window.";
     default: return q.error?.message ?? "";
   }
+}
+
+/** Where a custom adapter comes from: package and entry point for a plugin, the file for a declarative adapter. */
+export function customOrigin(o: CustomOrigin): string {
+  if (o.source === "declarative") return `declarative adapter from ${o.file ?? "the adapters file"}`;
+  const pkg = o.package ? `${o.package}${o.version ? ` ${o.version}` : ""}` : "an installed package";
+  return o.entry_point ? `plugin ${o.entry_point} from ${pkg}` : `plugin from ${pkg}`;
 }

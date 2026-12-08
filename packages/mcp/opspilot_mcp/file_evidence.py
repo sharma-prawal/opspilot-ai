@@ -116,8 +116,30 @@ def _v06(connectors: tuple[str, ...]) -> bool:
     return set(connectors) <= {"loki", "prometheus"}
 
 
+# v0.15 custom adapters: their display name and signals, learned from the stored query provenance of the snapshots
+# loaded (a kind names one adapter per deployment, so the mapping is stable).
+_CUSTOM_NAMES: dict[str, str] = {}
+_CUSTOM_SIGNALS: dict[str, set[str]] = {}
+
+
+def _learn_custom(queries: list[Any]) -> None:
+    for q in queries:
+        if not isinstance(q, dict):
+            continue
+        kind = str(q.get("connector"))
+        if kind in _BACKEND:
+            continue
+        _CUSTOM_NAMES[kind] = str(q.get("connector_name") or kind)[:60]
+        if q.get("signal"):
+            _CUSTOM_SIGNALS.setdefault(kind, set()).add(str(q["signal"]))
+
+
+def _name(kind: str) -> str:
+    return _BACKEND.get(kind) or _CUSTOM_NAMES.get(kind, kind)
+
+
 def _backends(connectors: tuple[str, ...], signal: str) -> str:
-    names = [_BACKEND.get(c, c) for c in connectors if signal in _SIGNAL_OF.get(c, ())]
+    names = [_name(c) for c in connectors if signal in {*_SIGNAL_OF.get(c, ()), *_CUSTOM_SIGNALS.get(c, ())}]
     return " or ".join(names) or "connector"
 
 
@@ -125,7 +147,7 @@ def _not_in_snapshot(tool: str, connectors: tuple[str, ...]) -> str:
     if _v06(connectors):
         return NOT_IN_SNAPSHOT[tool]
     if tool == "get_service_health":
-        names = "/".join(_BACKEND.get(c, c) for c in connectors)
+        names = "/".join(_name(c) for c in connectors)
         return (
             f"live service health is not observed: this is a historical snapshot of {names} telemetry; impact is "
             "judged only from its metrics, logs and spans"
@@ -321,6 +343,7 @@ class UploadedEvidenceProvider:
             raise ToolInputError("not_found: uploaded evidence for this incident no longer exists")
         ds, inc = row
         connectors = tuple(dict.fromkeys(str(q.get("connector")) for q in ds.queries or [] if isinstance(q, dict)))
+        _learn_custom(list(ds.queries or []))
         loaded = LoadedUpload(
             ds.id, incident_view(inc, ds), Dataset.model_validate(ds.records), inc.evidence_source, connectors
         )

@@ -46,6 +46,12 @@ telemetry-up: ## Start local Loki, Prometheus, Tempo, Jaeger and Grafana with sy
 telemetry-down: ## Remove the local Loki, Prometheus, Tempo, Jaeger and Grafana test containers (no volumes exist)
 	./scripts/telemetry-down.sh
 
+search-up: ## Start a local Elasticsearch (or ENGINE=opensearch) with the synthetic logs for the v0.15 plugin (127.0.0.1, tmpfs)
+	./scripts/search-up.sh $(ENGINE)
+
+search-down: ## Remove the local Elasticsearch / OpenSearch test containers (no volumes exist)
+	./scripts/search-down.sh
+
 datadog-fixture: ## Serve the synthetic Datadog API fixture on 127.0.0.1:8126 for the v0.9 connector (foreground)
 	uv run python scripts/datadog_fixture.py --port 8126
 
@@ -60,6 +66,9 @@ change-fixture: ## Serve the synthetic GitHub / Argo CD change-history fixture o
 
 trace-fixture: ## Serve the synthetic Tempo / Jaeger trace fixture on 127.0.0.1:8139 for the v0.14 connectors (foreground)
 	uv run python scripts/trace_fixture.py --port 8139
+
+json-api-fixture: ## Serve the synthetic internal log API on 127.0.0.1:8143 for the v0.15 declarative adapter example (foreground)
+	uv run python scripts/json_api_fixture.py --port 8143
 
 uploads-purge: ## Delete uploaded incidents older than UPLOAD_RETENTION_DAYS (files, records, checkpoints; stop the API first)
 	uv run opspilot uploads purge $(ARGS)
@@ -83,7 +92,7 @@ e2e: ## Playwright UI tests on an isolated stack (API :8100 on opspilot_test, we
 lint: ## Ruff, mypy --strict, import-linter, ESLint, TypeScript
 	uv run ruff check .
 	uv run ruff format --check .
-	uv run mypy apps/api packages services
+	uv run mypy apps/api packages services plugins/opspilot-elasticsearch
 	uv run lint-imports
 	cd apps/web && pnpm lint && pnpm typecheck
 
@@ -97,4 +106,4 @@ evaluate: ## Retrieval benchmark + agent evaluation (TRIALS=3); renders docs/eva
 build-web: ## Production build of the web app
 	cd apps/web && pnpm build
 
-.PHONY: help bootstrap models doctor infra-up infra-down db-roles migrate ingest simulate investigate dev stop test test-live e2e lint format evaluate build-web uploads-purge telemetry-up telemetry-down datadog-fixture azure-fixture cloudwatch-fixture change-fixture trace-fixture
+.PHONY: help bootstrap models doctor infra-up infra-down db-roles migrate ingest simulate investigate dev stop test test-live e2e lint format evaluate build-web uploads-purge telemetry-up telemetry-down search-up search-down datadog-fixture azure-fixture cloudwatch-fixture change-fixture trace-fixture json-api-fixture

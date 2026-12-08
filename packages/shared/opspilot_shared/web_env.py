@@ -95,6 +95,10 @@ BACKEND_DENYLIST_PREFIXES: tuple[str, ...] = (
     "TRACES_",  # v0.14: trace query limits
     "GRAFANA_",  # v0.14: Grafana URL, service-account token and datasource UIDs (proxy mode)
     "CHANGE_",  # v0.13: change-history mapping and look-back
+    "CONNECTOR_PLUGINS",  # v0.15: enabled plugin entry points (custom adapters' own <KIND>_ variables are never on
+    "JSON_ADAPTERS_",  # the allowlist above, so they cannot reach the web process either)
+    "ELASTICSEARCH_",  # v0.15: example plugin (opspilot-elasticsearch) URL and credentials
+    "OPENSEARCH_",
     "TELEMETRY_",
     "OTEL_",
     "LANGGRAPH_",

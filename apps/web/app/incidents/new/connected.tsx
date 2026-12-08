@@ -10,7 +10,7 @@ import { api } from "@/lib/api";
 import {
   DEMO_AZURE, DEMO_CLOUDWATCH, DEMO_CONNECTED, DEMO_DATADOG, TABLE_STATE, demoSelection, isLocalDemoSetup, connectedService, parseConnectedServices, SIGNAL_STATE, STATE_LABEL, defaultWindow, queryErrorHint, queryStatusLabel,
   changeScope, demoSources, isChangeSource, isTraceSource, signalLabel, signalsOf, templateSignal, traceScope, utcIso, viaLabel,
-  windowProblem,
+  windowProblem, customOrigin,
 } from "@/lib/connectors";
 import { utcTime } from "@/lib/format";
 import { ModelName } from "@/lib/models";
@@ -75,6 +75,7 @@ function ConnectorCard({
         </label>
         {signals.map((sig) => <Badge key={sig}>{signalLabel(sig, c.id).toLowerCase()}</Badge>)}
         {c.fixture && <Badge tone="warn" className="text-[10px]">synthetic fixture</Badge>}
+        {c.custom && <Badge tone="warn" className="text-[10px]">custom · unverified</Badge>}
         {!c.configured ? (
           <Badge tone="neutral">Not configured</Badge>
         ) : state ? (
@@ -139,8 +140,14 @@ function ConnectorCard({
             <span className="font-mono">{c.endpoint}</span>{c.site ? <> · site <span className="font-mono">{c.site}</span></> : null}
             {" "}· auth: {c.auth}
             {c.tenant ? <> · tenant <span className="font-mono">{c.tenant}</span></> : null}
-            {c.via ? <> · {viaLabel(c)}</> : null} · service {c.site ? "tag" : "label"}{" "}
+            {c.via ? <> · {viaLabel(c)}</> : null} · service {c.site ? "tag" : c.custom ? "field" : "label"}{" "}
             <span className="font-mono">{c.service_label}</span>{c.env ? <> · env <span className="font-mono">{c.env}</span></> : null}
+            {c.custom ? (
+              <span className="mt-0.5 block">
+                {customOrigin(c.custom)}. OpsPilot checks its results (window, service, limits, redaction) but has not
+                verified the adapter itself; the report marks this evidence as coming from a custom adapter.
+              </span>
+            ) : null}
           </p>
           )}
           {status && status.status !== "ok" && (

@@ -1144,6 +1144,7 @@ otlp = [
 dev = [
     { name = "import-linter" },
     { name = "mypy" },
+    { name = "opspilot-elasticsearch" },
     { name = "pytest" },
     { name = "pytest-asyncio" },
     { name = "ruff" },
@@ -1178,11 +1179,23 @@ provides-extras = ["otlp"]
 dev = [
     { name = "import-linter", specifier = ">=2.5,<3" },
     { name = "mypy", specifier = ">=2.4,<3" },
+    { name = "opspilot-elasticsearch", editable = "plugins/opspilot-elasticsearch" },
     { name = "pytest", specifier = ">=9.2,<10" },
     { name = "pytest-asyncio", specifier = ">=1.4,<2" },
     { name = "ruff", specifier = ">=0.17,<0.18" },
     { name = "types-pyyaml", specifier = ">=6.0" },
 ]
+
+[[package]]
+name = "opspilot-elasticsearch"
+version = "0.1.0"
+source = { editable = "plugins/opspilot-elasticsearch" }
+dependencies = [
+    { name = "httpx" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "httpx", specifier = ">=0.28,<0.29" }]
 
 [[package]]
 name = "orjson"

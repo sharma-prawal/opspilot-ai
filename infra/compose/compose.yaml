@@ -130,6 +130,44 @@ services:
       - /var/lib/grafana:uid=472,gid=0
     mem_limit: 512m
 
+  # v0.15 Elasticsearch / OpenSearch (profile "search", `make search-up`): the synthetic story's logs for the
+  # opspilot-elasticsearch plugin. One engine at a time (about 1.2 GB each); data on tmpfs; loopback only.
+  elasticsearch:
+    profiles: ["search"]
+    image: elasticsearch:9.5.7
+    container_name: opspilot-elasticsearch
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "true"  # so the plugin is checked with a read-only API key, not as a superuser
+      xpack.security.http.ssl.enabled: "false"  # loopback only; credentials over http are accepted only on loopback
+      xpack.security.transport.ssl.enabled: "false"
+      xpack.ml.enabled: "false"
+      xpack.license.self_generated.type: basic
+      ingest.geoip.downloader.enabled: "false"
+      cluster.routing.allocation.disk.threshold_enabled: "false"
+      ELASTIC_PASSWORD: ${ELASTIC_PASSWORD:-}
+      ES_JAVA_OPTS: -Xms512m -Xmx512m
+    ports:
+      - "127.0.0.1:${ELASTICSEARCH_PORT:-9220}:9200"
+    tmpfs:
+      - /usr/share/elasticsearch/data:uid=1000,gid=0
+    mem_limit: 1280m  # 512 MB heap; ~950 MB observed after start
+
+  opensearch:
+    profiles: ["search"]
+    image: opensearchproject/opensearch:3.10.1
+    container_name: opspilot-opensearch
+    environment:
+      discovery.type: single-node
+      DISABLE_SECURITY_PLUGIN: "true"  # local test only: no credentials; loopback-bound
+      DISABLE_INSTALL_DEMO_CONFIG: "true"
+      OPENSEARCH_JAVA_OPTS: -Xms512m -Xmx512m
+    ports:
+      - "127.0.0.1:${OPENSEARCH_PORT:-9230}:9200"
+    tmpfs:
+      - /usr/share/opensearch/data:uid=1000,gid=0
+    mem_limit: 1280m  # 512 MB heap; ~950 MB observed after start
+
   adminer:
     profiles: ["tools"]
     image: adminer:6.3.0

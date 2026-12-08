@@ -1,4 +1,4 @@
-# Connected observability (v0.6; Datadog v0.9; Azure Monitor v0.10; AWS CloudWatch v0.11; change history v0.13; traces and Grafana proxy mode v0.14)
+# Connected observability (v0.6; Datadog v0.9; Azure Monitor v0.10; AWS CloudWatch v0.11; change history v0.13; traces and Grafana proxy mode v0.14; custom adapters v0.15)
 
 OpsPilot can investigate real telemetry from your observability stack. You configure a connector, choose a service,
 an incident window and approved query templates, preview what comes back, and run the same LangGraph investigation
@@ -15,7 +15,8 @@ claimed from historical data.
 | GitHub · Argo CD (change history) | deployments and their statuses per mapped environment, runs of mapped deployment workflows (GitHub); sync history and failed or running operations of mapped applications (Argo CD) | **implemented in v0.13**, tested only against a synthetic fixture; not verified against a real GitHub organization or Argo CD: [CHANGE_HISTORY.md](CHANGE_HISTORY.md). Must be combined with a log, metric or trace source. Configuration-change records are not collected |
 | Grafana Tempo · Jaeger (traces) | whole distributed traces matching built-in error-span, slow-span and recent-trace templates (Tempo TraceQL search; Jaeger v2 `api_v3`) | **implemented in v0.14**, tested with `grafana/tempo:2.10.10` and `jaegertracing/jaeger:2.23.0` and a synthetic fixture: [TRACES.md](TRACES.md). A bounded sample of the matching requests. Also through Grafana ([GRAFANA_PROXY.md](GRAFANA_PROXY.md)) |
 | Grafana datasource proxy | Loki, Prometheus, Tempo and Jaeger through `/api/datasources/proxy/uid/<uid>` with one Viewer service-account token | **implemented in v0.14**, tested with `grafana/grafana:13.3.2`: [GRAFANA_PROXY.md](GRAFANA_PROXY.md). Same templates, limits and records as a direct connection |
-| Custom adapters | any | in-tree today: implement the contract below. Out-of-tree plugins are planned for v0.15 ([roadmap](../ROADMAP.md#v015--custom-adapters-as-a-supported-extension-point)) |
+| Elasticsearch · OpenSearch (example plugin) | error, warning and lifecycle log lines; log-derived error counts and volume (`_search`, `date_histogram`) | **implemented in v0.15** as a custom adapter outside OpsPilot's source (`plugins/opspilot-elasticsearch`), tested with `elasticsearch:9.5.7` and `opensearch:3.10.1`: [ELASTICSEARCH.md](ELASTICSEARCH.md). Shown as custom, unverified |
+| Custom adapters | logs, metrics, spans | **implemented in v0.15**: entry-point plugins (allowlisted in `CONNECTOR_PLUGINS`) and declarative JSON-over-HTTP adapters (`JSON_ADAPTERS_FILE`), behind a run-time guard, with a conformance kit: [CUSTOM_ADAPTERS.md](CUSTOM_ADAPTERS.md). Shown as custom, unverified |
 
 Thanos, Mimir and VictoriaMetrics expose the Prometheus query API, but they were not tested.
 
@@ -239,12 +240,16 @@ that it sends read requests.
 
 ## Interface contract for new providers
 
+The same contract applies to a connector added inside OpsPilot and to a [custom adapter](CUSTOM_ADAPTERS.md)
+(v0.15), which adds a provider from a separate package or a YAML file without changing OpsPilot's source and is
+checked by the conformance kit (`opspilot_shared.connectors.conformance`).
+
 A provider implements `TelemetryConnector` (`packages/shared/opspilot_shared/connectors/contract.py`):
 
 ```python
 class TelemetryConnector(Protocol):
     id: str  # "loki", "prometheus", "datadog", "azure_monitor", "cloudwatch", ...
-    kind: ConnectorKind
+    kind: str  # a built-in kind, or a custom adapter's kind (^[a-z][a-z0-9_]{1,30}$, v0.15)
     signal: Literal["log", "metric", "span", "event"]  # primary signal (v0.13: "event" = change history)
     signals: tuple[Signal, ...]  # v0.9: every signal its templates return (Datadog: log, metric, span)
 
@@ -285,11 +290,13 @@ Every provider must meet these requirements:
 7. **Asynchronous backends.** A provider whose queries are start/poll/stop (CloudWatch Logs Insights) runs the whole
    lifecycle inside `fetch`: bounded concurrency, a poll and time ceiling, cleanup of its *own* unfinished query
    (shielded, also on cancellation) and partial rows marked incomplete. The contract needs no change.
-5. **Registration.** Add the settings to `opspilot_shared.config.Settings`, build the connector in
-   `connectors/registry.py` (only when its URL is configured), add its ID to the API's `ConnectorSourceIn` literal
-   and the BFF route allowlist, and add built-in templates in `connectors/templates.py`.
-6. **Tests.** Serve the backend's documented response shapes through `httpx.MockTransport` (see
-   `tests/fakes/telemetry.py`). Cover normalization, provenance, each error kind, limits and "GET only to allowlisted
+5. **Registration.** In OpsPilot's source: add the settings to `opspilot_shared.config.Settings`, build the connector
+   in `connectors/registry.py` (only when its URL is configured), add its kind to `BuiltInKind` in
+   `connectors/contract.py`, and add built-in templates in `connectors/templates.py`. The API and the BFF accept any
+   kind matching `^[a-z][a-z0-9_]{1,30}$` and the registry refuses kinds it does not know (v0.15). As a custom
+   adapter: declare a `ConnectorPlugin` entry point instead ([CUSTOM_ADAPTERS.md](CUSTOM_ADAPTERS.md#writing-a-plugin)).
+6. **Tests.** Run the conformance kit (subclass `ConformanceSuite`). Serve the backend's documented response shapes
+   through `httpx.MockTransport` (see `tests/fakes/telemetry.py`). Cover normalization, provenance, each error kind, limits and "GET only to allowlisted
    paths". If you can, also test against the real backend locally (see `tests/integration/test_telemetry_live.py`).
 
 The investigation, evidence analysis, report and UI need no change: they consume the normalized records and

@@ -496,32 +496,83 @@ Authorization: Bearer <GRAFANA_TOKEN>`,
   },
   {
     id: "custom-adapter",
-    name: "Custom telemetry adapter",
+    name: "Custom adapters (plugins and declarative JSON)",
     category: "logs",
     mode: "connected",
-    status: "planned",
+    status: "implemented",
     tagline:
-      "Your own log or metric store behind the same read-only connector contract.",
+      "Add your own log, metric or trace store without changing OpsPilot: a Python plugin package or a YAML description of a JSON API (v0.15).",
     evidenceContributed: [
-      "LogRecord / MetricRecord / SpanRecord evidence with provenance, like the built-in connectors",
+      "Log, metric and span records with provenance, cited like the built-in connectors",
+      "Every query, record and report line marked as coming from a custom adapter that OpsPilot has not verified",
     ],
     prerequisites: [
-      "A read-only HTTP API (or SDK) for the store",
-      "A way to scope a query to one service and time window",
+      "A read-only HTTP API for the store that can be scoped to one service and time window",
+      "Plugin: a Python package that declares an opspilot.connectors entry point and passes the conformance kit",
+      "Declarative: a JSON API whose requests need only the service, start, end and limit values",
     ],
     configuration:
-      "Possible today in code: implement TelemetryConnector (opspilot_shared/connectors/contract.py), add its kind and register it in connectors/registry.py; see docs/integrations/CONNECTORS.md. Planned for v0.15 (docs/ROADMAP.md): out-of-tree plugins loaded only when allowlisted, a conformance test kit and a declarative JSON-over-HTTP adapter.",
+      "Plugin: install the package into the API environment and name its entry point in CONNECTOR_PLUGINS (comma-separated; nothing that is not listed is imported). Its settings use its own prefix, for example ELASTICSEARCH_URL; a plugin is handed only the variables with that prefix. Declarative: point JSON_ADAPTERS_FILE at a YAML file (example: infra/adapters/example.yaml); its token is read from an environment variable with the adapter's prefix, never written in the file. Restart the API. At most 8 custom adapters, never with a built-in connector's name. Guide: docs/integrations/CUSTOM_ADAPTERS.md.",
     exampleQuery: {
-      language: "python",
-      code: `class MyConnector(HttpConnector):  # opspilot_shared/connectors/base.py
-    KIND, SIGNAL, NAME = "mystore", "log", "My store"
-    def allowed_paths(self): return ["/api/search"]
-    async def fetch(self, template, service, window): ...  # -> FetchResult(records + provenance)`,
+      language: "yaml",
+      code: `# JSON_ADAPTERS_FILE: a declarative adapter (GET only, fixed paths, JSONPath field mappings)
+adapters:
+  - kind: orders_api
+    name: Orders API logs
+    base_url: http://127.0.0.1:8143
+    auth: {type: bearer, token_env: ORDERS_API_TOKEN}
+    test: {path: /api/health}
+    templates:
+      - id: errors_warnings
+        signal: log
+        path: /api/logs/search
+        params: {service: "\${service}", from: "\${start}", to: "\${end}", limit: "\${limit}"}
+        fields: {items: "$.hits[*]", time: "$.ts", message: "$.msg", level: "$.level", service: "$.svc"}`,
     },
     normalization:
-      "Must return normalized records with source <connector>/<template>/<service>:entry|point N and a QueryProvenance per query; failures as typed ConnectorError kinds, never raised to the graph.",
+      "OpsPilot wraps every custom adapter in a guard: it checks the window and service before the call, applies a deadline, turns any failure into a typed error, and refuses results whose ids, window, service, signal or counts do not match the request. It scrubs declared secrets from records and messages. A plugin runs inside the API process, so install only packages you trust; the guard limits what it returns, not what its code can do.",
     troubleshooting: [
-      "Keep GET-only, allowlisted paths and no redirects (ReadOnlyHttp does this for you).",
+      "Check a plugin before enabling it: subclass ConformanceSuite (opspilot_shared.connectors.conformance) in its tests and run pytest.",
+      "'listed in CONNECTOR_PLUGINS but not installed': install the package into the same environment as the API.",
+      "An installed plugin that is not listed is shown under Custom adapters as available and is never imported.",
+      "A declarative template that names a placeholder other than service, start, end or limit is refused when the file loads.",
+    ],
+    targetNode: "Telemetry Agent (connected-telemetry snapshot)",
+  },
+  {
+    id: "elasticsearch",
+    name: "Elasticsearch & OpenSearch (example plugin)",
+    category: "logs",
+    mode: "connected",
+    status: "implemented",
+    tagline:
+      "Read application logs and log-derived error counts from Elasticsearch or OpenSearch, through the example plugin package (v0.15).",
+    evidenceContributed: [
+      "Error and warning log lines, and service lifecycle lines, for the incident service",
+      "Per-minute error counts and log volume from a date histogram",
+    ],
+    prerequisites: [
+      "The opspilot-elasticsearch package (plugins/opspilot-elasticsearch) installed in the API environment",
+      "A read-only Elasticsearch API key (read and view_index_metadata on the log indices), or an OpenSearch user with read access",
+      "Logs with a timestamp, a message and a service field (ECS names by default; each can be changed)",
+    ],
+    configuration:
+      "Set CONNECTOR_PLUGINS=elasticsearch (or opensearch), ELASTICSEARCH_URL, ELASTICSEARCH_INDEX and ELASTICSEARCH_API_KEY (or OPENSEARCH_URL, OPENSEARCH_INDEX and OPENSEARCH_USERNAME / OPENSEARCH_PASSWORD) in the API environment (backend only; never NEXT_PUBLIC_*), and restart the API. Local test setup: make search-up ENGINE=elasticsearch (or opensearch) starts one engine with synthetic logs and writes its settings to var/telemetry/<engine>.env. Verified against Elasticsearch 9.5.7 and OpenSearch 3.10.1 containers with synthetic data only; shown as a custom adapter OpsPilot has not verified.",
+    exampleQuery: {
+      language: "json",
+      code: `// POST /<index>/_search (a read-only search; the service and window are filters, never query text)
+{"size": 201, "sort": [{"@timestamp": "asc"}],
+ "query": {"bool": {"filter": [
+   {"term": {"service.name": "checkout-api"}},
+   {"range": {"@timestamp": {"gte": "<start>", "lte": "<end>"}}},
+   {"query_string": {"query": "log.level:(error OR warn*)", "allow_leading_wildcard": false}}]}}}`,
+    },
+    normalization:
+      "Hits become log records (source elasticsearch/<template>/<service>:entry N); a date histogram becomes one metric series per template. Requests are only GET /, POST /<index>/_search and, on Elasticsearch, POST /_security/user/_has_privileges, which the connection test uses to warn when the key can write.",
+    troubleshooting: [
+      "401: the API key or password is wrong; 403 on search: the key cannot read the index pattern.",
+      "'the key can write': create a key with only read and view_index_metadata.",
+      "No records: check ELASTICSEARCH_SERVICE_FIELD and that the index pattern matches the log indices or data streams.",
     ],
     targetNode: "Telemetry Agent (connected-telemetry snapshot)",
   },
@@ -623,32 +674,13 @@ export default function IntegrationsPage() {
           Not implemented. These providers cannot collect evidence yet.
         </p>
         <ul className="planned-provider-list">
-          {INTEGRATIONS.filter((item) =>
-            ["custom-adapter"].includes(item.id),
-          ).map((item) => (
+          {INTEGRATIONS.filter((item) => item.status === "planned").map((item) => (
             <li key={item.id}>
               <span>{item.name}</span>
               <Badge>Planned</Badge>
             </li>
           ))}
         </ul>
-        <details className="compact-disclosure mt-3">
-          <summary>Other planned adapters</summary>
-          <ul className="planned-provider-list mt-2">
-            {INTEGRATIONS.filter(
-              (item) =>
-                item.status === "planned" &&
-                !["datadog-adapter", "azure-monitor", "aws-cloudwatch", "custom-adapter"].includes(
-                  item.id,
-                ),
-            ).map((item) => (
-              <li key={item.id}>
-                <span>{item.name}</span>
-                <Badge>Planned</Badge>
-              </li>
-            ))}
-          </ul>
-        </details>
       </section>
       <details className="compact-disclosure secondary-catalog">
         <summary>Compare source capabilities</summary>
@@ -680,7 +712,8 @@ export default function IntegrationsPage() {
               evidence arrives from our deterministic local simulator, uploaded
               export files, or a read-only snapshot from Grafana Loki,
               Prometheus (v0.6), Datadog (v0.9), Azure Monitor (v0.10), AWS CloudWatch (v0.11) or Grafana Tempo and
-              Jaeger traces (v0.14), with GitHub or Argo CD change history (v0.13), it is normalized
+              Jaeger traces (v0.14), with GitHub or Argo CD change history (v0.13), or through a custom adapter (v0.15),
+              it is normalized
               into persisted, source-attributed{" "}
               <code className="font-mono text-text">ops.evidence</code> items
               before reasoning occurs.

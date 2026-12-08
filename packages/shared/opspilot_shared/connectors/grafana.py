@@ -28,7 +28,6 @@ import httpx
 from opspilot_shared.connectors.contract import (
     ConnectionStatus,
     ConnectorError,
-    ConnectorKind,
     FetchResult,
     FetchWindow,
     QueryTemplate,
@@ -137,7 +136,7 @@ class GrafanaProxied:
         return self.inner.id
 
     @property
-    def kind(self) -> ConnectorKind:
+    def kind(self) -> str:
         return self.inner.kind
 
     @property

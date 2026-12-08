@@ -71,18 +71,28 @@ describe("BFF connector routes", () => {
     expect(await res.text()).not.toContain(TOKEN);
   });
 
-  it("refuse other connectors and sub-paths", async () => {
+  it("forward a custom adapter's test and services; the API refuses a kind it does not know (v0.15)", async () => {
+    for (const path of ["api/v1/connectors/elasticsearch/test", "api/v1/connectors/orders_api/services"]) {
+      expect((await POST(req(path, "operator"), ctx(path))).status, path).toBe(200);
+    }
+    expect(upstream).toHaveLength(2);
+  });
+
+  it("refuse malformed connector kinds and sub-paths", async () => {
     for (const path of [
-      "api/v1/connectors/splunk/test", "api/v1/connectors/loki/push", "api/v1/connectors/loki/test/x",
+      "api/v1/connectors/Splunk/test", "api/v1/connectors/s/test", "api/v1/connectors/9lives/test",
+      "api/v1/connectors/my-store/test", "api/v1/connectors/my.store/test", `api/v1/connectors/${"a".repeat(32)}/test`,
+      "api/v1/connectors/elasticsearch/_search", "api/v1/connectors/elasticsearch/test/x",
+      "api/v1/connectors/loki/push", "api/v1/connectors/loki/test/x",
       "api/v1/connectors/datadog/query", "api/v1/connectors/datadog/test/x", "api/v1/connectors/datadog",
       "api/v1/connectors/azure_monitor/query", "api/v1/connectors/azure_monitor/test/x", "api/v1/connectors/azure",
       "api/v1/connectors/azure_monitor/workspaces",
       "api/v1/connectors/cloudwatch/query", "api/v1/connectors/cloudwatch/stop_query",
-      "api/v1/connectors/cloudwatch/log_groups", "api/v1/connectors/cloudwatch/test/x", "api/v1/connectors/aws/test",
-      "api/v1/connectors/github/deployments", "api/v1/connectors/github/test/x", "api/v1/connectors/gh/test",
-      "api/v1/connectors/argocd/sync", "api/v1/connectors/argocd/rollback", "api/v1/connectors/argo/test",
+      "api/v1/connectors/cloudwatch/log_groups", "api/v1/connectors/cloudwatch/test/x",
+      "api/v1/connectors/github/deployments", "api/v1/connectors/github/test/x",
+      "api/v1/connectors/argocd/sync", "api/v1/connectors/argocd/rollback",
       "api/v1/connectors/tempo/search", "api/v1/connectors/tempo/traces", "api/v1/connectors/tempo/test/x",
-      "api/v1/connectors/jaeger/traces", "api/v1/connectors/jaeger/api/v3/traces", "api/v1/connectors/otel/test",
+      "api/v1/connectors/jaeger/traces", "api/v1/connectors/jaeger/api/v3/traces",
     ]) {
       expect((await POST(req(path, "operator"), ctx(path))).status, path).toBe(404);
     }

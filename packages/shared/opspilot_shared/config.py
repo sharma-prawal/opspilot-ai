@@ -166,6 +166,11 @@ class Settings(BaseSettings):
     traces_max_spans: int = Field(default=500, ge=10, le=2000)  # spans kept per trace query
     traces_slow_span_ms: int = Field(default=1000, ge=1, le=600_000)  # slow_spans threshold
     telemetry_templates_file: Path | None = None  # extra/overriding query templates (JSON), see docs
+    # v0.15 custom adapters (docs/integrations/CUSTOM_ADAPTERS.md). Entry-point plugins are loaded only when named
+    # here (comma-separated entry-point names); each reads its own <KIND>_* variables. JSON_ADAPTERS_FILE is a YAML
+    # file of declarative JSON-over-HTTP adapters; each reads its secrets only from its own <KIND>_ variables.
+    connector_plugins: str = ""
+    json_adapters_file: Path | None = None
     telemetry_timeout_seconds: float = Field(default=10.0, gt=0, le=60)
     telemetry_max_window_hours: float = Field(default=6.0, gt=0, le=24)
     telemetry_max_log_lines: int = Field(default=2000, ge=10, le=5000)  # per Loki query
@@ -209,10 +214,10 @@ class Settings(BaseSettings):
     otel_exporter_otlp_endpoint: str = "http://127.0.0.1:4317"
     otel_service_name: str = "opspilot-api"
 
-    @field_validator("knowledge_dir", "upload_dir", "telemetry_templates_file", mode="before")
+    @field_validator("knowledge_dir", "upload_dir", "telemetry_templates_file", "json_adapters_file", mode="before")
     @classmethod
     def _resolve_knowledge_dir(cls, value: object, info: ValidationInfo) -> object:
-        if value == "" and info.field_name == "telemetry_templates_file":
+        if value == "" and info.field_name in ("telemetry_templates_file", "json_adapters_file"):
             return None
         if info.field_name == "upload_dir":
             if value in ("", None):
