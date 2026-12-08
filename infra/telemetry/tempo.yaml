@@ -1,0 +1,35 @@
+# Local, single-binary Grafana Tempo 2.10 for the OpsPilot trace connector test setup (v0.14). Synthetic data only.
+# The synthetic traces are dated 2026-11-12, weeks before "now", so three settings differ from Tempo's defaults:
+# the WAL accepts spans far outside the ingestion window, the compactor keeps old-dated blocks (the default 14-day
+# retention would delete them as soon as they are flushed), and searches always read the backend blocks. Blocks are
+# cut every 10 s so seeded traces become searchable quickly. Storage is a tmpfs: `make telemetry-up` re-seeds it.
+# (Tempo 3 only makes old-dated traces searchable through its Kafka block-builder, which this setup does not run.)
+stream_over_http_enabled: true
+server:
+  http_listen_port: 3200
+  log_level: warn
+distributor:
+  receivers:
+    otlp:
+      protocols:
+        http:
+          endpoint: 0.0.0.0:4318
+ingester:
+  max_block_duration: 10s
+  trace_idle_period: 2s
+  complete_block_timeout: 1h
+compactor:
+  compaction:
+    block_retention: 8760h
+query_frontend:
+  search:
+    query_backend_after: 0s
+storage:
+  trace:
+    backend: local
+    blocklist_poll: 5s
+    local:
+      path: /var/tempo/blocks
+    wal:
+      path: /var/tempo/wal
+      ingestion_time_range_slack: 8760h

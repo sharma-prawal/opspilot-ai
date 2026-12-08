@@ -504,6 +504,8 @@ def check_template(t: QueryTemplate) -> None:
         )
     if t.connector in ("github", "argocd"):  # v0.13: change history is built in; scope it in CHANGE_SOURCES_FILE
         raise ValueError(f"{t.id}: {t.connector} templates are built in; map services in CHANGE_SOURCES_FILE")
+    if t.connector in ("tempo", "jaeger"):  # v0.14: trace templates are built in; tune them with TRACES_*
+        raise ValueError(f"{t.id}: {t.connector} templates are built in; tune them with TRACES_SLOW_SPAN_MS")
     if t.signal == "event":
         raise ValueError(f"{t.id}: only the built-in GitHub and Argo CD templates return change events")
     if "$selector" not in t.query:

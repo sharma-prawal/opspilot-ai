@@ -17,6 +17,7 @@ from opspilot_shared.connectors.datadog import DatadogConnector
 from opspilot_shared.connectors.loki import LokiConnector
 from opspilot_shared.connectors.prometheus import PrometheusConnector
 from opspilot_shared.connectors.templates import load_templates
+from opspilot_shared.connectors.traces import JaegerConnector, TempoConnector
 
 KNOWN = {
     "loki": {"name": "Grafana Loki", "signal": "log", "signals": ["log"], "env": "LOKI_URL"},
@@ -53,6 +54,8 @@ KNOWN = {
         "signals": ["event"],
         "env": "ARGOCD_URL, ARGOCD_TOKEN and CHANGE_SOURCES_FILE",
     },
+    "tempo": {"name": "Grafana Tempo", "signal": "span", "signals": ["span"], "env": "TEMPO_URL"},
+    "jaeger": {"name": "Jaeger", "signal": "span", "signals": ["span"], "env": "JAEGER_URL"},
 }
 # Shown in the UI and docs so planned work is never mistaken for an implemented connector.
 PLANNED = ("custom adapters",)
@@ -171,6 +174,37 @@ class ConnectorRegistry:
                 )  # type: ignore[assignment]
             except ConnectorError as exc:
                 problems["cloudwatch"] = exc.message
+        traces = {
+            "limits": limits,
+            "max_traces": settings.traces_max_traces,
+            "max_spans": settings.traces_max_spans,
+            "slow_span_ms": settings.traces_slow_span_ms,
+        }
+        if settings.tempo_url.strip():  # v0.14 distributed traces
+            try:
+                connectors["tempo"] = TempoConnector(
+                    url=settings.tempo_url,
+                    tenant_id=settings.tempo_tenant_id.strip(),
+                    bearer_token=settings.tempo_bearer_token.get_secret_value(),
+                    username=settings.tempo_username,
+                    password=settings.tempo_password.get_secret_value(),
+                    transport=transports.get("tempo"),
+                    **traces,  # type: ignore[arg-type]
+                )
+            except ConnectorError as exc:
+                problems["tempo"] = exc.message
+        if settings.jaeger_url.strip():
+            try:
+                connectors["jaeger"] = JaegerConnector(
+                    url=settings.jaeger_url,
+                    bearer_token=settings.jaeger_bearer_token.get_secret_value(),
+                    username=settings.jaeger_username,
+                    password=settings.jaeger_password.get_secret_value(),
+                    transport=transports.get("jaeger"),
+                    **traces,  # type: ignore[arg-type]
+                )
+            except ConnectorError as exc:
+                problems["jaeger"] = exc.message
         if settings.github_changes_enabled or settings.argocd_url.strip():  # v0.13 change history
             sources: ChangeSources | None = None
             try:

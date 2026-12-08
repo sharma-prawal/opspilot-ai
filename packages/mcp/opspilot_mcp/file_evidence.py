@@ -74,6 +74,8 @@ _BACKEND = {
     "cloudwatch": "AWS CloudWatch",
     "github": "GitHub",
     "argocd": "Argo CD",
+    "tempo": "Grafana Tempo",
+    "jaeger": "Jaeger",
 }
 _CHANGE_CONNECTORS = ("github", "argocd")  # v0.13: change-history sources (signal "event")
 _CHANGE_TOOLS = ("list_recent_deployments", "get_config_changes")
@@ -85,6 +87,8 @@ _SIGNAL_OF = {
     "cloudwatch": ("log", "metric"),
     "github": ("event",),
     "argocd": ("event",),
+    "tempo": ("span",),
+    "jaeger": ("span",),
 }
 _DD_SIGNALS = "Datadog logs, metrics and APM spans; Datadog events are not collected"
 # v0.10: what an Azure Monitor snapshot holds, and what it never holds.
@@ -97,7 +101,15 @@ _CLOUDWATCH_SIGNALS = (
     "AWS CloudWatch Logs Insights events from approved log groups and GetMetricData metrics of mapped resources; "
     "AWS CloudTrail, AWS Config, deployment records and X-Ray traces are not collected"
 )
-_COLLECTS = {"datadog": _DD_SIGNALS, "azure_monitor": _AZURE_SIGNALS, "cloudwatch": _CLOUDWATCH_SIGNALS}
+# v0.14: what a Tempo or Jaeger snapshot holds.
+_TRACE_SIGNALS = "{name} distributed traces of requests that matched the error, slow-span or recent-trace templates"
+_COLLECTS = {
+    "datadog": _DD_SIGNALS,
+    "azure_monitor": _AZURE_SIGNALS,
+    "cloudwatch": _CLOUDWATCH_SIGNALS,
+    "tempo": _TRACE_SIGNALS.format(name="Grafana Tempo"),
+    "jaeger": _TRACE_SIGNALS.format(name="Jaeger"),
+}
 
 
 def _v06(connectors: tuple[str, ...]) -> bool:
@@ -203,7 +215,7 @@ class LoadedUpload:
 def _query_view(q: dict[str, Any]) -> dict[str, Any]:
     keys = ("id", "connector", "connector_name", "template_label", "service", "query", "start", "end", "step_seconds")
     view = {k: q.get(k) for k in (*keys, "limit", "status", "returned", "truncated", "unit")}
-    for k in ("signal", "site", "link", "workspace", "tables", "aws", "changes"):  # v0.9-v0.13 (absent from older)
+    for k in ("signal", "site", "link", "workspace", "tables", "aws", "changes", "traces"):  # v0.9-v0.14
         if q.get(k) is not None:
             view[k] = q[k]
     if any("sampled telemetry" in str(i) for i in q.get("issues") or []):  # v0.10 Azure: ItemCount-weighted values
@@ -421,7 +433,8 @@ def _snapshot_gap(
         return None
     if tool in _CHANGE_TOOLS and not d.events:
         return _no_change_history(connectors)
-    if tool == "search_logs" and svc not in collected.get("log", []):
+    # v0.14: a service with spans but no logs (a traces-only snapshot) still answers with its failing spans
+    if tool == "search_logs" and svc not in collected.get("log", []) and svc not in collected.get("span", []):
         backend = "Loki" if v06 else f"{_backends(connectors, 'log')} log"
         return (
             f"not_available: no logs were collected for {svc} (no {backend} query for it succeeded); "

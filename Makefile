@@ -40,10 +40,10 @@ simulate: ## Create a simulated INC-001 incident
 investigate: ## End-to-end CLI run: simulate, investigate, approve, print RCA report
 	uv run opspilot investigate --scenario INC-001 --decision approve
 
-telemetry-up: ## Start local Loki + Prometheus with synthetic telemetry for the v0.6 connectors (127.0.0.1, tmpfs)
+telemetry-up: ## Start local Loki, Prometheus, Tempo and Jaeger with synthetic telemetry (127.0.0.1, tmpfs)
 	./scripts/telemetry-up.sh
 
-telemetry-down: ## Remove the local Loki + Prometheus test containers (no volumes exist)
+telemetry-down: ## Remove the local Loki, Prometheus, Tempo and Jaeger test containers (no volumes exist)
 	./scripts/telemetry-down.sh
 
 datadog-fixture: ## Serve the synthetic Datadog API fixture on 127.0.0.1:8126 for the v0.9 connector (foreground)
@@ -57,6 +57,9 @@ cloudwatch-fixture: ## Serve the synthetic AWS CloudWatch API fixture on 127.0.0
 
 change-fixture: ## Serve the synthetic GitHub / Argo CD change-history fixture on 127.0.0.1:8135 for the v0.13 connectors (foreground)
 	uv run python scripts/change_history_fixture.py --port 8135
+
+trace-fixture: ## Serve the synthetic Tempo / Jaeger trace fixture on 127.0.0.1:8139 for the v0.14 connectors (foreground)
+	uv run python scripts/trace_fixture.py --port 8139
 
 uploads-purge: ## Delete uploaded incidents older than UPLOAD_RETENTION_DAYS (files, records, checkpoints; stop the API first)
 	uv run opspilot uploads purge $(ARGS)
@@ -94,4 +97,4 @@ evaluate: ## Retrieval benchmark + agent evaluation (TRIALS=3); renders docs/eva
 build-web: ## Production build of the web app
 	cd apps/web && pnpm build
 
-.PHONY: help bootstrap models doctor infra-up infra-down db-roles migrate ingest simulate investigate dev stop test test-live e2e lint format evaluate build-web uploads-purge telemetry-up telemetry-down datadog-fixture azure-fixture cloudwatch-fixture change-fixture
+.PHONY: help bootstrap models doctor infra-up infra-down db-roles migrate ingest simulate investigate dev stop test test-live e2e lint format evaluate build-web uploads-purge telemetry-up telemetry-down datadog-fixture azure-fixture cloudwatch-fixture change-fixture trace-fixture

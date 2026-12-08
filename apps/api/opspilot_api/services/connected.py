@@ -40,7 +40,7 @@ def _raise(exc: ConnectorError) -> None:
 
 
 def _window(req: Any) -> FetchWindow:
-    return FetchWindow(start=req.start, end=req.end)
+    return FetchWindow(start=req.start, end=req.end, incident_time=getattr(req, "incident_time", None))
 
 
 def _services(req: Any) -> list[str]:

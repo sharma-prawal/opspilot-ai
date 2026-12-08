@@ -14,6 +14,7 @@ from opspilot_agents.claims import change_history_sources, change_history_unread
 from opspilot_agents.prompts import (
     CHANGE_KINDS,
     PROVIDER_NAMES,
+    TRACE_KINDS,
     connected_sources,
     is_connected,
     is_read_only,
@@ -322,7 +323,10 @@ def render_report(state: dict[str, Any]) -> str:
             timeline.append((e["data"]["onset"], e["summary"][:160]))
         if e["kind"] == "log_pattern" and e["data"]["level"] == "ERROR":
             first = (
-                f"earliest returned error on {e['service']} (log search capped; earlier errors may exist)"
+                f"earliest error in the sampled traces on {e['service']} (a bounded trace sample; earlier errors may "
+                "exist)"
+                if e["data"].get("sampled_traces")
+                else f"earliest returned error on {e['service']} (log search capped; earlier errors may exist)"
                 if e["data"].get("search_truncated")
                 else f"first error on {e['service']}"
             )
@@ -494,6 +498,7 @@ def _coverage_section(state: dict[str, Any]) -> list[str]:
             else "no change event (version, start-up, configuration line) in the collected logs",
         ),
         *_change_history_row(state),
+        *_trace_row(state),
         ("Contradicting evidence", ", ".join(f"`{i}`" for i in contra) or "none cited by the model"),
         (
             "Searched, nothing found",
@@ -563,6 +568,43 @@ def _change_history_row(state: dict[str, Any]) -> list[tuple[str, str]]:
     return [("Change history", text)]
 
 
+def _trace_row(state: dict[str, Any]) -> list[tuple[str, str]]:
+    """v0.14: what the traces read from Tempo or Jaeger cover, and for which services they are unknown."""
+    inc = state.get("incident") or {}
+    queries = [q for q in inc.get("telemetry_queries") or [] if q.get("connector") in TRACE_KINDS]
+    if not queries:
+        return []
+    sources = list(dict.fromkeys(PROVIDER_NAMES[str(q["connector"])] for q in queries))
+    read = sorted({str(q.get("service")) for q in queries if q.get("status") != "error"})
+    with_spans = sorted({str(q.get("service")) for q in queries if q.get("status") == "ok"})
+    affected = list(dict.fromkeys([inc.get("service"), *(inc.get("affected_services") or [])]))
+    unknown = [s for s in affected if s and s not in read]
+    reads = sum(int((q.get("traces") or {}).get("traces_read") or 0) for q in queries)
+    partial = any((q.get("traces") or {}).get("partial_spans") for q in queries)
+    limited = any(q.get("truncated") for q in queries)
+    ran = [q for q in queries if q.get("status") != "error"]
+    froms = [str(q["traces"]["sample_from"]) for q in queries if (q.get("traces") or {}).get("sample_from")]
+    tos = [str(q["traces"]["sample_to"]) for q in queries if (q.get("traces") or {}).get("sample_to")]
+    anchored = any((q.get("traces") or {}).get("anchored_at") for q in queries)
+    text = (
+        f"read from {' and '.join(sources)} for {', '.join(read) or 'no service'}: "
+        + (
+            f"{reads} trace read(s) across {len(ran)} quer{'y' if len(ran) == 1 else 'ies'}, with spans of "
+            f"{', '.join(with_spans)}"
+            if with_spans
+            else "no trace matched the templates in the window"
+        )
+        + " (a bounded sample of the matching requests"
+        + (f"; the traces read start {_ts(min(froms))} to {_ts(max(tos))}" if froms and tos else "")
+        + ("; half of each query's trace limit was read up to the incident time" if anchored else "")
+        + ("; the trace or span limit was reached" if limited else "")
+        + ("; some traces are partial" if partial else "")
+        + (f"; traces of {', '.join(unknown)} are **unknown**" if unknown else "")
+        + ")"
+    )
+    return [("Traces", text)]
+
+
 def _query_section(inc: dict[str, Any]) -> list[str]:
     """v0.6 provenance: every connector query behind the snapshot, as run."""
     queries = inc.get("telemetry_queries") or []
@@ -606,6 +648,21 @@ def _query_section(inc: dict[str, Any]) -> list[str]:
             hours = ch.get("lookback_hours")
             back = f", look-back {hours:g} h" if isinstance(hours, int | float) else ""
             source += f" (change history, {scope or 'not mapped'}{back})"
+        elif q.get("traces"):  # v0.14 Tempo / Jaeger: traces matched and read, the limits applied
+            tr = q["traces"]
+            slow = f", slow ≥ {tr['slow_span_ms']} ms" if tr.get("slow_span_ms") else ""
+            span = (
+                f", traces starting {_ts(tr['sample_from'])} to {_ts(tr['sample_to'])}"
+                if tr.get("sample_from") and tr.get("sample_to")
+                else ""
+            )
+            anchor = (
+                f", {tr.get('read_before_incident', 0)} read up to the incident time" if tr.get("anchored_at") else ""
+            )
+            source += (
+                f" (traces, {tr.get('traces_read', 0)} of {tr.get('matching_traces', 0)} matching trace(s) read, "
+                f"≤ {tr.get('max_traces')} traces and {tr.get('max_spans')} spans per query{slow}{span}{anchor})"
+            )
         link = f" [open]({q['link']})" if str(q.get("link") or "").startswith("https://") else ""
         lines.append(
             f"| `{q.get('id')}` | {source} | {_ts(q.get('start'))} to {_ts(q.get('end'))}{step} | "
@@ -743,18 +800,35 @@ def _connected_steps(state: dict[str, Any]) -> list[str]:
     steps: list[str] = []
     services_with_metrics = {e.get("service") for e in ev if e["kind"] == "metric_anomaly"}
     coverage = (state.get("telemetry_coverage") or {}).get(svc) or {}
+    traces = [PROVIDER_NAMES[k] for k in kinds_ if k in TRACE_KINDS]  # v0.14: Tempo / Jaeger
     if svc not in services_with_metrics and not coverage.get("metrics_ok"):
-        steps.append(
-            f"Add or select Prometheus templates that measure errors and latency for {svc} (error ratio, p95 "
-            "latency); without them impact cannot be established."
-        )
-    if "log_pattern" not in kinds:
+        if traces and "prometheus" not in kinds_:
+            steps.append(
+                f"Add a metric source (for example Prometheus with error-ratio and p95-latency templates) for {svc}: "
+                "the snapshot holds no metrics, so impact rests on the sampled traces alone."
+            )
+        else:
+            steps.append(
+                f"Add or select Prometheus templates that measure errors and latency for {svc} (error ratio, p95 "
+                "latency); without them impact cannot be established."
+            )
+    if "log_pattern" not in kinds and (not traces or "loki" in kinds_):
         steps.append(f"Check that Loki holds {svc} logs under the configured service label for this window.")
-    steps.append(
-        "Review deployment and configuration-change history in your CD and config systems: change events are not "
-        "part of Loki/Prometheus telemetry, so change correlation was not possible."
-    )
-    steps.append("Inspect traces for the failing requests in your tracing backend; dependencies were not observed.")
+    if traces:
+        steps.append(
+            "Review deployment and configuration-change history in your CD and config systems: change events are not "
+            "part of the collected telemetry, so change correlation was not possible."
+        )
+        steps.append(
+            f"Open the cited traces in {' or '.join(traces)} (the report lists each query's TraceQL or search): the "
+            "snapshot holds a bounded sample of the matching requests, so other failing requests may look different."
+        )
+    else:
+        steps.append(
+            "Review deployment and configuration-change history in your CD and config systems: change events are not "
+            "part of Loki/Prometheus telemetry, so change correlation was not possible."
+        )
+        steps.append("Inspect traces for the failing requests in your tracing backend; dependencies were not observed.")
     steps.append(
         f"Check the current health of {svc} in your own monitoring: this analysis used a historical snapshot, not "
         "live state."

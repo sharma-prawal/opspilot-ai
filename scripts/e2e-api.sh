@@ -53,6 +53,13 @@ if [[ -n "${E2E_CHANGES:-}" ]]; then
 else
   export GITHUB_CHANGES_ENABLED=false ARGOCD_URL=  # never inherit a developer's change-history settings from .env
 fi
+# v0.14: E2E_TRACES=1 connects this process (only) to the synthetic Tempo / Jaeger fixture on loopback.
+if [[ -n "${E2E_TRACES:-}" ]]; then
+  export TEMPO_URL="http://127.0.0.1:${E2E_TRACES_PORT:-8141}" JAEGER_URL="http://127.0.0.1:${E2E_TRACES_PORT:-8141}"
+  export TEMPO_TENANT_ID= TEMPO_BEARER_TOKEN=tempo-fixture-readonly JAEGER_BEARER_TOKEN=jaeger-fixture-readonly
+else
+  export TEMPO_URL= JAEGER_URL=  # never inherit a developer's trace settings from .env
+fi
 E2E_API_PORT="${E2E_API_PORT:-8100}"
 [[ "$DB_NAME" == *_test ]] || { fail "E2E API refuses database '$DB_NAME' (must end in _test)"; exit 1; }
 [[ "$E2E_API_PORT" != "${API_PORT:-8000}" ]] || { fail "E2E API port must differ from the dev API port"; exit 1; }

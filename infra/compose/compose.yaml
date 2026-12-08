@@ -80,6 +80,31 @@ services:
       - /prometheus:uid=65534,gid=65534
     mem_limit: 1g  # promtool's backfill needs ~600 MB briefly
 
+  # v0.14 trace connector test setup: the same synthetic incident as distributed traces, in Tempo and in Jaeger.
+  tempo:
+    profiles: ["telemetry"]
+    image: grafana/tempo:2.10.10
+    container_name: opspilot-tempo
+    command: ["-config.file=/etc/tempo/opspilot.yaml"]
+    ports:
+      - "127.0.0.1:${TEMPO_PORT:-3320}:3200"
+      - "127.0.0.1:${TEMPO_OTLP_PORT:-4328}:4318"
+    volumes:
+      - ../telemetry/tempo.yaml:/etc/tempo/opspilot.yaml:ro
+    tmpfs:
+      - /var/tempo:uid=10001,gid=10001
+    mem_limit: 512m
+
+  # Not the "observability" jaeger above (OpsPilot's own traces): this one only holds the synthetic incident.
+  jaeger-telemetry:
+    profiles: ["telemetry"]
+    image: jaegertracing/jaeger:2.23.0  # all-in-one with in-memory storage (the image's default configuration)
+    container_name: opspilot-jaeger-telemetry
+    ports:
+      - "127.0.0.1:${JAEGER_PORT:-16696}:16686"
+      - "127.0.0.1:${JAEGER_OTLP_PORT:-4338}:4318"
+    mem_limit: 512m
+
   adminer:
     profiles: ["tools"]
     image: adminer:6.3.0

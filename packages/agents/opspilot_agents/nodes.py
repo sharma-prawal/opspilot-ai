@@ -42,6 +42,7 @@ from opspilot_agents.claims import (
 from opspilot_agents.impact import MIN_POINTS, assess_impact
 from opspilot_agents.ports import ToolGateway, ToolResult
 from opspilot_agents.prompts import (
+    TRACE_KINDS,
     PlanOutput,
     RcaOutput,
     applicable_actions,
@@ -515,7 +516,20 @@ class InvestigationNodes:
                 "entries, so earlier occurrences may exist"
             )
             for p in patterns:
-                when = f"{'earliest returned' if capped else 'first'} {_hhmm(p.first_seen)}, last {_hhmm(p.last_seen)}"
+                # v0.14: an error derived from Tempo/Jaeger spans comes from a bounded trace sample, so its earliest
+                # occurrence is not the first one either.
+                sampled = is_read_only(state["incident"]) and (
+                    str(p.attributes.get("source_ref") or "").split("/", 1)[0] in TRACE_KINDS
+                )
+                label = "earliest in the sampled traces" if sampled else "earliest returned" if capped else "first"
+                when = f"{label} {_hhmm(p.first_seen)}, last {_hhmm(p.last_seen)}"
+                note = (
+                    "; trace spans are a bounded sample of the matching requests, so earlier occurrences may exist"
+                    if sampled
+                    else cap_note
+                    if capped
+                    else ""
+                )
                 eid, ev = _evidence(
                     id=f"ev-log-{short_hash(svc, p.level, p.signature)}",
                     kind=EvidenceKind.LOG_PATTERN,
@@ -524,7 +538,7 @@ class InvestigationNodes:
                     service=svc,
                     relevance=0.85 if p.level == "ERROR" else 0.3,
                     observed_at=p.first_seen,
-                    summary=f"{svc} {p.level} x{p.count} ({when}{cap_note if capped else ''}): {p.sample[:400]}",
+                    summary=f"{svc} {p.level} x{p.count} ({when}{note}): {p.sample[:400]}",
                     data={
                         "level": p.level,
                         "count": p.count,
@@ -535,6 +549,7 @@ class InvestigationNodes:
                         "attributes": p.attributes,
                         "total_matched": rlogs.data["total_matched"],
                         **({"search_truncated": True} if capped else {}),
+                        **({"sampled_traces": True} if sampled else {}),
                     },
                 )
                 evidence[eid] = ev
