@@ -1,7 +1,7 @@
 // All browser traffic goes through the same-origin BFF (/api/ops/*). The operator token is
 // attached server-side by the route handler and never reaches the browser.
 import type {
-  ActionRequest, ConnectedIncidentRequest, ConnectedPreview, ConnectedRequest, ConnectionStatus, ConnectorId,
+  ActionRequest, AlertIntakeStatus, AlertRecord, AlertState, ConnectedIncidentRequest, ConnectedPreview, ConnectedRequest, ConnectionStatus, ConnectorId,
   ConnectorList, DependencyHealth, DiscoveredServices, Evidence, Incident, Investigation, KbDocument, Overview, SearchResponse,
   ToolCall, UploadedDataset, UploadIncidentRequest, UploadPreview, UploadRequest, WorkflowEvent,
 } from "./types";
@@ -105,6 +105,16 @@ export const api = {
     post<ActionRequest>(`api/v1/approvals/${actionId}/decision`, body).then(actionRecord),
   search: (query: string, mode: string, top_k = 8) => post<SearchResponse>("api/v1/knowledge/search", { query, mode, top_k }),
   documents: () => request<KbDocument[]>("api/v1/knowledge/documents"),
+  // v0.16 alert inbox. The Alertmanager webhook itself is never reachable from the browser.
+  alerts: (filters: { state?: AlertState; incident_id?: string; limit?: number } = {}) => {
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(filters)) if (value !== undefined) params.set(key, String(value));
+    const qs = params.toString();
+    return request<AlertRecord[]>(`api/v1/alerts${qs ? `?${qs}` : ""}`);
+  },
+  alert: (id: string) => request<AlertRecord>(`api/v1/alerts/${id}`),
+  alertStatus: () => request<AlertIntakeStatus>("api/v1/alerts/status"),
+  dismissAlert: (id: string) => post<AlertRecord>(`api/v1/alerts/${id}/dismiss`),
 };
 
 /** A request-validation error list (`[{loc, msg}]`) as readable text, e.g. "sources: List should have at most 5 items". */

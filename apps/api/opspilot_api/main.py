@@ -18,6 +18,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from opspilot_api.ownership import validate_worker_config
+from opspilot_api.routes import alerts as alert_routes
 from opspilot_api.routes import approvals, health, incidents, investigations, knowledge, system
 from opspilot_api.routes import connectors as connector_routes
 from opspilot_api.runtime import AppRuntime
@@ -97,10 +98,12 @@ def create_app(
                             _log.warning("approval_requests_expired", count=n)
                         await rt.dispatcher.dispatch_due()  # retry undelivered decisions (at-least-once)
                         await rt.investigations.reconcile(expired_leases_only=True)  # owners that died mid-run
+                        await rt.alerts.process()  # v0.16: pending alert snapshots and waiting investigations
                     except Exception:
                         _log.exception("maintenance_sweep_failed")
 
             sweeper = asyncio.create_task(sweep(), name="approval-sweeper")
+            rt.alerts.ready = lambda: rt.ownership.lifecycle.ready
 
             def stop_maintenance(state: Any, _reason: str | None) -> None:
                 if str(state) == "ownership_lost":  # synchronous with the loss: no further reconciliation/delivery
@@ -111,6 +114,7 @@ def create_app(
                 yield
             finally:
                 sweeper.cancel()
+                await rt.alerts.aclose()
 
     app = FastAPI(
         title="OpsPilot AI",
@@ -173,6 +177,7 @@ def create_app(
         connector_routes.router,
         investigations.router,
         approvals.router,
+        alert_routes.router,
     ):
         app.include_router(r)
     return app

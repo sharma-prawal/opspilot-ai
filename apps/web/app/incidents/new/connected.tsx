@@ -7,6 +7,7 @@ import { useState } from "react";
 import { Badge, Button, Card, Empty, ErrorNote, PageHeader } from "@/components/ui";
 import { SeriesChart } from "@/components/visuals";
 import { api } from "@/lib/api";
+import { ALERT_STATE, alertPrefill, canOpen } from "@/lib/alerts";
 import {
   DEMO_AZURE, DEMO_CLOUDWATCH, DEMO_CONNECTED, DEMO_DATADOG, TABLE_STATE, demoSelection, isLocalDemoSetup, connectedService, parseConnectedServices, SIGNAL_STATE, STATE_LABEL, defaultWindow, queryErrorHint, queryStatusLabel,
   changeScope, demoSources, isChangeSource, isTraceSource, signalLabel, signalsOf, templateSignal, traceScope, utcIso, viaLabel,
@@ -224,7 +225,8 @@ function ConnectorCard({
   );
 }
 
-export function ConnectedView() {
+/** v0.16: `alertId` (from ?alert=) pre-fills the form from an inbox alert and links the new incident to it. */
+export function ConnectedView({ alertId = null }: { alertId?: string | null } = {}) {
   const router = useRouter();
   const qc = useQueryClient();
   const connectors = useQuery({ queryKey: ["connectors"], queryFn: api.connectors });
@@ -243,6 +245,26 @@ export function ConnectedView() {
   const [preview, setPreview] = useState<ConnectedPreview | null>(null);
   const [tab, setTab] = useState<TelemetrySignal>("log");
   const [stage, setStage] = useState<"idle" | "creating" | "starting">("idle");
+  const fromAlert = useQuery({
+    queryKey: ["alert", alertId],
+    queryFn: () => api.alert(alertId ?? ""),
+    enabled: !!alertId && /^[0-9a-f-]{36}$/.test(alertId),
+  });
+  const [filledFrom, setFilledFrom] = useState<string | null>(null);
+  const alertRow = fromAlert.data;
+  if (alertRow && filledFrom !== alertRow.id) {
+    // Fill once per alert (state set during render, guarded): later edits are the operator's.
+    setFilledFrom(alertRow.id);
+    const f = alertPrefill(alertRow);
+    setTitle(f.title);
+    setDescription(f.description);
+    setService(f.service);
+    setSeverity(f.severity);
+    setTime(f.time);
+    setStart(f.start);
+    setEnd(f.end);
+  }
+  const linkAlert = alertRow && canOpen(alertRow) ? alertRow.id : undefined;
 
   const list = connectors.data?.connectors ?? [];
   const configured = list.filter((c) => c.configured);
@@ -309,6 +331,7 @@ export function ConnectedView() {
       setStage("creating");
       const incident = await api.connectedIncident({
         ...body(), title: title.trim(), description: description.trim(), severity, incident_time: utcIso(time) ?? "",
+        ...(linkAlert ? { alert_id: linkAlert } : {}),
       });
       setStage("starting");
       const inv = await api.startInvestigation(incident.id);
@@ -377,6 +400,29 @@ export function ConnectedView() {
         }
       />
       <SourceTabs active="connected" />
+      {alertId && (
+        <div role="note" aria-label="Alert" className="rounded-xl border border-warn/30 bg-warn-soft/30 px-4 py-3 text-xs leading-relaxed text-text">
+          {fromAlert.isPending && fromAlert.fetchStatus !== "idle" ? (
+            "Loading the alert…"
+          ) : alertRow ? (
+            <>
+              <strong>From Alertmanager alert {alertRow.alertname}</strong> ({alertRow.status}, fired {utcTime(alertRow.starts_at)}).
+              The fields below are pre-filled from the alert; its text was reported by Alertmanager and is not verified.
+              {!alertRow.service && " Its labels name no mapped service: enter the service yourself."}
+              {linkAlert ? (
+                " The new incident is linked to this alert."
+              ) : alertRow.incident_id ? (
+                <> This alert already belongs to <Link className="underline" href={`/incidents/${alertRow.incident_id}`}>an incident</Link>; a new incident will not be linked to it.</>
+              ) : (
+                ` ${ALERT_STATE[alertRow.state].label}: the intake is handling it, so a new incident will not be linked to it.`
+              )}{" "}
+              <Link className="underline" href="/alerts">Back to alerts</Link>
+            </>
+          ) : (
+            <>The alert could not be loaded. <Link className="underline" href="/alerts">Back to alerts</Link></>
+          )}
+        </div>
+      )}
 
       <div role="note" className="rounded-xl border border-border bg-panel-2/50 px-4 py-3 text-xs leading-relaxed text-text-muted">
         <strong className="text-text">Read-only snapshot.</strong> OpsPilot runs only the approved templates against

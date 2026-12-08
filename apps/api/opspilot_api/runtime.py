@@ -13,6 +13,7 @@ from opspilot_agents.ports import ToolGateway
 from opspilot_api.checkpointing import checkpointer_pool
 from opspilot_api.container import Infrastructure
 from opspilot_api.ownership import ExecutionOwnership, RuntimeLifecycle, RuntimeState
+from opspilot_api.services.alerts import AlertIntake
 from opspilot_api.services.approvals import ApprovalService
 from opspilot_api.services.commands import CommandDispatcher
 from opspilot_api.services.connected import ConnectedService
@@ -54,6 +55,7 @@ class AppRuntime:
     ownership: ExecutionOwnership
     uploads: UploadService
     connected: ConnectedService
+    alerts: AlertIntake
 
     @classmethod
     @asynccontextmanager
@@ -119,6 +121,10 @@ class AppRuntime:
                 dispatcher = CommandDispatcher(infra.session_factory, runner, graph, settings)
                 investigations = InvestigationService(infra.session_factory, runner, graph, settings.llm_model)
                 investigations.dispatcher = dispatcher
+                # v0.6: read-only Loki/Prometheus connectors (only those configured in the settings exist)
+                connected = ConnectedService(
+                    infra.session_factory, connectors or ConnectorRegistry.from_settings(settings)
+                )
                 rt = cls(
                     settings,
                     infra,
@@ -132,8 +138,8 @@ class AppRuntime:
                     dispatcher,
                     ownership,
                     UploadService(infra.session_factory, settings, checkpointer=saver, provider=provider),
-                    # v0.6: read-only Loki/Prometheus connectors (only those configured in the settings exist)
-                    ConnectedService(infra.session_factory, connectors or ConnectorRegistry.from_settings(settings)),
+                    connected,
+                    AlertIntake(settings, infra.session_factory, connected, investigations),  # v0.16
                 )
                 await _require_fencing(infra)
                 # The runner is registered and gated; ownership is now re-proven against the database before READY.

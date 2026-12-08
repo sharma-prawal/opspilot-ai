@@ -295,6 +295,30 @@ Decisions D168–D175.
 - **Residual risk.** The guard bounds what reaches the evidence, not what plugin code does. The conformance kit tests
   an adapter against a fake backend its author describes, not against the real store.
 
+## Alert intake: Alertmanager webhook (v0.16)
+
+Full detail: [ALERTS.md](../integrations/ALERTS.md). Decisions D176–D184.
+
+- **Inbound, off by default.** The webhook exists only with `ALERTS_ENABLED=true` (otherwise `404`). It is the only
+  endpoint called by another system rather than by the operator or the web app, and it is never proxied by the BFF.
+  Alertmanager must run on this machine or a network you control; the API still must not be exposed to the internet.
+- **Its own token.** `ALERTMANAGER_WEBHOOK_TOKEN` (≥ 32 characters, must differ from `OPERATOR_TOKEN`) is checked in
+  constant time before the body is read. It authorizes only storing alerts; it cannot start, approve or delete
+  anything directly. It is never returned (the status endpoint reports only whether it is configured) and, like every
+  `ALERT_`/`ALERTS_`/`ALERTMANAGER_` variable, is on the web-process denylist.
+- **Bounded input.** 256 KiB per call, a per-process rate limit, a strict v4 schema with at most 100 alerts, an age
+  window against replays, and de-duplication by fingerprint and start time.
+- **Alert text is data.** Control characters are removed, lengths capped and credential-like values redacted before
+  storage; `generatorURL` is never fetched. In an incident the text is labelled unverified and is part of the
+  untrusted evidence block of the prompt.
+- **No new query surface.** What an alert can trigger is fixed by `ALERT_SOURCES_FILE`: a service allowlist and
+  connector template IDs. The alert supplies only which allowlisted service and when.
+- **Automation is opt-in.** `snapshot` and `investigate` modes use the same read-only snapshot and investigation paths
+  as a person, with the same admission limits. Resolved notifications never resolve or close an incident.
+- **Least privilege.** `ops.alerts` is used only by the API's own role; the MCP roles have no access to it.
+- **Residual risk.** Anyone with the webhook token can fill the inbox (within the rate limit) and, in automatic modes,
+  cause snapshots and investigations of allowlisted services, which use connector quotas and local model time.
+
 ## Safety gates on model proposals (Phase B)
 
 Prompt injection and over-eager models both show up as unwarranted proposals. Measured on the first live

@@ -76,6 +76,20 @@ FastAPI serves interactive docs at `http://127.0.0.1:8000/docs` and the schema a
 | GET | `/api/v1/incidents/{id}/investigations` | investigations for the incident |
 | POST 🔒 | `/api/v1/incidents/{id}/investigations` | start → `202 {"investigation_id", "status", "status_url"}`; `409` if one is already active (DB-enforced; concurrent duplicates answer 409 even at the admission limit); `429` at the admission limit, with nothing written. A `202` row is durable: if dispatch fails it is re-dispatched by the maintenance sweep |
 
+## Alerts (v0.16)
+
+| Method | Path | Description |
+|---|---|---|
+| POST | `/api/v1/alerts/alertmanager` | Alertmanager webhook (payload `version: "4"`). `Authorization: Bearer <ALERTMANAGER_WEBHOOK_TOKEN>` (not the operator token; checked before the body is read). → `{"received", "new", "repeated", "resolved", "too_old", "in_future", "invalid"}`. `404` when `ALERTS_ENABLED` is false; `401` bad token; `413` body over 256 KiB; `429` over `ALERT_RATE_LIMIT_PER_MINUTE`; `422` not a v4 notification (1–100 alerts, timezone-aware times). Never contacts a backend or the model; snapshots and investigations follow in the background by `ALERT_INTAKE_MODE`. Not proxied by the web app |
+| GET | `/api/v1/alerts/status` | `enabled`, `token_configured` (never the token), `mode`, `webhook_path`, `max_age_hours`, `rate_limit_per_minute`, `routing` (`file` name, `service_label`, `services`, `rules` count, `merge_minutes`, `snapshot` with sources and whether each connector is configured), `problems` |
+| GET | `/api/v1/alerts?state=&incident_id=&limit=` | newest first; `state` one of `inbox`, `unmapped`, `pending`, `processing`, `incident`, `investigating`, `waiting`, `failed`, `dismissed`; limit 1–500 (default 100). Each alert: `id`, `source`, `fingerprint`, `starts_at`, `ends_at`, `status` (`firing`/`resolved`), `alertname`, `severity` (SEV1–4), `severity_label`, `service` (null when unmapped), cleaned `labels` and `annotations`, `generator_url`, `state`, `problem`, `incident_id`, `investigation_id`, `notifications`, `received_at`, `last_seen_at`, `resolved_at` |
+| GET | `/api/v1/alerts/{id}` | one alert; `404` if unknown |
+| POST 🔒 | `/api/v1/alerts/{id}/dismiss` | → the alert with `state: "dismissed"` (audited `alert.dismissed`); `422` while it is being processed; `404` if unknown |
+
+`POST /api/v1/incidents/connected` accepts an optional `alert_id` (v0.16): the new incident is linked to that alert
+(audit `alert.opened`). `404` for an unknown alert; `409` if the intake is handling it (`pending`, `processing`,
+`waiting`) or it already has an incident. Both are checked before any backend is contacted.
+
 ## Connectors (v0.6; Datadog v0.9; Azure Monitor v0.10; AWS CloudWatch v0.11)
 
 | Method | Path | Description |

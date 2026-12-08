@@ -99,6 +99,9 @@ BACKEND_DENYLIST_PREFIXES: tuple[str, ...] = (
     "JSON_ADAPTERS_",  # the allowlist above, so they cannot reach the web process either)
     "ELASTICSEARCH_",  # v0.15: example plugin (opspilot-elasticsearch) URL and credentials
     "OPENSEARCH_",
+    "ALERTS_",  # v0.16: alert intake switch, webhook token, routing file, mode, age and rate limits
+    "ALERTMANAGER_",
+    "ALERT_",
     "TELEMETRY_",
     "OTEL_",
     "LANGGRAPH_",

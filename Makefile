@@ -52,6 +52,15 @@ search-up: ## Start a local Elasticsearch (or ENGINE=opensearch) with the synthe
 search-down: ## Remove the local Elasticsearch / OpenSearch test containers (no volumes exist)
 	./scripts/search-down.sh
 
+alerts-up: ## Start a local Alertmanager whose webhook is the OpsPilot API on this machine; writes var/alerts/alerts.env (127.0.0.1, tmpfs)
+	./scripts/alerts-up.sh $(API_PORT)
+
+alerts-down: ## Remove the local Alertmanager test container and its webhook token (no volumes exist)
+	./scripts/alerts-down.sh
+
+alerts-send: ## Post synthetic alerts to the local Alertmanager (SCENARIOS="checkout latency unmapped", RESOLVE=1 to resolve)
+	uv run python scripts/send_alerts.py $(SCENARIOS) $(if $(RESOLVE),--resolve,)
+
 datadog-fixture: ## Serve the synthetic Datadog API fixture on 127.0.0.1:8126 for the v0.9 connector (foreground)
 	uv run python scripts/datadog_fixture.py --port 8126
 
@@ -106,4 +115,4 @@ evaluate: ## Retrieval benchmark + agent evaluation (TRIALS=3); renders docs/eva
 build-web: ## Production build of the web app
 	cd apps/web && pnpm build
 
-.PHONY: help bootstrap models doctor infra-up infra-down db-roles migrate ingest simulate investigate dev stop test test-live e2e lint format evaluate build-web uploads-purge telemetry-up telemetry-down search-up search-down datadog-fixture azure-fixture cloudwatch-fixture change-fixture trace-fixture json-api-fixture
+.PHONY: help bootstrap models doctor infra-up infra-down db-roles migrate ingest simulate investigate dev stop test test-live e2e lint format evaluate build-web uploads-purge telemetry-up telemetry-down search-up search-down alerts-up alerts-down alerts-send datadog-fixture azure-fixture cloudwatch-fixture change-fixture trace-fixture json-api-fixture

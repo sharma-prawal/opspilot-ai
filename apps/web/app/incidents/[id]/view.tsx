@@ -56,6 +56,12 @@ export function IncidentView() {
     queryFn: () => api.dataset(id),
     enabled: uploaded,
   });
+  const linkedAlerts = useQuery({ // v0.16: alerts this incident was opened from
+    queryKey: ["alerts", "incident", id],
+    queryFn: () => api.alerts({ incident_id: id, limit: 20 }),
+    enabled: connected,
+    refetchInterval: 15_000,
+  });
   const [confirmDelete, setConfirmDelete] = useState(false);
   const discard = useMutation({
     mutationFn: () => api.discardUpload(id),
@@ -132,6 +138,23 @@ export function IncidentView() {
           <strong>Connected telemetry — read-only analysis.</strong> The agent investigates only the telemetry
           snapshot (Loki, Prometheus, Datadog, Azure Monitor or AWS CloudWatch) stored with this incident (plus the runbook knowledge base). It can suggest remediation but cannot
           execute it, and it never claims verified recovery from historical data.
+        </div>
+      )}
+      {!!linkedAlerts.data?.length && (
+        <div role="note" aria-label="Alerts" className="rounded-xl border border-warn/30 bg-warn-soft/30 px-4 py-3 text-xs leading-relaxed text-text">
+          <strong>Opened from {linkedAlerts.data.length === 1 ? "an Alertmanager alert" : `${linkedAlerts.data.length} Alertmanager alerts`}.</strong>{" "}
+          Alert text is reported by Alertmanager and not verified by OpsPilot.
+          <ul className="mt-1.5 space-y-0.5">
+            {linkedAlerts.data.map((a) => (
+              <li key={a.id}>
+                <span className="font-semibold">{a.alertname}</span> · fired {utcTime(a.starts_at)} ·{" "}
+                {a.status === "resolved"
+                  ? `resolved ${utcTime(a.resolved_at)} — reported by Alertmanager; recovery not verified by OpsPilot`
+                  : "still firing"}
+              </li>
+            ))}
+          </ul>
+          <Link className="mt-1 inline-block underline" href="/alerts">All alerts</Link>
         </div>
       )}
       {uploaded && !connected && (

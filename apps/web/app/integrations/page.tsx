@@ -577,24 +577,66 @@ adapters:
     targetNode: "Telemetry Agent (connected-telemetry snapshot)",
   },
   {
-    id: "alertmanager-pagerduty",
-    name: "Alertmanager, PagerDuty & Opsgenie webhooks",
+    id: "alertmanager",
+    name: "Prometheus Alertmanager webhook",
+    category: "alerting",
+    mode: "connected",
+    status: "implemented",
+    tagline:
+      "Receive firing alerts into an alert inbox; optionally open a read-only snapshot incident and start the investigation automatically (v0.16).",
+    evidenceContributed: [
+      "Alert name, severity, service and firing time, which pre-fill the incident and its window",
+      "Alert labels and annotations, cleaned, stored as reported and treated as data, never as instructions",
+      "Resolved notifications, recorded on the incident and never treated as verified recovery",
+    ],
+    prerequisites: [
+      "Alertmanager on the same machine or a network you control: the OpsPilot API must not be exposed to the internet",
+      "A separate webhook token (ALERTMANAGER_WEBHOOK_TOKEN, 32+ characters), read by Alertmanager from a credentials file",
+      "A routing file that maps alert labels to OpsPilot services through an allowlist",
+    ],
+    configuration:
+      "Set ALERTS_ENABLED=true, ALERTMANAGER_WEBHOOK_TOKEN, ALERT_SOURCES_FILE (example: infra/alerts/sources.example.yaml) and ALERT_INTAKE_MODE (inbox, snapshot or investigate; default inbox) in the API environment (backend only; never NEXT_PUBLIC_*), restart the API, and add a webhook receiver for POST /api/v1/alerts/alertmanager with send_resolved: true. Local test setup: make alerts-up starts prom/alertmanager:v0.35.1 and writes the settings to var/alerts/alerts.env; make alerts-send posts synthetic alerts. Guide: docs/integrations/ALERTS.md.",
+    exampleQuery: {
+      language: "yaml",
+      code: `# Alertmanager receiver (the token file holds ALERTMANAGER_WEBHOOK_TOKEN)
+receivers:
+  - name: opspilot
+    webhook_configs:
+      - url: http://127.0.0.1:8000/api/v1/alerts/alertmanager
+        send_resolved: true
+        max_alerts: 100
+        http_config:
+          authorization: {type: Bearer, credentials_file: /etc/alertmanager/secrets/opspilot-token}`,
+    },
+    normalization:
+      "Every call is authenticated, size- and rate-limited, checked against the v4 schema and an age window, and de-duplicated by fingerprint and start time. A mapped firing alert can open a connected-telemetry incident with the sources and window of the routing file, never anything chosen by the alert; alerts of one service close together share an incident. Unmapped alerts wait in the inbox, where Investigate opens the pre-filled form.",
+    troubleshooting: [
+      "404 from the webhook: ALERTS_ENABLED is not true in the API's environment.",
+      "401: the token in Alertmanager's credentials file differs from ALERTMANAGER_WEBHOOK_TOKEN (the operator token is never accepted).",
+      "Counted as too_old: the alert started more than ALERT_MAX_AGE_HOURS ago (replays and backfills create nothing).",
+      "Every alert unmapped: check service_label and the services allowlist; the Alerts page shows routing problems.",
+    ],
+    targetNode: "Alert intake (webhook and inbox)",
+  },
+  {
+    id: "pagerduty-opsgenie",
+    name: "PagerDuty & Opsgenie webhooks",
     category: "alerting",
     mode: "connected",
     status: "planned",
     tagline:
-      "Create an incident from a firing alert, with its service and time already filled in.",
+      "Start from a page raised by a hosted pager, with its service and time already filled in.",
     evidenceContributed: [
-      "Alert name, severity, service and firing time",
-      "Alert labels and annotations, treated as data, never as instructions",
+      "Incident title, urgency, service and trigger time",
+      "Alert details, treated as data, never as instructions",
     ],
     prerequisites: [
-      "An OpsPilot API reachable from the alerting tool: Alertmanager on the same host or network first; hosted pagers need sign-in and network hardening",
-      "A shared secret: the PagerDuty signature (HMAC-SHA256), or a header token for Alertmanager and Opsgenie",
-      "A mapping from alert labels to OpsPilot services",
+      "An OpsPilot API that the hosted service can reach, with sign-in and network hardening (roadmap Track C)",
+      "A shared secret: the PagerDuty signature (HMAC-SHA256), or a header token for Opsgenie",
+      "The same routing file as Alertmanager",
     ],
     configuration:
-      "Planned for v0.16 (docs/ROADMAP.md) — not implemented; no webhook route exists. A receiver would verify the signature or token, reject replays and duplicates, and create the incident. Collecting a snapshot and starting the investigation would each be opt-in, through a background queue.",
+      "Planned (docs/ROADMAP.md) — not implemented; no webhook route exists for these providers. They would reuse the alert inbox, routing and modes of the Alertmanager intake.",
     exampleQuery: {
       language: "json",
       code: `// Illustrative PagerDuty v3 webhook payload (abridged):
@@ -611,11 +653,11 @@ adapters:
 }`,
     },
     normalization:
-      "Would create an incident, or a draft for a person to complete when the service is not mapped. A resolved notification would be recorded on the incident, never reported as verified recovery. Outbound notifications such as Slack would be a separate, opt-in follow-up.",
+      "Would store the page in the alert inbox and follow the same modes. A resolved notification would be recorded, never reported as verified recovery. Outbound notifications such as Slack would be a separate, opt-in follow-up.",
     troubleshooting: [
       "Once implemented: a 401 means the signature or token did not match; check the shared secret on both sides.",
     ],
-    targetNode: "Incident intake",
+    targetNode: "Alert intake (webhook and inbox)",
   },
 ];
 

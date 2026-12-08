@@ -1200,3 +1200,43 @@ Not done (next session, in order):
   verified through the registry). The other E2E specs were not re-run.
 - Not done: Elastic Cloud / Amazon OpenSearch Service, plugin sandboxing (by design, documented), custom change
   history (`event`), custom adapters through the Grafana proxy.
+
+## Status — 2026-12-08, v0.16 alert intake: Alertmanager (branch `feature/alert-intake-v0.16`, not released)
+
+- Implemented roadmap v0.16 for Prometheus Alertmanager only (PagerDuty and Opsgenie wait for Track C sign-in and
+  deployment work). Decisions D176–D184; guide `docs/integrations/ALERTS.md`.
+- **Webhook.** `POST /api/v1/alerts/alertmanager` (payload v4) with its own bearer token
+  (`ALERTMANAGER_WEBHOOK_TOKEN`, ≥ 32 characters, never the operator token), checked before the body is read; off by
+  default (`404`); 256 KiB, per-process rate limit, 1–100 alerts, age window against replays. It stores alerts and
+  returns; no backend or model call in the request. Not proxied by the web app.
+- **Inbox.** `ops.alerts` (migration 0012), unique on (source, fingerprint, `startsAt`); labels and annotations
+  bounded, cleaned and redacted; resolved notifications recorded and audited on the incident as *not verified*,
+  never changing its status. `GET /api/v1/alerts`, `/status`, `/{id}`, operator `POST /{id}/dismiss`.
+- **Modes.** `ALERT_INTAKE_MODE=inbox` (default) / `snapshot` / `investigate`. Routing and snapshot sources come only
+  from `ALERT_SOURCES_FILE` (service allowlist, rules, connector template IDs, window defaulting to 3 h before and
+  30 min after). Alerts of one service within `merge_minutes` share an incident. Processing runs in the API process
+  (webhook-started pass plus the existing 15 s maintenance sweep, only while it owns execution) and uses the existing
+  investigation queue; a full queue leaves the alert `waiting`.
+- **UI.** Alerts page (intake status, routing, problems, inbox with Investigate and Dismiss); the connected form is
+  pre-filled from `?alert=<id>` (only the ID in the URL) and links the new incident (`alert_id`, audit `alert.opened`);
+  the incident page lists its alerts and resolved notes; Integrations, capability matrix, architecture view and Guide
+  updated (Alertmanager implemented, PagerDuty/Opsgenie planned).
+- **Security.** `ALERTS_`, `ALERTMANAGER_` and `ALERT_` are on the web-process denylist (tested with sentinel values);
+  the MCP roles have no grant on `ops.alerts`. The existing "every POST needs the operator token" test now expects
+  `404` for the webhook while intake is off.
+- **Local verification.** `make alerts-up` (compose profile `alerts`, `prom/alertmanager:v0.35.1`, loopback 9093,
+  tmpfs) with a config and fresh token in `var/alerts/`; `make alerts-send`; `make alerts-down`. Checked with the real
+  container: it reaches a 127.0.0.1-bound listener through `host.docker.internal` (Docker Desktop), sends payload v4
+  with the bearer token from a 0600 `credentials_file`, and reports firing alerts with the Go zero `endsAt`.
+- Checks: `make lint` passed (ruff, ruff format, mypy 128 files, 6 import contracts, ESLint, TypeScript); `make test`:
+  941 Python passed, 3 skipped; 126 web tests passed. E2E `alerts.spec.ts` with `E2E_ALERTS=1 E2E_TELEMETRY=1` against
+  the real Alertmanager 0.35.1 and the local Loki/Prometheus: 1 passed (44 s) — the three alerts produced one snapshot
+  incident (both checkout alerts) and one unmapped inbox entry (DiskFull), the resolved
+  notification was recorded with "recovery not verified", the operator opened an incident from the unmapped alert
+  through the pre-filled form, and the token appeared in no page or response. The first runs found two test problems
+  (an ambiguous selector; Alertmanager may deliver either checkout alert first) and that a 90-minute snapshot window
+  triggered the coverage warning, so the default became 180 minutes. The other E2E specs were not re-run.
+- Agent prompts and report code are unchanged (only alert-started incidents' descriptions are new text inside the
+  existing evidence block), so `make evaluate` was not re-run.
+- Not done: PagerDuty and Opsgenie; a worker outside the API process; outbound notifications; the migration has not
+  been applied to the dev database and the running app was not updated.

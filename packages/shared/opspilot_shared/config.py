@@ -171,6 +171,16 @@ class Settings(BaseSettings):
     # file of declarative JSON-over-HTTP adapters; each reads its secrets only from its own <KIND>_ variables.
     connector_plugins: str = ""
     json_adapters_file: Path | None = None
+    # v0.16 alert intake (docs/integrations/ALERTS.md). Off by default. The Alertmanager webhook authenticates with its
+    # own bearer token (at least 32 characters; never the operator token). ALERT_SOURCES_FILE maps alert labels to
+    # services and names the snapshot sources. ALERT_INTAKE_MODE: inbox (store only), snapshot (also collect a
+    # connected-telemetry incident) or investigate (also queue the read-only investigation).
+    alerts_enabled: bool = False
+    alertmanager_webhook_token: SecretStr = SecretStr("")
+    alert_sources_file: Path | None = None
+    alert_intake_mode: Literal["inbox", "snapshot", "investigate"] = "inbox"
+    alert_max_age_hours: int = Field(default=24, ge=1, le=2160)  # older alerts are refused (replays, backfills)
+    alert_rate_limit_per_minute: int = Field(default=60, ge=1, le=600)  # webhook requests per minute
     telemetry_timeout_seconds: float = Field(default=10.0, gt=0, le=60)
     telemetry_max_window_hours: float = Field(default=6.0, gt=0, le=24)
     telemetry_max_log_lines: int = Field(default=2000, ge=10, le=5000)  # per Loki query
@@ -214,10 +224,17 @@ class Settings(BaseSettings):
     otel_exporter_otlp_endpoint: str = "http://127.0.0.1:4317"
     otel_service_name: str = "opspilot-api"
 
-    @field_validator("knowledge_dir", "upload_dir", "telemetry_templates_file", "json_adapters_file", mode="before")
+    @field_validator(
+        "knowledge_dir",
+        "upload_dir",
+        "telemetry_templates_file",
+        "json_adapters_file",
+        "alert_sources_file",
+        mode="before",
+    )
     @classmethod
     def _resolve_knowledge_dir(cls, value: object, info: ValidationInfo) -> object:
-        if value == "" and info.field_name in ("telemetry_templates_file", "json_adapters_file"):
+        if value == "" and info.field_name in ("telemetry_templates_file", "json_adapters_file", "alert_sources_file"):
             return None
         if info.field_name == "upload_dir":
             if value in ("", None):

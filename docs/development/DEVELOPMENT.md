@@ -69,6 +69,10 @@ but real PostgreSQL, the real LangGraph checkpointer and the real MCP protocol (
 | Custom adapters in the prompt note and the report | `tests/unit/test_custom_report.py` |
 | Example Elasticsearch/OpenSearch plugin: conformance for both engines, queries, records, errors, entry-point loading | `plugins/opspilot-elasticsearch/tests/test_es_plugin.py` (run by `make test`) |
 | Custom adapter browser journeys (`E2E_ADAPTERS=1`; `E2E_SEARCH=1` after `make search-up`) | `apps/web/e2e/custom.spec.ts` |
+| Alert intake (v0.16): Alertmanager payload parsing, cleaning and redaction, severity, routing rules and allowlist, routing-file validation, snapshot window, web-env isolation | `tests/unit/test_alerts.py` |
+| Alert webhook and inbox HTTP contract: disabled/401/413/422/429, de-duplication, resolved audit, snapshot incidents and merging, failed snapshots, investigate mode, opening an incident from an alert, dismiss | `tests/integration/test_alerts_api.py` |
+| Alerts in the BFF (inbox readable, dismiss operator-only, webhook never proxied) and the web helpers | `apps/web/tests/bff-alerts.test.ts`, `apps/web/lib/alerts.test.ts` |
+| Alert browser journey with a real Alertmanager (`E2E_ALERTS=1 E2E_TELEMETRY=1`, after `make alerts-up API_PORT=8100`) | `apps/web/e2e/alerts.spec.ts` |
 
 ### Connector fixtures for E2E
 
@@ -81,7 +85,9 @@ the local Grafana of `make telemetry-up`, with the token of `var/telemetry/grafa
 declarative adapter against the JSON log API fixture on 127.0.0.1:8145) and `E2E_SEARCH=1` (the example
 Elasticsearch/OpenSearch plugin against the engine of `make search-up`, settings from `var/telemetry/<engine>.env`;
 `E2E_SEARCH_ENGINE` picks one when both files exist). Without them those providers show as not configured, and no
-custom adapter is loaded whatever `.env` says.
+custom adapter is loaded whatever `.env` says. `E2E_ALERTS=1` (v0.16) accepts the webhook of the local Alertmanager of
+`make alerts-up API_PORT=8100`, with the settings in `var/alerts/alerts.env`; `E2E_ALERT_MODE` picks `inbox`,
+`snapshot` (default) or `investigate`. Without it alert intake is off.
 
 ### Local stores for custom adapters (v0.15)
 
@@ -90,6 +96,15 @@ custom adapter is loaded whatever `.env` says.
   synthetic incident's logs and writes `var/telemetry/<engine>.env` (0600). Only one engine runs at a time (each needs
   about 1 GiB). `make search-down` removes the container; there is no volume.
 - `make json-api-fixture` serves the synthetic JSON log API on 127.0.0.1:8143 for `infra/adapters/example.yaml`.
+
+### Local Alertmanager (v0.16)
+
+- `make alerts-up` starts `prom/alertmanager:v0.35.1` on 127.0.0.1:9093 (`tmpfs`, 128 MiB) and writes
+  `var/alerts/alertmanager.yml`, a fresh `webhook-token` and `alerts.env` (the API settings, 0600). Its receiver is
+  `http://host.docker.internal:<API_PORT>/api/v1/alerts/alertmanager`; pass `API_PORT=8100` for the E2E stack. Restart
+  the API with `alerts.env` sourced.
+- `make alerts-send SCENARIOS="checkout latency unmapped"` posts synthetic alerts for the local telemetry incident to
+  Alertmanager; `RESOLVE=1` resolves them. `make alerts-down` removes the container and the files.
 
 ## Adding things
 

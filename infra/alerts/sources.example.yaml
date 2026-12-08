@@ -1,0 +1,27 @@
+# Example alert routing (ALERT_SOURCES_FILE). Replace the names with your own.
+# Only the services listed here can be opened automatically; any other alert waits in the inbox as "unmapped".
+# Nothing in this file is a credential: the webhook token lives in ALERTMANAGER_WEBHOOK_TOKEN.
+
+# Read the OpsPilot service name from this alert label, but only when the value is in the allowlist.
+service_label: service
+services: [checkout-api, payments]
+
+# Explicit rules win over the label. Every listed label must match exactly.
+rules:
+  - match: {job: payments-gateway, namespace: prod}
+    service: payments
+
+# A firing alert for the same service that starts within this many minutes of an open alert-started incident
+# is attached to that incident instead of opening a new one (0 turns this off).
+merge_minutes: 30
+
+# What to collect when ALERT_INTAKE_MODE is snapshot or investigate. Only connectors that are configured are used;
+# the window is [startsAt - before_minutes, min(startsAt + after_minutes, now)] and never longer than 6 hours.
+snapshot:
+  before_minutes: 180
+  after_minutes: 30
+  sources:
+    - connector: loki
+      templates: [errors_warnings, lifecycle]
+    - connector: prometheus
+      templates: [http_5xx_ratio, p95_latency_ms]

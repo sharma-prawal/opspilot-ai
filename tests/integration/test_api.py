@@ -162,5 +162,8 @@ async def test_direct_backend_access_requires_operator_token_for_every_mutation(
         url = re.sub(r"\{[^}]+\}", zero, path)
         for headers in ({"Authorization": ""}, {"Authorization": "Bearer not-the-operator-token"}):
             r = await client.post(url, json={"scenario": "INC-001", "query": "x"}, headers=headers)
-            assert r.status_code == 401, (path, r.status_code)
+            # v0.16: the Alertmanager webhook has its own token and does not exist while intake is off (404);
+            # with intake on it answers 401 to any other token, the operator's included (test_alerts_api.py)
+            expected = 404 if path == "/api/v1/alerts/alertmanager" else 401
+            assert r.status_code == expected, (path, r.status_code)
     assert (await client.get("/api/v1/incidents")).json() == before  # nothing was created

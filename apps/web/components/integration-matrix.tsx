@@ -100,6 +100,22 @@ export function IntegrationMatrix() {
       access: "Read-only (_search; Elasticsearch privilege check)",
       auth: "API key (Elasticsearch) / basic / none",
     },
+    {
+      name: "Prometheus Alertmanager (inbound webhook)",
+      icon: "connector",
+      signals: "Alerts → inbox; optional snapshot incident and investigation",
+      state: "Implemented",
+      access: "Receives only; snapshots use the routing file's templates, never the alert's",
+      auth: "Separate webhook bearer token",
+    },
+    {
+      name: "PagerDuty · Opsgenie",
+      icon: "connector",
+      signals: "—",
+      state: "Planned",
+      access: "—",
+      auth: "Signature (HMAC-SHA256) / header token",
+    },
   ] as const;
   return (
     <Card title="Connector capabilities">

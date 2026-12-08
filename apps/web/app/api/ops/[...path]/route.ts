@@ -12,7 +12,9 @@ import {
 import { redact } from "@/lib/server/redact";
 
 const API = process.env.OPSPILOT_API_URL ?? "http://127.0.0.1:8000";
-const READABLE = /^(api\/v1\/(system|knowledge|incidents|investigations|approvals|connectors)(\/[\w\-./]*)?|health\/(live|ready|dependencies))$/;
+const READABLE = /^(api\/v1\/(system|knowledge|incidents|investigations|approvals|connectors)(\/[\w\-./]*)?|api\/v1\/alerts(\/(status|[0-9a-f-]{36}(\/dismiss)?))?|health\/(live|ready|dependencies))$/;
+// v0.16: the alert inbox is readable and an operator may dismiss; the Alertmanager webhook is never proxied (Alertmanager
+// calls the API directly with its own token, and the browser must not be able to post alerts).
 
 interface Rule { pattern: RegExp; role: Role; identity?: "decided_by" | "actor" }
 const MUTATIONS: Rule[] = [
@@ -34,6 +36,7 @@ const MUTATIONS: Rule[] = [
   { pattern: /^api\/v1\/investigations\/[0-9a-f-]{36}\/resume$/, role: "operator" },
   { pattern: /^api\/v1\/investigations\/[0-9a-f-]{36}\/cancel$/, role: "operator", identity: "actor" },
   { pattern: /^api\/v1\/approvals\/[0-9a-f-]{36}\/decision$/, role: "operator", identity: "decided_by" },
+  { pattern: /^api\/v1\/alerts\/[0-9a-f-]{36}\/dismiss$/, role: "operator" },
 ];
 const RANK: Record<Role, number> = { viewer: 0, operator: 1 };
 // Largest accepted request body: 8 MB of uploaded file text plus JSON escaping and metadata (the API re-checks

@@ -118,7 +118,14 @@ Custom adapters run behind a guard that checks their results, and they are marke
 their evidence appears. A plugin runs inside the API process, so install only code you trust. See
 [Custom adapters](docs/integrations/CUSTOM_ADAPTERS.md).
 
-Planned next: alert intake (Alertmanager, PagerDuty, Opsgenie). See the [roadmap](docs/ROADMAP.md).
+## Starting from an alert
+
+OpsPilot can receive alerts from **Prometheus Alertmanager** (v0.16, off by default). Alerts land in an inbox on the
+**Alerts** page. From there, **Investigate** opens the connected-telemetry form already filled in from the alert. If
+you choose, a mapped firing alert can also open a read-only snapshot incident on its own, and start the investigation
+too. Alert text is stored as reported and never treated as verified; a *resolved* notification never closes an
+incident. Alertmanager must run on the same machine or a network you control. PagerDuty and Opsgenie are planned. See
+[Alert intake](docs/integrations/ALERTS.md) and the [roadmap](docs/ROADMAP.md).
 
 ## Features
 
@@ -329,7 +336,8 @@ Details: [security model](docs/architecture/SECURITY.md).
 ## Limitations
 
 - **Experimental and single-user.** OpsPilot runs on one machine and one database, with shared role passphrases and no
-  per-user accounts. Don't expose it to a network.
+  per-user accounts. Don't expose it to a network. The Alertmanager webhook (off by default) is meant for an
+  Alertmanager on the same machine or a network you control.
 - **Cloud connectors are untested against real accounts.** Datadog, Azure Monitor, AWS CloudWatch, GitHub and Argo
   CD were verified only against synthetic fixtures. Loki, Prometheus, Tempo, Jaeger, Grafana, Elasticsearch and
   OpenSearch were verified only against local containers.
@@ -462,7 +470,8 @@ Contributing: [CONTRIBUTING.md](CONTRIBUTING.md) · [development guide](docs/dev
   [Datadog](docs/integrations/DATADOG.md) · [Azure Monitor](docs/integrations/AZURE_MONITOR.md) ·
   [AWS CloudWatch](docs/integrations/AWS_CLOUDWATCH.md) · [GitHub and Argo CD change history](docs/integrations/CHANGE_HISTORY.md) ·
   [Tempo and Jaeger traces](docs/integrations/TRACES.md) · [Grafana proxy](docs/integrations/GRAFANA_PROXY.md) ·
-  [custom adapters](docs/integrations/CUSTOM_ADAPTERS.md) · [Elasticsearch and OpenSearch](docs/integrations/ELASTICSEARCH.md)
+  [custom adapters](docs/integrations/CUSTOM_ADAPTERS.md) · [Elasticsearch and OpenSearch](docs/integrations/ELASTICSEARCH.md) ·
+  [Alertmanager alert intake](docs/integrations/ALERTS.md)
 - **Architecture:** [system design](docs/architecture/SYSTEM_DESIGN.md) ·
   [agent workflow](docs/architecture/AGENT_WORKFLOWS.md) · [knowledge base and search](docs/architecture/RAG_PIPELINE.md) ·
   [API](docs/architecture/API_CONTRACTS.md) · [data model](docs/architecture/DATA_MODEL.md) ·

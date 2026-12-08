@@ -1,0 +1,12 @@
+# Alert routing for the local telemetry stack (make telemetry-up / make alerts-up). Not for production use.
+service_label: service
+services: [checkout-api, payment-service, search-api, inventory-service]
+merge_minutes: 30
+snapshot:
+  before_minutes: 180
+  after_minutes: 30
+  sources:
+    - connector: loki
+      templates: [errors_warnings, lifecycle]
+    - connector: prometheus
+      templates: [http_5xx_ratio, p95_latency_ms, db_pool_in_use, db_pool_max]
