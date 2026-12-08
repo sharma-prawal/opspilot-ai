@@ -1,0 +1,21 @@
+[project]
+name = "opspilot-elasticsearch"
+version = "0.1.0"
+description = "Read-only Elasticsearch and OpenSearch log connector for OpsPilot AI (a custom adapter, v0.15)"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.12,<3.14"
+# OpsPilot itself provides opspilot_shared (the connector API this plugin implements): install this package into the
+# environment OpsPilot runs in. httpx is what OpsPilot's read-only HTTP client already uses.
+dependencies = ["httpx>=0.28,<0.29"]
+
+[project.entry-points."opspilot.connectors"]
+elasticsearch = "opspilot_elasticsearch:ELASTICSEARCH"
+opensearch = "opspilot_elasticsearch:OPENSEARCH"
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["opspilot_elasticsearch"]

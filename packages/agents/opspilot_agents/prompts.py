@@ -230,6 +230,12 @@ PROVIDER_NAMES = {
     "tempo": "Grafana Tempo",
     "jaeger": "Jaeger",
 }
+# v0.15: what a custom adapter's records are worth (an entry-point plugin or a declarative JSON-over-HTTP adapter).
+CUSTOM_NOTE = (
+    "{sources} {verb} read through custom adapters that OpsPilot has not verified: their records are only as accurate "
+    "as the adapter's mapping of time, level, service and value, and a template that matched nothing there is not "
+    "evidence that nothing happened. "
+)
 CHANGE_KINDS = frozenset({"github", "argocd"})
 TRACE_KINDS = frozenset({"tempo", "jaeger"})  # v0.14: distributed-trace backends (signal "span")
 # v0.14: what spans read from Tempo or Jaeger can and cannot show.
@@ -287,6 +293,21 @@ def span_label(kinds: list[str]) -> str:
     return "APM spans"
 
 
+def provider_names(incident: dict[str, Any] | None) -> dict[str, str]:
+    """Display name per connector kind: the built-in names, and for custom adapters (v0.15) the name recorded in the
+    snapshot's query provenance."""
+    names = dict(PROVIDER_NAMES)
+    for q in (incident or {}).get("telemetry_queries") or []:
+        if isinstance(q, dict) and str(q.get("connector")) not in names:
+            names[str(q.get("connector"))] = str(q.get("connector_name") or q.get("connector"))[:60]
+    return names
+
+
+def custom_kinds(kinds: list[str]) -> list[str]:
+    """v0.15: kinds that are not built-in connectors (custom adapters)."""
+    return [k for k in kinds if k not in PROVIDER_NAMES]
+
+
 def connected_sources(incident: dict[str, Any] | None) -> tuple[list[str], list[str]]:
     """(connector kinds, signals with at least one successful query) behind a connected incident's snapshot."""
     queries = [q for q in (incident or {}).get("telemetry_queries") or [] if isinstance(q, dict)]
@@ -303,7 +324,7 @@ def connected_note(incident: dict[str, Any] | None) -> str:
     kinds, signals = connected_sources(incident)
     if is_v06_only(kinds):
         return CONNECTED_TELEMETRY_NOTE
-    names = PROVIDER_NAMES
+    names = provider_names(incident)
     telemetry = [k for k in kinds if k not in CHANGE_KINDS]
     labels = {**_SIGNAL_NAMES, "span": span_label(kinds)}
     have = ", ".join(labels[s] for s in ("log", "metric", "span") if s in signals) or "no usable signal"
@@ -329,6 +350,10 @@ def connected_note(incident: dict[str, Any] | None) -> str:
         spans += CLOUDWATCH_NOTE
     if "span" in signals and TRACE_KINDS & set(kinds):
         spans += TRACE_NOTE.format(sources=" and ".join(names[k] for k in kinds if k in TRACE_KINDS))
+    if custom := custom_kinds(kinds):
+        spans += CUSTOM_NOTE.format(
+            sources=" and ".join(names[k] for k in custom), verb="were" if len(custom) > 1 else "was"
+        )
     return (
         "Evidence source: a historical, read-only snapshot of telemetry queried from the user's observability "
         f"backends ({' and '.join(names.get(k, k) for k in telemetry)}: {have}) for the incident window, not a live "

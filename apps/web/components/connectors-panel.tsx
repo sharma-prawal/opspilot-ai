@@ -5,8 +5,9 @@ import Link from "next/link";
 import { useState } from "react";
 import { Badge, Button, Card, ErrorNote } from "./ui";
 import { api } from "@/lib/api";
-import { SIGNAL_STATE, STATE_LABEL, TABLE_STATE, isChangeSource, signalLabel, signalsOf } from "@/lib/connectors";
+import { SIGNAL_STATE, STATE_LABEL, TABLE_STATE, customOrigin, isChangeSource, signalLabel, signalsOf } from "@/lib/connectors";
 import type { ConnectionStatus, ConnectorId, TelemetrySignal } from "@/lib/types";
+
 
 /** Live state of the configured read-only connectors (v0.6; Datadog v0.9; Azure Monitor v0.10; AWS CloudWatch v0.11;
  * GitHub and Argo CD change history v0.13), with a connection test per connector. */
@@ -64,6 +65,11 @@ export function ConnectorsPanel() {
                       </small>
                     </span>
                     {c.fixture && <Badge tone="warn">Synthetic fixture</Badge>}
+                    {c.custom && (
+                      <Badge tone="warn">
+                        Custom · unverified
+                      </Badge>
+                    )}
                     <Badge tone={c.configured ? "info" : "neutral"}>
                       {c.configured ? "Configured" : "Not configured"}
                     </Badge>
@@ -90,6 +96,15 @@ export function ConnectorsPanel() {
                       <dl className="mt-2 grid grid-cols-[max-content_1fr] gap-x-3 gap-y-0.5 text-text-muted">
                         <dt>Endpoint</dt>
                         <dd className="font-mono text-text">{c.endpoint}</dd>
+                        {c.custom && (
+                          <>
+                            <dt>Adapter</dt>
+                            <dd>
+                              {customOrigin(c.custom)}: runs inside the API process and is checked by OpsPilot&apos;s
+                              guard, but not verified by OpsPilot
+                            </dd>
+                          </>
+                        )}
                         {c.via?.kind === "grafana" && (
                           <>
                             <dt>Through</dt>
@@ -242,6 +257,7 @@ export function ConnectorsPanel() {
                           <span className="text-warn">{c.problem}. </span>
                         ) : null}
                         To enable: {c.hint}, then restart the API.
+                        {c.custom && <> ({customOrigin(c.custom)}, not verified by OpsPilot)</>}
                       </p>
                     )}
                     {st?.checked_at && (
@@ -493,14 +509,31 @@ export function ConnectorsPanel() {
               ))}
             </ul>
           )}
+          {!!q.data?.custom_problems?.length && (
+            <ul className="list-disc pl-4 text-xs text-warn" aria-label="Custom adapter problems">
+              {q.data.custom_problems.map((p) => (
+                <li key={p}>{p}</li>
+              ))}
+            </ul>
+          )}
           <details className="compact-disclosure">
-            <summary>Adapter implementation reference</summary>
+            <summary>Custom adapters</summary>
             <p className="mt-2 text-xs text-muted">
-              Planned, not implemented: {q.data?.planned.join(", ")}. New
-              providers implement the{" "}
-              <code className="font-mono">TelemetryConnector</code> contract
-              (docs/integrations/CONNECTORS.md).
+              Add a source without changing OpsPilot: install a Python plugin package and name its entry point in{" "}
+              <code className="font-mono">CONNECTOR_PLUGINS</code>, or describe a JSON-over-HTTP API in the YAML file
+              named by <code className="font-mono">JSON_ADAPTERS_FILE</code>. Custom adapters are read-only, pass
+              through the same guard as built-in connectors, and are marked unverified. Check one with the conformance
+              kit before enabling it (docs/integrations/CUSTOM_ADAPTERS.md).
             </p>
+            {!!q.data?.available_plugins?.length && (
+              <p className="mt-2 text-xs text-muted">
+                Installed but not enabled (never imported):{" "}
+                <span className="font-mono">{q.data.available_plugins.join(", ")}</span>
+              </p>
+            )}
+            {!!q.data?.planned.length && (
+              <p className="mt-2 text-xs text-muted">Planned, not implemented: {q.data.planned.join(", ")}.</p>
+            )}
           </details>
           <ErrorNote error={test.error} />
         </div>

@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Annotated, Any, Literal, get_args
+from typing import Annotated, Any, Literal
 
 from pydantic import AfterValidator, AwareDatetime, BaseModel, ConfigDict, Field
 
-from opspilot_shared.connectors.contract import ConnectorKind
+from opspilot_shared.connectors.contract import BUILT_IN_KINDS, ConnectorKind
+from opspilot_shared.connectors.plugins import MAX_CUSTOM
 from opspilot_shared.domain.actions import ApprovalDecisionKind
 from opspilot_shared.domain.common import ServiceName, Severity
 from opspilot_shared.domain.knowledge import RetrievalFilters, RetrievalMode
@@ -51,7 +52,7 @@ class UploadIncidentRequest(UploadPreviewRequest):
     incident_time: str = Field(min_length=10, max_length=64)
 
 
-MAX_SOURCES = len(get_args(ConnectorKind))
+MAX_SOURCES = len(BUILT_IN_KINDS) + MAX_CUSTOM  # v0.15: built-in kinds plus at most MAX_CUSTOM custom adapters
 
 
 class ConnectorSourceIn(BaseModel):

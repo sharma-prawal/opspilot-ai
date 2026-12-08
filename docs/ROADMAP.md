@@ -136,8 +136,17 @@ already run.
 
 ### v0.15 — Custom adapters as a supported extension point
 
-**Today.** You can add a source by implementing `TelemetryConnector` inside the repository, adding its kind to
-`ConnectorKind` and registering it in `connectors/registry.py` ([CONNECTORS.md](integrations/CONNECTORS.md)).
+**Status.** Implemented on the v0.15 branch: entry-point plugins loaded only when named in `CONNECTOR_PLUGINS`,
+connector kinds checked by pattern and by the registry instead of a fixed `Literal`, a run-time guard around every
+custom adapter, the conformance kit, declarative JSON-over-HTTP adapters (`JSON_ADAPTERS_FILE`), and the
+Elasticsearch/OpenSearch example plugin in its own package (`plugins/opspilot-elasticsearch`). Verified against local
+`elasticsearch:9.5.7` and `opensearch:3.10.1` containers and a synthetic JSON API fixture:
+[CUSTOM_ADAPTERS.md](integrations/CUSTOM_ADAPTERS.md), [ELASTICSEARCH.md](integrations/ELASTICSEARCH.md), decisions
+D168–D175. Differences from the proposal: the read-only check allows POST to paths an adapter declares as documented
+read queries (Elasticsearch `_search`, as for Datadog and Azure Monitor); plugins are not sandboxed.
+
+**Before v0.15.** You could add a source only by implementing `TelemetryConnector` inside the repository, adding its
+kind to `ConnectorKind` and registering it in `connectors/registry.py` ([CONNECTORS.md](integrations/CONNECTORS.md)).
 
 **Proposal.**
 

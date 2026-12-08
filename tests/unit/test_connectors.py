@@ -377,10 +377,12 @@ def test_a_request_may_select_every_implemented_connector_once() -> None:
     from pydantic import ValidationError
 
     from opspilot_api.schemas import MAX_SOURCES, ConnectedPreviewRequest
-    from opspilot_shared.connectors.contract import ConnectorKind
+    from opspilot_shared.connectors.contract import BuiltInKind
+    from opspilot_shared.connectors.plugins import MAX_CUSTOM
 
-    kinds = get_args(ConnectorKind)
-    assert MAX_SOURCES == len(kinds) == 9  # v0.13: GitHub and Argo CD; v0.14: Tempo and Jaeger
+    kinds = get_args(BuiltInKind)
+    assert len(kinds) == 9  # v0.13: GitHub and Argo CD; v0.14: Tempo and Jaeger
+    assert len(kinds) + MAX_CUSTOM == MAX_SOURCES  # v0.15: plus the custom adapters one deployment may enable
     body = {
         "service": "checkout-api",
         "affected_services": [],

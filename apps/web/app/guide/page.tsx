@@ -445,7 +445,12 @@ make uploads-purge`}
             investigation. v0.10 adds <strong className="text-text">Azure Monitor / Application Insights</strong> (traces,
             exceptions, requests, dependencies and KQL-derived metrics from one Log Analytics workspace). v0.11 adds{" "}
             <strong className="text-text">AWS CloudWatch</strong> (Logs Insights events and metrics of explicitly mapped
-            resources in one region). Custom adapters are planned, not implemented.
+            resources in one region). v0.13 adds <strong className="text-text">GitHub and Argo CD</strong> change history,
+            v0.14 <strong className="text-text">Tempo and Jaeger</strong> traces and Grafana proxy mode. v0.15 adds{" "}
+            <strong className="text-text">custom adapters</strong>: a plugin package named in{" "}
+            <code className="font-mono">CONNECTOR_PLUGINS</code> (such as the Elasticsearch/OpenSearch example) or a
+            YAML description of a JSON API in <code className="font-mono">JSON_ADAPTERS_FILE</code>, shown as custom and
+            unverified (docs/integrations/CUSTOM_ADAPTERS.md).
           </p>
           <p>First run with the local demo stack (both containers listen on 127.0.0.1 and keep data in tmpfs):</p>
           <CodeBlock

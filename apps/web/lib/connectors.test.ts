@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AZURE_EMPTY_LABEL, defaultWindow, queryStatusLabel, shiftLocal, utcIso, windowProblem } from "./connectors";
+import { AZURE_EMPTY_LABEL, customOrigin, defaultWindow, queryStatusLabel, shiftLocal, utcIso, windowProblem } from "./connectors";
 
 describe("connected telemetry helpers", () => {
   it("reads datetime-local values as UTC", () => {
@@ -237,5 +237,17 @@ describe("Grafana proxy mode (v0.14)", () => {
     expect(viaLabel({ via: { kind: "grafana", datasource_uid: "opspilot-tempo" } })).toBe("through Grafana · datasource opspilot-tempo");
     expect(viaLabel({ via: null })).toBe("");
     expect(viaLabel({})).toBe("");
+  });
+});
+
+describe("customOrigin (v0.15)", () => {
+  it("names a plugin's entry point and package", () => {
+    expect(customOrigin({ source: "plugin", verified: false, entry_point: "elasticsearch", package: "opspilot-elasticsearch", version: "0.1.0" }))
+      .toBe("plugin elasticsearch from opspilot-elasticsearch 0.1.0");
+    expect(customOrigin({ source: "plugin", verified: false })).toBe("plugin from an installed package");
+  });
+  it("names a declarative adapter's file", () => {
+    expect(customOrigin({ source: "declarative", verified: false, file: "example.yaml" }))
+      .toBe("declarative adapter from example.yaml");
   });
 });

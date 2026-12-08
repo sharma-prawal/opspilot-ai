@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import os
+from collections.abc import Mapping
 from typing import Any
 
 import httpx
 
-from opspilot_shared.config import Settings
+from opspilot_shared.config import REPO_ROOT, Settings
 from opspilot_shared.connectors.azure_monitor import AzureMonitorConnector
 from opspilot_shared.connectors.base import Limits
 from opspilot_shared.connectors.change_sources import ChangeSources, load_change_sources
@@ -14,8 +16,10 @@ from opspilot_shared.connectors.changes import ArgoCDConnector, GitHubConnector
 from opspilot_shared.connectors.cloudwatch_resources import load_resources
 from opspilot_shared.connectors.contract import ConnectorError, TelemetryConnector
 from opspilot_shared.connectors.datadog import DatadogConnector
+from opspilot_shared.connectors.declarative import load_declarative
 from opspilot_shared.connectors.grafana import GrafanaProxied, GrafanaVia, grafana_via
 from opspilot_shared.connectors.loki import LokiConnector
+from opspilot_shared.connectors.plugins import CustomSpec, admit, build_custom, installed_plugins, load_plugins
 from opspilot_shared.connectors.prometheus import PrometheusConnector
 from opspilot_shared.connectors.templates import load_templates
 from opspilot_shared.connectors.traces import JaegerConnector, TempoConnector
@@ -64,7 +68,20 @@ KNOWN = {
     "jaeger": {"name": "Jaeger", "signal": "span", "signals": ["span"], "env": "JAEGER_URL or GRAFANA_JAEGER_UID"},
 }
 # Shown in the UI and docs so planned work is never mistaken for an implemented connector.
-PLANNED = ("custom adapters",)
+PLANNED: tuple[str, ...] = ()
+
+
+def plugin_environment() -> dict[str, str]:
+    """Variables a custom adapter may read: the repository .env overlaid by the process environment (v0.15). Each
+    adapter is handed only the variables with its own prefix (``plugins.build_custom``)."""
+    env: dict[str, str] = {}
+    path = REPO_ROOT / ".env"
+    if path.is_file():
+        from dotenv import dotenv_values  # a pydantic-settings dependency
+
+        env.update({k: v for k, v in dotenv_values(path).items() if v is not None})
+    env.update(os.environ)
+    return env
 
 
 class ConnectorRegistry:
@@ -73,10 +90,14 @@ class ConnectorRegistry:
         connectors: dict[str, TelemetryConnector],
         problems: dict[str, str] | None = None,
         template_problems: list[str] | None = None,
+        custom: list[CustomSpec] | None = None,
+        custom_problems: list[str] | None = None,
     ) -> None:
         self._connectors = connectors
         self._problems = problems or {}
         self.template_problems = template_problems or []
+        self._custom = {s.kind: s for s in custom or []}  # v0.15: enabled custom adapters, configured or not
+        self.custom_problems = custom_problems or []
 
     @classmethod
     def from_settings(
@@ -85,8 +106,18 @@ class ConnectorRegistry:
         *,
         transports: dict[str, httpx.AsyncBaseTransport] | None = None,
         cloudwatch_clients: dict[str, Any] | None = None,
+        environ: Mapping[str, str] | None = None,
     ) -> ConnectorRegistry:
-        templates, template_problems = load_templates(settings.telemetry_templates_file)
+        # v0.15 custom adapters: plugins named in CONNECTOR_PLUGINS and declarative adapters from JSON_ADAPTERS_FILE.
+        plugin_specs, plugin_problems = load_plugins(settings.connector_plugins)
+        decl_specs, decl_problems = load_declarative(settings.json_adapters_file)
+        specs, admit_problems = admit([*plugin_specs, *decl_specs])
+        custom_problems = [*plugin_problems.values(), *decl_problems, *admit_problems.values()]
+        templates, template_problems = load_templates(
+            settings.telemetry_templates_file,
+            custom=[t for s in specs for t in s.templates],
+            validators={s.kind: s.check_template for s in specs},
+        )
         limits = Limits(
             timeout=settings.telemetry_timeout_seconds,
             max_window_hours=settings.telemetry_max_window_hours,
@@ -282,7 +313,18 @@ class ConnectorRegistry:
                     )
                 except ConnectorError as exc:
                     problems["argocd"] = exc.message
-        return cls(connectors, problems, template_problems)
+        env = (plugin_environment() if environ is None else dict(environ)) if specs else {}
+        for spec in specs:
+            try:
+                built = build_custom(
+                    spec, env=env, limits=limits, templates=templates, transport=transports.get(spec.kind)
+                )
+            except ConnectorError as exc:
+                problems[spec.kind] = exc.message
+                continue
+            if built is not None:
+                connectors[spec.kind] = built
+        return cls(connectors, problems, template_problems, specs, custom_problems)
 
     def get(self, connector_id: str) -> TelemetryConnector:
         c = self._connectors.get(connector_id)
@@ -290,6 +332,9 @@ class ConnectorRegistry:
             if connector_id in KNOWN:
                 why = self._problems.get(connector_id) or f"set {KNOWN[connector_id]['env']} to enable it"
                 raise ConnectorError("not_configured", f"{KNOWN[connector_id]['name']} is not configured: {why}")
+            if (spec := self._custom.get(connector_id)) is not None:
+                why = self._problems.get(connector_id) or f"set {spec.env_hint} to enable it"
+                raise ConnectorError("not_configured", f"{spec.name} is not configured: {why}")
             raise ConnectorError("invalid_request", f"unknown connector {connector_id!r}")
         return c
 
@@ -315,4 +360,29 @@ class ConnectorRegistry:
                         "hint": f"set {meta['env']} (see .env.example)",
                     }
                 )
-        return {"connectors": items, "template_problems": self.template_problems, "planned": list(PLANNED)}
+        for kind, spec in self._custom.items():  # v0.15: custom adapters, after the built-in connectors
+            if kind in self._connectors:
+                items.append(self._connectors[kind].info())
+            else:
+                items.append(
+                    {
+                        "id": kind,
+                        "kind": kind,
+                        "name": spec.name,
+                        "signal": spec.signals[0],
+                        "signals": list(spec.signals),
+                        "configured": False,
+                        "problem": self._problems.get(kind),
+                        "hint": f"set {spec.env_hint}",
+                        "custom": {**spec.origin, "verified": False},
+                    }
+                )
+        enabled = {s.origin.get("entry_point") for s in self._custom.values()}
+        return {
+            "connectors": items,
+            "template_problems": self.template_problems,
+            "planned": list(PLANNED),
+            "custom_problems": self.custom_problems,
+            # installed but not named in CONNECTOR_PLUGINS: listed so an operator can enable them; never imported
+            "available_plugins": sorted(n for n in installed_plugins() if n not in enabled),
+        }

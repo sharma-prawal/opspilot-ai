@@ -263,6 +263,38 @@ Full detail: [TRACES.md](../integrations/TRACES.md). Decisions D155–D162.
 - **Residual risk.** Tested only with local containers and a synthetic fixture; not against Grafana Cloud Traces or a
   gateway-protected multi-tenant Tempo.
 
+## Custom adapters: plugins and declarative JSON (v0.15)
+
+Full detail: [CUSTOM_ADAPTERS.md](../integrations/CUSTOM_ADAPTERS.md), [ELASTICSEARCH.md](../integrations/ELASTICSEARCH.md).
+Decisions D168–D175.
+
+- **Plugins are trusted code, loaded only on request.** An entry point in the `opspilot.connectors` group is imported
+  only when its name is in `CONNECTOR_PLUGINS` (at most 8). Installed but unlisted plugins are listed by name and
+  never imported. A plugin runs inside the API process without a sandbox: it could read the process environment or
+  open connections. Install only packages you control.
+- **Settings by prefix.** A plugin is handed only the variables that start with its kind in upper case (from the
+  repository `.env` and the process environment). A declarative adapter's secrets must use its own prefix and are
+  never in the YAML file. None of these variables is on the web-process allowlist; `CONNECTOR_PLUGINS`,
+  `JSON_ADAPTERS_`, `ELASTICSEARCH_` and `OPENSEARCH_` are also on its denylist.
+- **Run-time guard.** Every custom adapter runs behind `CustomConnector`: window, service and template are validated
+  before the adapter is called; calls have a deadline; exceptions become typed errors; results whose id, window,
+  service, signal, record sources, counts or status do not match the request are refused; records are capped;
+  log messages and attributes are redacted again and declared secrets are scrubbed from every returned string; the
+  adapter's link is dropped. Custom adapters cannot report change events.
+- **Declarative adapters.** GET only, to literal paths below `base_url` (allowlisted by `ReadOnlyHttp`); parameter
+  values may contain only `${service}`, `${start}`, `${end}` and `${limit}`; JSONPath is a fixed subset evaluated by
+  OpsPilot, never code. Credentials are sent only over HTTPS or to loopback.
+- **Kinds.** The API and BFF accept connector ids matching `^[a-z][a-z0-9_]{1,30}$`; the registry refuses unknown
+  ids (`422`) and custom adapters cannot take a built-in or already used kind. The API source limit grows by the
+  number of custom adapters allowed.
+- **Visible provenance.** Custom adapters are labelled *custom, unverified* in the connector list, the incident form,
+  the stored provenance and the RCA report.
+- **Example plugin (Elasticsearch/OpenSearch).** `GET /`, `POST /<index>/_search` and, on Elasticsearch,
+  `POST /_security/user/_has_privileges` only. Service and window are filters; only template text reaches
+  `query_string`, with leading wildcards disabled. The connection test warns when the credentials could write.
+- **Residual risk.** The guard bounds what reaches the evidence, not what plugin code does. The conformance kit tests
+  an adapter against a fake backend its author describes, not against the real store.
+
 ## Safety gates on model proposals (Phase B)
 
 Prompt injection and over-eager models both show up as unwarranted proposals. Measured on the first live

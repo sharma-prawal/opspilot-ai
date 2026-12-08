@@ -43,6 +43,16 @@ export default defineConfig({
           timeout: 60_000,
         }]
       : []),
+    // v0.15: E2E_ADAPTERS=1 serves the synthetic JSON log API for the example declarative adapter on loopback.
+    ...(process.env.E2E_ADAPTERS
+      ? [{
+          command: `uv run python ../../scripts/json_api_fixture.py --port ${process.env.E2E_ADAPTERS_PORT ?? 8145}`,
+          // 401 without the token = up
+          url: `http://127.0.0.1:${process.env.E2E_ADAPTERS_PORT ?? 8145}/api/health`,
+          reuseExistingServer: false,
+          timeout: 60_000,
+        }]
+      : []),
     // v0.14: E2E_TRACES=1 serves the synthetic Tempo / Jaeger trace fixture on loopback (never a real tracing backend).
     ...(process.env.E2E_TRACES
       ? [{

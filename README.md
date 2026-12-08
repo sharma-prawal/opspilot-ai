@@ -84,6 +84,8 @@ postmortem knowledge base. Deterministic code, not the model, computes:
 | **Azure Monitor / Application Insights** | Traces, exceptions, requests, dependencies and query-derived metrics from one Log Analytics workspace | `make azure-fixture` | Synthetic API fixture only |
 | **AWS CloudWatch** | Logs Insights events from mapped log groups, and metrics of mapped load balancers, ECS services, Lambda functions and custom metrics | `make cloudwatch-fixture` | Synthetic fixture through the real AWS SDK only |
 | **GitHub · Argo CD** (change history) | Deployments and deployment workflow runs of mapped repositories; sync history of mapped Argo CD applications. Used together with one of the sources above | `make change-fixture` | Synthetic API fixture only |
+| **Elasticsearch · OpenSearch** (example plugin, custom adapter) | Error, warning and lifecycle log lines, and log-derived error counts and volume | `make search-up` | Local Elasticsearch 9.5 and OpenSearch 3.10 containers |
+| **Your own store** (custom adapter) | Logs, metrics or spans, through a Python plugin package or a YAML description of a JSON API | `make json-api-fixture` (declarative example) | Conformance kit; the example adapters only |
 
 All connectors are optional and off by default. They are configured on the API server only and are strictly
 read-only. Each query's results are saved as a **frozen snapshot**, so an investigation never queries your systems
@@ -92,26 +94,31 @@ again and its evidence can be reproduced.
 Setup guides: [Loki and Prometheus](docs/integrations/CONNECTORS.md) · [Datadog](docs/integrations/DATADOG.md) ·
 [Azure Monitor](docs/integrations/AZURE_MONITOR.md) · [AWS CloudWatch](docs/integrations/AWS_CLOUDWATCH.md) ·
 [GitHub and Argo CD change history](docs/integrations/CHANGE_HISTORY.md) · [Tempo and Jaeger traces](docs/integrations/TRACES.md) ·
-[Grafana datasource proxy](docs/integrations/GRAFANA_PROXY.md)
+[Grafana datasource proxy](docs/integrations/GRAFANA_PROXY.md) · [Custom adapters](docs/integrations/CUSTOM_ADAPTERS.md) ·
+[Elasticsearch and OpenSearch](docs/integrations/ELASTICSEARCH.md)
 
 ## Adding your own sources
 
-There is no plugin system or UI for custom adapters yet; the Integrations page lists them as planned. Today you can:
+You can add a source without changing OpsPilot's code:
 
 1. **Upload exports.** Files from almost any tool can be analyzed if they are logs, metrics, traces or change events
    in a supported format. This needs no code.
 2. **Reuse a compatible connector.** Backends that speak the Loki or Prometheus query API can use the existing
    connectors. Examples are Grafana Mimir, Thanos and VictoriaMetrics; none of these has been tested yet.
-3. **Add your own queries.** Loki, Prometheus, Datadog and Azure Monitor accept extra approved query templates
-   through `TELEMETRY_TEMPLATES_FILE`. CloudWatch takes custom metrics through its resource mapping file.
-4. **Write an adapter in code.** Implement the `TelemetryConnector` interface (one approved query in, normalized
-   records with provenance out) and register it. The investigation, report and UI then work with it unchanged; every
-   built-in cloud connector was added this way. See the
-   [provider contract](docs/integrations/CONNECTORS.md#interface-contract-for-new-providers).
+3. **Add your own queries.** Loki, Prometheus, Datadog, Azure Monitor and the Elasticsearch plugin accept extra
+   approved query templates through `TELEMETRY_TEMPLATES_FILE`. CloudWatch takes custom metrics through its resource
+   mapping file.
+4. **Describe a JSON API in YAML.** A declarative adapter maps an internal log or metric API to OpsPilot records:
+   GET requests to fixed paths, with only the service, window and limit filled in, and JSONPath field mappings.
+5. **Install a plugin package.** A Python package that declares an `opspilot.connectors` entry point, loaded only
+   when you name it in `CONNECTOR_PLUGINS`. The Elasticsearch/OpenSearch connector in `plugins/` is built this way.
+   A conformance kit (pytest) checks a plugin before you enable it.
 
-New sources are added to the [Evidence sources](#evidence-sources) table above as they ship. Planned next:
-out-of-tree adapter plugins with a conformance kit, and alert
-intake (Alertmanager, PagerDuty, Opsgenie). See the [roadmap](docs/ROADMAP.md).
+Custom adapters run behind a guard that checks their results, and they are marked *custom, unverified* everywhere
+their evidence appears. A plugin runs inside the API process, so install only code you trust. See
+[Custom adapters](docs/integrations/CUSTOM_ADAPTERS.md).
+
+Planned next: alert intake (Alertmanager, PagerDuty, Opsgenie). See the [roadmap](docs/ROADMAP.md).
 
 ## Features
 
@@ -297,6 +304,10 @@ the required permissions, settings, limits and what the provider can and cannot 
   `GRAFANA_TOKEN` and the UID of each datasource (`GRAFANA_LOKI_UID`, `GRAFANA_PROMETHEUS_UID`, `GRAFANA_TEMPO_UID`,
   `GRAFANA_JAEGER_UID`) instead of the backend's own URL and credentials.
   [Guide](docs/integrations/GRAFANA_PROXY.md).
+- **Elasticsearch / OpenSearch:** `CONNECTOR_PLUGINS=elasticsearch` (or `opensearch`), the cluster URL, an index
+  pattern and a read-only API key (Elasticsearch) or user. [Guide](docs/integrations/ELASTICSEARCH.md).
+- **Anything else:** a [custom adapter](docs/integrations/CUSTOM_ADAPTERS.md), either a YAML file
+  (`JSON_ADAPTERS_FILE`) or a plugin package (`CONNECTOR_PLUGINS`).
 
 Restart the API after changing settings, then use **Test connection** on **Integrations**.
 
@@ -320,7 +331,10 @@ Details: [security model](docs/architecture/SECURITY.md).
 - **Experimental and single-user.** OpsPilot runs on one machine and one database, with shared role passphrases and no
   per-user accounts. Don't expose it to a network.
 - **Cloud connectors are untested against real accounts.** Datadog, Azure Monitor, AWS CloudWatch, GitHub and Argo
-  CD were verified only against synthetic fixtures. Loki and Prometheus were verified only against local containers.
+  CD were verified only against synthetic fixtures. Loki, Prometheus, Tempo, Jaeger, Grafana, Elasticsearch and
+  OpenSearch were verified only against local containers.
+- **Custom adapters are not sandboxed.** A plugin is ordinary Python inside the API process; OpsPilot checks what it
+  returns, not what it does.
 - **The model can be wrong.** Hypotheses and suggested fixes are written by a local model. Warnings catch common
   unsupported claims, but not all of them, and a read-only analysis never verifies a cause.
 - **Narrow simulator.** Six scenarios and six action types, written by the same author who designed the safety gates.
@@ -446,7 +460,9 @@ Contributing: [CONTRIBUTING.md](CONTRIBUTING.md) · [development guide](docs/dev
 
 - **Integrations:** [connectors and the provider contract](docs/integrations/CONNECTORS.md) ·
   [Datadog](docs/integrations/DATADOG.md) · [Azure Monitor](docs/integrations/AZURE_MONITOR.md) ·
-  [AWS CloudWatch](docs/integrations/AWS_CLOUDWATCH.md) · [GitHub and Argo CD change history](docs/integrations/CHANGE_HISTORY.md)
+  [AWS CloudWatch](docs/integrations/AWS_CLOUDWATCH.md) · [GitHub and Argo CD change history](docs/integrations/CHANGE_HISTORY.md) ·
+  [Tempo and Jaeger traces](docs/integrations/TRACES.md) · [Grafana proxy](docs/integrations/GRAFANA_PROXY.md) ·
+  [custom adapters](docs/integrations/CUSTOM_ADAPTERS.md) · [Elasticsearch and OpenSearch](docs/integrations/ELASTICSEARCH.md)
 - **Architecture:** [system design](docs/architecture/SYSTEM_DESIGN.md) ·
   [agent workflow](docs/architecture/AGENT_WORKFLOWS.md) · [knowledge base and search](docs/architecture/RAG_PIPELINE.md) ·
   [API](docs/architecture/API_CONTRACTS.md) · [data model](docs/architecture/DATA_MODEL.md) ·

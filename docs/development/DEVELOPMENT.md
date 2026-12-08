@@ -64,6 +64,11 @@ but real PostgreSQL, the real LangGraph checkpointer and the real MCP protocol (
 | Traces browser journey (`E2E_TRACES=1`) | `apps/web/e2e/traces.spec.ts` |
 | Grafana proxy mode (v0.14): proxy base URL per datasource, direct-or-Grafana conflicts, datasource type and token permission checks, allowlisted paths only, provenance `via`, no token in responses | `tests/unit/test_grafana_proxy.py` (`tests/fakes/grafana.py`) |
 | Grafana proxy browser journey (`E2E_GRAFANA=1`, after `make telemetry-up`) | `apps/web/e2e/grafana.spec.ts` |
+| Custom adapters (v0.15): plugin allowlist and loading, kind admission, the run-time guard, declarative YAML validation and JSONPath, web-env isolation | `tests/unit/test_custom_adapters.py` |
+| Conformance kit: built-in Loki and the declarative adapter pass, a deliberately broken adapter fails each check | `tests/unit/test_conformance_kit.py` |
+| Custom adapters in the prompt note and the report | `tests/unit/test_custom_report.py` |
+| Example Elasticsearch/OpenSearch plugin: conformance for both engines, queries, records, errors, entry-point loading | `plugins/opspilot-elasticsearch/tests/test_es_plugin.py` (run by `make test`) |
+| Custom adapter browser journeys (`E2E_ADAPTERS=1`; `E2E_SEARCH=1` after `make search-up`) | `apps/web/e2e/custom.spec.ts` |
 
 ### Connector fixtures for E2E
 
@@ -72,7 +77,19 @@ the isolated E2E API process only (never a real account): `E2E_TELEMETRY=1` (aft
 `E2E_DATADOG=1`, `E2E_AZURE=1`, `E2E_CLOUDWATCH=1` (fixture on 127.0.0.1:8133, mapping
 `infra/cloudwatch/resources.fixture.yaml`), `E2E_CHANGES=1` (GitHub and Argo CD fixture on 127.0.0.1:8137, mapping
 `infra/changes/sources.fixture.yaml`), `E2E_TRACES=1` (Tempo and Jaeger fixture on 127.0.0.1:8141), `E2E_GRAFANA=1` (Loki, Prometheus, Tempo and Jaeger through
-the local Grafana of `make telemetry-up`, with the token of `var/telemetry/grafana.env`). Without them those providers show as not configured.
+the local Grafana of `make telemetry-up`, with the token of `var/telemetry/grafana.env`), `E2E_ADAPTERS=1` (the example
+declarative adapter against the JSON log API fixture on 127.0.0.1:8145) and `E2E_SEARCH=1` (the example
+Elasticsearch/OpenSearch plugin against the engine of `make search-up`, settings from `var/telemetry/<engine>.env`;
+`E2E_SEARCH_ENGINE` picks one when both files exist). Without them those providers show as not configured, and no
+custom adapter is loaded whatever `.env` says.
+
+### Local stores for custom adapters (v0.15)
+
+- `make search-up` (`ENGINE=elasticsearch`, the default, or `ENGINE=opensearch`) starts one engine on loopback
+  (Elasticsearch 127.0.0.1:9220, OpenSearch 127.0.0.1:9230) in `tmpfs` with a 1280 MiB memory limit, seeds the
+  synthetic incident's logs and writes `var/telemetry/<engine>.env` (0600). Only one engine runs at a time (each needs
+  about 1 GiB). `make search-down` removes the container; there is no volume.
+- `make json-api-fixture` serves the synthetic JSON log API on 127.0.0.1:8143 for `infra/adapters/example.yaml`.
 
 ## Adding things
 
@@ -81,6 +98,8 @@ the local Grafana of `make telemetry-up`, with the token of `var/telemetry/grafa
 - **A scenario**: implement the `Scenario` protocol in `services/simulator/opspilot_simulator/scenarios/`,
   register it, add ground truth in `datasets/evaluation/ground_truth/`.
 - **A document format**: implement `Parser` in `packages/rag/opspilot_rag/parsing.py`.
+- **A connector without changing OpsPilot**: a plugin package or a declarative YAML adapter, checked with the
+  conformance kit (`docs/integrations/CUSTOM_ADAPTERS.md`).
 - **A model**: change `LLM_MODEL`/`EMBEDDING_MODEL`; a different embedding dimension needs a migration + `make ingest ARGS=--reindex`.
 
 ## Observability

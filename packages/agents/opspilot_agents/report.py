@@ -16,9 +16,11 @@ from opspilot_agents.prompts import (
     PROVIDER_NAMES,
     TRACE_KINDS,
     connected_sources,
+    custom_kinds,
     is_connected,
     is_read_only,
     is_v06_only,
+    provider_names,
     span_label,
 )
 from opspilot_agents.verification import CONTRACT as VERIFICATION_CONTRACT
@@ -209,16 +211,24 @@ def render_report(state: dict[str, Any]) -> str:
         kinds = tele_kinds
         labels = {"log": "logs", "metric": "metrics", "span": span_label(kinds)}
         held = ", ".join(labels[s] for s in ("log", "metric", "span") if s in signals) or "no data"
-        names = " and ".join(PROVIDER_NAMES.get(k, k) for k in kinds)
-        change = [PROVIDER_NAMES.get(k, k) for k in all_kinds if k in CHANGE_KINDS]
+        pn = provider_names(inc)  # v0.15: custom adapters are named as their provenance records them
+        names = " and ".join(pn.get(k, k) for k in kinds)
+        change = [pn.get(k, k) for k in all_kinds if k in CHANGE_KINDS]
         with_changes = f", with {' and '.join(change)} change history over a look-back before it" if change else ""
-        through = " or ".join(PROVIDER_NAMES.get(k, k) for k in all_kinds if k not in ("loki", "prometheus"))
+        through = " or ".join(pn.get(k, k) for k in all_kinds if k not in ("loki", "prometheus"))
+        custom = custom_kinds(all_kinds)
+        custom_note = (
+            f" {' and '.join(pn[k] for k in custom)} {'were' if len(custom) > 1 else 'was'} read through a custom "
+            "adapter that OpsPilot has not verified."
+            if custom
+            else ""
+        )
         lines += [
             f"> **Connected telemetry — read-only analysis.** Findings come only from a snapshot of {names} telemetry "
             f"({held}) queried for the incident window{with_changes} (taken {_ts(inc.get('snapshot_at'))}). "
             "No action was executed "
             f"through {through} or anywhere else and recovery was not verified; the historical data does not show the "
-            f"current state.{_via_note(inc)}",
+            f"current state.{_via_note(inc)}{custom_note}",
             "",
         ]
     elif is_connected(inc):
@@ -644,6 +654,8 @@ def _query_section(inc: dict[str, Any]) -> list[str]:
         res = f"{status}, {q.get('returned', 0)} record(s)" + (" (truncated)" if q.get("truncated") else "")
         step = f", step {q['step_seconds']} s" if q.get("step_seconds") else ""
         source = str(q.get("connector_name"))
+        if str(q.get("connector")) not in PROVIDER_NAMES:  # v0.15 custom adapter
+            source += " (custom adapter)"
         via = q.get("via") or {}
         if via.get("kind") == "grafana":  # v0.14 Grafana datasource proxy
             source += f" through Grafana (datasource `{via.get('datasource_uid')}`)"

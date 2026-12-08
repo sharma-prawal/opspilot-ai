@@ -115,6 +115,16 @@ class ReadOnlyHttp:
         if value and len(value) >= 4 and value not in self._secrets:
             self._secrets = [*self._secrets[-7:], value]
 
+    def redact_secrets(self, text: str) -> tuple[str, int]:
+        """``text`` with every configured secret replaced, and how many were (v0.15: record text from custom
+        adapters, where a backend may echo the credential it was sent)."""
+        count = 0
+        for s in self._secrets:
+            if s in text:
+                count += text.count(s)
+                text = text.replace(s, REDACTED)
+        return text, count
+
     def clean(self, text: str, limit: int = 300) -> str:
         """Message safe to show and store: configured secrets and credential-like values removed, bounded."""
         for s in self._secrets:

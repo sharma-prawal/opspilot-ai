@@ -34,11 +34,12 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
 
 from pydantic import ValidationError
 
-from opspilot_shared.connectors.contract import ConnectorError, ConnectorKind, QueryTemplate
+from opspilot_shared.connectors.contract import BUILT_IN_KINDS, ConnectorError, QueryTemplate
 
 _LABEL = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,62}$")
 _SERVICE = re.compile(r"^[a-z][a-z0-9-]{1,62}$")  # Loki/Prometheus: no quote, backslash or brace can reach a query
@@ -374,9 +375,19 @@ BUILT_IN: tuple[QueryTemplate, ...] = (
 )
 
 
-def load_templates(path: Path | None) -> tuple[list[QueryTemplate], list[str]]:
-    """Built-in templates with the file's additions/overrides applied, and problems found in the file."""
-    by_key: dict[tuple[ConnectorKind, str], QueryTemplate] = {(t.connector, t.id): t for t in BUILT_IN}
+def load_templates(
+    path: Path | None,
+    *,
+    custom: Iterable[QueryTemplate] = (),
+    validators: Mapping[str, Callable[[QueryTemplate], None]] | None = None,
+) -> tuple[list[QueryTemplate], list[str]]:
+    """Built-in templates with the file's additions/overrides applied, and problems found in the file.
+
+    v0.15: ``custom`` are the templates shipped by enabled custom adapters (already checked by the adapter), and
+    ``validators`` maps each custom kind to its own template check. A file template is accepted only for a built-in
+    kind or a kind in ``validators``; any other kind is reported, never kept."""
+    validators = validators or {}
+    by_key: dict[tuple[str, str], QueryTemplate] = {(t.connector, t.id): t for t in (*BUILT_IN, *custom)}
     problems: list[str] = []
     if path is not None:
         try:
@@ -392,7 +403,7 @@ def load_templates(path: Path | None) -> tuple[list[QueryTemplate], list[str]]:
                 t = QueryTemplate.model_validate({**raw, "source": "file"}) if isinstance(raw, dict) else None
                 if t is None:
                     raise ValueError("not an object")
-                check_template(t)
+                check_template(t, validators)
             except (ValidationError, ValueError) as exc:
                 problems.append(f"template {i + 1} ignored: {str(exc).splitlines()[0][:160]}")
                 continue
@@ -497,7 +508,17 @@ def kql_string(value: str) -> str:
     return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-def check_template(t: QueryTemplate) -> None:
+def check_template(t: QueryTemplate, validators: Mapping[str, Callable[[QueryTemplate], None]] | None = None) -> None:
+    validators = validators or {}
+    if t.connector in validators:  # v0.15 custom adapter: its own rules (it renders its own queries)
+        if t.signal is None:
+            raise ValueError(f"{t.id}: a custom adapter template must name its signal")
+        if t.signal == "event":
+            raise ValueError(f"{t.id}: only the built-in GitHub and Argo CD templates return change events")
+        validators[t.connector](t)
+        return
+    if t.connector not in BUILT_IN_KINDS:
+        raise ValueError(f"{t.id}: unknown connector {t.connector!r} (not built in and not an enabled custom adapter)")
     if t.connector == "cloudwatch":
         raise ValueError(
             f"{t.id}: CloudWatch templates are built in; configure custom metrics in CLOUDWATCH_RESOURCES_FILE"
