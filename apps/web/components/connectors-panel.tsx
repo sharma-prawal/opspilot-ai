@@ -152,6 +152,18 @@ export function ConnectorsPanel() {
                             <dd className="font-mono">{c.read_only_endpoints?.join(" · ")}</dd>
                           </>
                         )}
+                        {(c.id === "tempo" || c.id === "jaeger") && (
+                          <>
+                            <dt>Slow-span threshold</dt>
+                            <dd>{c.slow_span_ms ?? "?"} ms (TRACES_SLOW_SPAN_MS)</dd>
+                            <dt>Read-only calls</dt>
+                            <dd className="font-mono">
+                              {c.id === "tempo"
+                                ? "GET /api/search · GET /api/v2/traces/<id> · GET /api/v2/search/tag/resource.service.name/values"
+                                : "GET /api/v3/traces · GET /api/v3/services"}
+                            </dd>
+                          </>
+                        )}
                         {c.site && (
                           <>
                             <dt>Site</dt>
@@ -199,7 +211,9 @@ export function ConnectorsPanel() {
                                         : `${c.limits!.max_series_per_query} series`
                                       : c.workspace_id
                                         ? `${c.limits_extra?.max_records_per_query ?? "?"} records`
-                                        : `${c.limits_extra?.max_spans_per_query ?? "?"} spans`,
+                                        : c.limits_extra?.max_traces_per_query
+                                          ? `${c.limits_extra.max_traces_per_query} traces, ${c.limits_extra.max_spans_per_query ?? "?"} spans`
+                                          : `${c.limits_extra?.max_spans_per_query ?? "?"} spans`,
                                 )
                                 .join(" · ")}
                               /query · {c.limits.timeout_seconds} s timeout
@@ -427,9 +441,30 @@ export function ConnectorsPanel() {
                 synthetic CloudWatch API responses on 127.0.0.1.
               </li>
             </ol>
+            <p className="mt-3 font-semibold text-text">Grafana Tempo and Jaeger traces (v0.14)</p>
+            <ol className="mt-1 list-decimal space-y-1 pl-4">
+              <li>
+                Point the API at the trace backend&apos;s query API, not at a collector:{" "}
+                <code className="font-mono">TEMPO_URL</code> (Tempo&apos;s HTTP API, optional{" "}
+                <code className="font-mono">TEMPO_TENANT_ID</code>) and/or <code className="font-mono">JAEGER_URL</code>{" "}
+                (the Jaeger v2 query service, api_v3). Read-only credentials, if any:{" "}
+                <code className="font-mono">*_BEARER_TOKEN</code> or <code className="font-mono">*_USERNAME</code>/
+                <code className="font-mono">*_PASSWORD</code>. Restart the API.
+              </li>
+              <li>
+                Templates are built in (error spans, slow spans, recent traces); tune them with{" "}
+                <code className="font-mono">TRACES_SLOW_SPAN_MS</code>, <code className="font-mono">TRACES_MAX_TRACES</code> and{" "}
+                <code className="font-mono">TRACES_MAX_SPANS</code>.
+              </li>
+              <li>
+                Locally: <code className="font-mono">make telemetry-up</code> starts Tempo and Jaeger next to Loki and
+                Prometheus with the same synthetic incident as traces; <code className="font-mono">make trace-fixture</code>{" "}
+                serves both APIs without Docker.
+              </li>
+            </ol>
             <p className="mt-2">
               <strong className="text-text">Verified:</strong> local Loki 3.5.0
-              and Prometheus 3.5.0 containers with synthetic data; Datadog,
+              and Prometheus 3.5.0, Tempo 2.10.10 and Jaeger 2.23.0 containers with synthetic data; Datadog,
               Azure Monitor and AWS CloudWatch only against their synthetic contract fixtures.{" "}
               <strong className="text-text">Not verified:</strong> remote or
               cloud endpoints (Grafana Cloud, https deployments, Mimir, Thanos,

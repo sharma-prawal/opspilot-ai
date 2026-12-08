@@ -126,6 +126,10 @@ describe("demo incidents select only their own sources", () => {
     });
     expect(demoSelection(DEMO_AZURE, ["azure_monitor", "loki"])).toEqual({ azure_monitor: true, loki: false });
     expect(demoSelection(DEMO_CLOUDWATCH, ["cloudwatch"])).toEqual({ cloudwatch: true });
+    // v0.14: the local Nov 12 story is also told as traces in Tempo and Jaeger
+    expect(demoSelection(DEMO_CONNECTED, ["loki", "prometheus", "tempo", "jaeger", "datadog"])).toEqual({
+      loki: true, prometheus: true, tempo: true, jaeger: true, datadog: false,
+    });
     // v0.13: the CloudWatch story also selects the synthetic change history, when configured
     expect(demoSelection(DEMO_CLOUDWATCH, ["cloudwatch", "github", "argocd", "loki"])).toEqual({
       cloudwatch: true, github: true, argocd: true, loki: false,
@@ -164,6 +168,43 @@ describe("v0.13 change-history helpers", () => {
       { id: "github", endpoint: "http://127.0.0.1:8135" },
       { id: "argocd", endpoint: "https://argocd.example.com" },
     ])).toEqual(["cloudwatch", "github"]);
+  });
+});
+
+describe("v0.14 trace helpers", () => {
+  it("labels trace queries by spans and traces read, and an empty one as no matching trace", async () => {
+    const { NO_MATCHING_TRACE_LABEL, isTraceSource, queryErrorHint, signalLabel, traceScope } = await import("./connectors");
+    expect(isTraceSource({ id: "tempo" })).toBe(true);
+    expect(isTraceSource({ id: "jaeger" })).toBe(true);
+    expect(isTraceSource({ id: "datadog" })).toBe(false);
+    expect(signalLabel("span", "tempo")).toBe("Traces");
+    expect(signalLabel("span", "datadog")).toBe("APM spans");
+    expect(queryStatusLabel({ status: "ok", connector: "tempo", returned: 92, error: null,
+      traces: { traces_read: 20 } })).toBe("92 spans in 20 traces");
+    expect(queryStatusLabel({ status: "ok", connector: "jaeger", returned: 1, error: null })).toBe("1 span");
+    expect(queryStatusLabel({ status: "empty", connector: "jaeger", returned: 0, error: null }))
+      .toBe(NO_MATCHING_TRACE_LABEL);
+    expect(traceScope({ traces: { matching_traces: 20, traces_read: 20, max_traces: 20, max_spans: 500,
+      slow_span_ms: 1000, partial_spans: 2 } }))
+      .toBe("20 of 20 matching traces read · ≤ 20 traces, 500 spans · slow ≥ 1000 ms · 2 spans with a missing parent");
+    expect(traceScope({ traces: { matching_traces: 20, traces_read: 20, max_traces: 20, max_spans: 500,
+      sample_from: "2026-11-12T09:14:01.25Z", sample_to: "2026-11-12T09:45:59.954Z", anchored_at: "2026-11-12T09:16:00Z",
+      read_before_incident: 9 } }))
+      .toBe("20 of 20 matching traces read · ≤ 20 traces, 500 spans · traces from 09:14 to 09:45 UTC · 9 up to the incident time");
+    expect(traceScope({ traces: null })).toBe("");
+    expect(queryErrorHint({ connector: "tempo", error: { kind: "auth_error", message: "x" } } as never))
+      .toContain("TEMPO_TENANT_ID");
+    expect(queryErrorHint({ connector: "jaeger", error: { kind: "not_found", message: "x" } } as never))
+      .toContain("api_v3");
+  });
+
+  it("lets a demo incident query traces only on a local container or fixture", async () => {
+    const { demoSources } = await import("./connectors");
+    expect(demoSources([
+      { id: "loki", endpoint: "http://127.0.0.1:3310" },
+      { id: "tempo", endpoint: "http://127.0.0.1:3320" },
+      { id: "jaeger", endpoint: "https://jaeger.example.com" },
+    ])).toEqual(["loki", "tempo"]);
   });
 });
 

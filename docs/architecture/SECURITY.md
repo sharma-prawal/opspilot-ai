@@ -222,6 +222,28 @@ Full detail: [CHANGE_HISTORY.md](../integrations/CHANGE_HISTORY.md). Decisions D
   - Commit messages and deployment descriptions are stored as evidence text; credential-like values are redacted, and
     the text is treated as data, never as instructions.
 
+## Distributed traces: Grafana Tempo and Jaeger (v0.14)
+
+Full detail: [TRACES.md](../integrations/TRACES.md). Decisions D155–D162.
+
+- **Destination.** The configured `TEMPO_URL` and `JAEGER_URL` only, through `ReadOnlyHttp` (no redirects,
+  `trust_env` off, timeouts, size limits); credentials only over HTTPS or to loopback.
+- **Read-only surface.** `GET` only. Tempo: buildinfo, `/api/search/tags`, the service tag values, `/api/search` and
+  `/api/v2/traces/<32 hex>` (fixed pattern). Jaeger: `/api/v3/services` and `/api/v3/traces`. Any other path or method
+  is refused by the client.
+- **Scope.** Built-in templates only (error spans, slow spans, recent traces); `TELEMETRY_TEMPLATES_FILE` cannot add
+  TraceQL or Jaeger searches. Service names are validated (no quote, brace or backslash) before they are put into a
+  TraceQL string or a search parameter.
+- **Credentials.** `TEMPO_BEARER_TOKEN`/`TEMPO_PASSWORD` and `JAEGER_BEARER_TOKEN`/`JAEGER_PASSWORD` (`SecretStr`),
+  never returned, logged or stored in snapshots; `TEMPO_`, `JAEGER_` and `TRACES_` are on the web-process denylist.
+- **Data kept.** An attribute allowlist (HTTP, RPC and database metadata, peer service, exception type) and the
+  exception event's message; other attributes, including headers and bodies, are dropped. Messages pass through the
+  same credential redaction as logs and are treated as data, never as instructions.
+- **Bounds.** ≤ 50 traces (default 20) and ≤ 2000 spans (default 500) per query; at most two searches (split at the
+  incident time) plus one GET per trace read (Tempo), or two searches (Jaeger).
+- **Residual risk.** Tested only with local containers and a synthetic fixture; not against Grafana Cloud Traces or a
+  gateway-protected multi-tenant Tempo.
+
 ## Safety gates on model proposals (Phase B)
 
 Prompt injection and over-eager models both show up as unwarranted proposals. Measured on the first live

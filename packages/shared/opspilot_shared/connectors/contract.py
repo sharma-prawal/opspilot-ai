@@ -10,7 +10,8 @@ A connector serves one signal (Loki: logs, Prometheus: metrics) or several (Data
 Azure Monitor since v0.10: Application Insights traces/exceptions, KQL-derived metrics, requests/dependencies; AWS
 CloudWatch since v0.11: Logs Insights events and GetMetricData metrics); each template names the signal it returns.
 Since v0.13 a connector can also return *change history* (signal ``event``: ``EventRecord`` deployments from GitHub
-and Argo CD), the same records an uploaded change-event file produces.
+and Argo CD), the same records an uploaded change-event file produces. Since v0.14 Grafana Tempo and Jaeger return
+distributed traces (signal ``span``) over their own read APIs.
 Asynchronous backends (CloudWatch Logs Insights: start, poll, stop) run their whole lifecycle inside ``fetch``, so the
 contract is unchanged. To add a provider (a custom store), implement
 ``TelemetryConnector`` and register
@@ -26,7 +27,9 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from opspilot_shared.uploads.model import EventRecord, LogRecord, MetricRecord, SpanRecord
 
-ConnectorKind = Literal["loki", "prometheus", "datadog", "azure_monitor", "cloudwatch", "github", "argocd"]
+ConnectorKind = Literal[
+    "loki", "prometheus", "datadog", "azure_monitor", "cloudwatch", "github", "argocd", "tempo", "jaeger"
+]
 Signal = Literal["log", "metric", "span", "event"]
 ErrorKind = Literal[
     "not_configured",  # the connector is not set up (no URL) or its configuration is invalid
@@ -91,6 +94,9 @@ class FetchWindow(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
     start: datetime
     end: datetime
+    # v0.14: the operator's incident time, when given. Only sampling connectors use it (traces: half of the trace budget
+    # is read up to it, so a bounded sample holds the traces nearest the alert, not only the latest ones).
+    incident_time: datetime | None = None
 
 
 class QueryProvenance(BaseModel):
@@ -135,6 +141,11 @@ class QueryProvenance(BaseModel):
         default=None,
         description="v0.13 change history: the mapped repository and environment, workflow file or Argo CD "
         "application, and the look-back actually queried. Never credentials",
+    )
+    traces: dict[str, Any] | None = Field(
+        default=None,
+        description="v0.14 Tempo/Jaeger: matching traces found, traces read, matched spans, the trace and span limits "
+        "and the slow-span threshold applied. Never credentials",
     )
 
     @property

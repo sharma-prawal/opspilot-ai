@@ -61,6 +61,14 @@ export function IntegrationMatrix() {
       auth: "AWS profile / workload role / access keys",
     },
     {
+      name: "Grafana Tempo · Jaeger",
+      icon: "traces",
+      signals: "Distributed traces (error and slow spans with their whole traces)",
+      state: "Implemented",
+      access: "Read-only GET (built-in TraceQL / api_v3 search, trace by ID)",
+      auth: "Bearer / basic / none (Tempo tenant header)",
+    },
+    {
       name: "GitHub · Argo CD",
       icon: "connector",
       signals: "Change history (deployments · workflow runs · syncs)",

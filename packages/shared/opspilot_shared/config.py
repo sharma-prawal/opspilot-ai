@@ -142,6 +142,20 @@ class Settings(BaseSettings):
     github_changes_token: SecretStr = SecretStr("")  # fine-grained, read-only: Deployments, Actions, Metadata
     argocd_url: str = ""  # Argo CD API server, e.g. https://argocd.example.com (enables the connector)
     argocd_token: SecretStr = SecretStr("")  # token of a read-only project role or account ("applications, get")
+    # v0.14 distributed traces, read-only. Tempo: its HTTP API (Grafana Cloud: the Tempo endpoint with the stack's
+    # instance ID as username); Jaeger: the v2 query service (api_v3, the UI port). Templates are built in.
+    tempo_url: str = ""
+    tempo_tenant_id: str = ""  # X-Scope-OrgID for a multi-tenant Tempo
+    tempo_bearer_token: SecretStr = SecretStr("")
+    tempo_username: str = ""
+    tempo_password: SecretStr = SecretStr("")
+    jaeger_url: str = ""
+    jaeger_bearer_token: SecretStr = SecretStr("")
+    jaeger_username: str = ""
+    jaeger_password: SecretStr = SecretStr("")
+    traces_max_traces: int = Field(default=20, ge=1, le=50)  # matching traces read per trace query
+    traces_max_spans: int = Field(default=500, ge=10, le=2000)  # spans kept per trace query
+    traces_slow_span_ms: int = Field(default=1000, ge=1, le=600_000)  # slow_spans threshold
     telemetry_templates_file: Path | None = None  # extra/overriding query templates (JSON), see docs
     telemetry_timeout_seconds: float = Field(default=10.0, gt=0, le=60)
     telemetry_max_window_hours: float = Field(default=6.0, gt=0, le=24)

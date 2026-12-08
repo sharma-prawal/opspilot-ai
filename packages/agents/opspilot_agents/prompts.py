@@ -227,8 +227,19 @@ PROVIDER_NAMES = {
     "cloudwatch": "AWS CloudWatch",
     "github": "GitHub",
     "argocd": "Argo CD",
+    "tempo": "Grafana Tempo",
+    "jaeger": "Jaeger",
 }
 CHANGE_KINDS = frozenset({"github", "argocd"})
+TRACE_KINDS = frozenset({"tempo", "jaeger"})  # v0.14: distributed-trace backends (signal "span")
+# v0.14: what spans read from Tempo or Jaeger can and cannot show.
+TRACE_NOTE = (
+    "Trace spans were read from {sources}: the whole traces of a bounded number of requests that matched an approved "
+    "template (error spans, slow spans) in the window, with the matching spans marked matched. They are a sample of "
+    "the matching requests, not all of them; a trace can be partial (spans marked parent_missing) because of "
+    "sampling or a span limit, and a call without a span, or a trace that was not read, is not evidence that nothing "
+    "failed. Span names, durations and statuses are observations of those requests only. "
+)
 # v0.13: what collected change history covers, and what it does not.
 CHANGE_HISTORY_NOTE = (
     "Deployment history WAS collected from {sources} for the mapped services only: deployments, deployment workflow "
@@ -267,6 +278,8 @@ def is_v06_only(kinds: list[str]) -> bool:
 
 def span_label(kinds: list[str]) -> str:
     """How the span signal is named for these providers."""
+    if any(k in TRACE_KINDS for k in kinds) and not {"datadog", "azure_monitor"} & set(kinds):
+        return "trace spans"
     if "azure_monitor" in kinds and "datadog" not in kinds:
         return "Application Insights requests and dependencies"
     if "azure_monitor" in kinds:
@@ -314,6 +327,8 @@ def connected_note(incident: dict[str, Any] | None) -> str:
         spans += AZURE_LOG_NOTE
     if "cloudwatch" in kinds:
         spans += CLOUDWATCH_NOTE
+    if "span" in signals and TRACE_KINDS & set(kinds):
+        spans += TRACE_NOTE.format(sources=" and ".join(names[k] for k in kinds if k in TRACE_KINDS))
     return (
         "Evidence source: a historical, read-only snapshot of telemetry queried from the user's observability "
         f"backends ({' and '.join(names.get(k, k) for k in telemetry)}: {have}) for the incident window, not a live "

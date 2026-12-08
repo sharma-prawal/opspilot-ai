@@ -1,4 +1,4 @@
-# Connected observability (v0.6; Datadog v0.9; Azure Monitor v0.10; AWS CloudWatch v0.11; change history v0.13)
+# Connected observability (v0.6; Datadog v0.9; Azure Monitor v0.10; AWS CloudWatch v0.11; change history v0.13; traces v0.14)
 
 OpsPilot can investigate real telemetry from your observability stack. You configure a connector, choose a service,
 an incident window and approved query templates, preview what comes back, and run the same LangGraph investigation
@@ -13,6 +13,7 @@ claimed from historical data.
 | Azure Monitor / Application Insights | traces and exceptions (AppTraces, AppExceptions), requests and dependencies (AppRequests, AppDependencies), KQL-derived metrics, over one Log Analytics workspace | **implemented in v0.10**, tested only against a synthetic Logs API fixture; not verified against a real Azure workspace: [AZURE_MONITOR.md](AZURE_MONITOR.md). Native resource metrics, sovereign clouds and change history are not collected |
 | AWS CloudWatch | Logs Insights events from approved log groups, GetMetricData metrics of mapped ALB/ECS/Lambda/custom resources, one commercial-partition region | **implemented in v0.11** through the AWS SDK, tested only against a synthetic protocol fixture; not verified against a real AWS account: [AWS_CLOUDWATCH.md](AWS_CLOUDWATCH.md). CloudTrail, AWS Config and X-Ray are not collected |
 | GitHub · Argo CD (change history) | deployments and their statuses per mapped environment, runs of mapped deployment workflows (GitHub); sync history and failed or running operations of mapped applications (Argo CD) | **implemented in v0.13**, tested only against a synthetic fixture; not verified against a real GitHub organization or Argo CD: [CHANGE_HISTORY.md](CHANGE_HISTORY.md). Must be combined with a log, metric or trace source. Configuration-change records are not collected |
+| Grafana Tempo · Jaeger (traces) | whole distributed traces matching built-in error-span, slow-span and recent-trace templates (Tempo TraceQL search; Jaeger v2 `api_v3`) | **implemented in v0.14**, tested with `grafana/tempo:2.10.10` and `jaegertracing/jaeger:2.23.0` and a synthetic fixture: [TRACES.md](TRACES.md). A bounded sample of the matching requests. Grafana datasource proxy mode is planned |
 | Custom adapters | any | in-tree today: implement the contract below. Out-of-tree plugins are planned for v0.15 ([roadmap](../ROADMAP.md#v015--custom-adapters-as-a-supported-extension-point)) |
 
 Thanos, Mimir and VictoriaMetrics expose the Prometheus query API, but they were not tested.
@@ -23,7 +24,7 @@ Thanos, Mimir and VictoriaMetrics expose the Prometheus query API, but they were
    documented `DATADOG_SITE` and keys, `AZURE_MONITOR_ENABLED=true` with a workspace ID and one explicit
    `AZURE_MONITOR_AUTH_MODE`, or `CLOUDWATCH_ENABLED=true` with a region, a resource mapping file and one explicit
    `CLOUDWATCH_AUTH_MODE`, in the API environment. Change history (v0.13) adds `GITHUB_CHANGES_ENABLED=true` with
-   `GITHUB_CHANGES_TOKEN`, and/or `ARGOCD_URL` with `ARGOCD_TOKEN`, both with `CHANGE_SOURCES_FILE`. The API never accepts a URL, host, workspace, region, log group,
+   `GITHUB_CHANGES_TOKEN`, and/or `ARGOCD_URL` with `ARGOCD_TOKEN`, both with `CHANGE_SOURCES_FILE`. Traces (v0.14) add `TEMPO_URL` and/or `JAEGER_URL`. The API never accepts a URL, host, workspace, region, log group,
    path, HTTP method or query text from a request.
 2. **Preview.** `POST /api/v1/incidents/connected/preview` runs each selected template for the affected service and
    each other affected service (up to 4 services, 40 queries) over one window (at most `TELEMETRY_MAX_WINDOW_HOURS`,
@@ -49,8 +50,8 @@ gaps, never as healthy or unchanged:
 
 - deployment and configuration-change history (v0.13: GitHub and Argo CD add the deployment history of mapped
   services; configuration-change records and every unmapped service stay unknown);
-- traces (Datadog v0.9 adds indexed APM spans and Azure Monitor v0.10 adds Application Insights requests and
-  dependencies; both may be partial or sampled);
+- traces (Datadog v0.9 adds indexed APM spans, Azure Monitor v0.10 adds Application Insights requests and
+  dependencies, and v0.14 adds Tempo and Jaeger traces; all may be partial or sampled);
 - live health, runtime configuration, datastore and queue state.
 
 Two more rules apply:

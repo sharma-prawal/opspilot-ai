@@ -9,7 +9,8 @@ import { SeriesChart } from "@/components/visuals";
 import { api } from "@/lib/api";
 import {
   DEMO_AZURE, DEMO_CLOUDWATCH, DEMO_CONNECTED, DEMO_DATADOG, TABLE_STATE, demoSelection, isLocalDemoSetup, connectedService, parseConnectedServices, SIGNAL_STATE, STATE_LABEL, defaultWindow, queryErrorHint, queryStatusLabel,
-  changeScope, demoSources, isChangeSource, signalLabel, signalsOf, templateSignal, utcIso, windowProblem,
+  changeScope, demoSources, isChangeSource, isTraceSource, signalLabel, signalsOf, templateSignal, traceScope, utcIso,
+  windowProblem,
 } from "@/lib/connectors";
 import { utcTime } from "@/lib/format";
 import { ModelName } from "@/lib/models";
@@ -105,6 +106,18 @@ function ConnectorCard({
               <span className="mt-0.5 block">
                 Change history says what changed, not the impact: select a log, metric or trace source too. A service
                 that is not mapped is not queried and its change history stays unknown.
+              </span>
+            </p>
+          ) : isTraceSource(c) ? (
+            <p className="mt-1 text-[11px] text-muted">
+              <span className="font-mono">{c.endpoint}</span> · auth: {c.auth}
+              {c.tenant ? <> · tenant <span className="font-mono">{c.tenant}</span></> : null}
+              {" "}· service = <span className="font-mono">resource.service.name</span> · up to{" "}
+              {c.limits_extra?.max_traces_per_query ?? "?"} traces and {c.limits_extra?.max_spans_per_query ?? "?"} spans
+              per query · slow ≥ {c.slow_span_ms ?? "?"} ms · <Badge tone="neutral" className="text-[10px]">read-only</Badge>
+              <span className="mt-0.5 block">
+                Reads whole traces of a bounded sample of the requests that matched a template, so a failing call can be
+                followed across services. A request that was not sampled or not read stays unknown.
               </span>
             </p>
           ) : c.id === "cloudwatch" ? (
@@ -568,6 +581,8 @@ export function ConnectedView() {
                               <span className="block text-[10px] text-muted">{q.aws.region} · period {q.aws.period_seconds} s · statistic {q.aws.metrics.map((m) => m.stat).join(", ")}</span>
                             ) : q.changes ? (
                               <span className="block text-[10px] text-muted">change history · <span className="font-mono">{changeScope(q)}</span></span>
+                            ) : q.traces ? (
+                              <span className="block text-[10px] text-muted">traces · {traceScope(q)}</span>
                             ) : null}
                             <code className="mt-0.5 block max-w-sm break-all font-mono text-[10px] text-muted">{q.query}</code>
                             {q.link?.startsWith("https://") && (

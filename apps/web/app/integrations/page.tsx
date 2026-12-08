@@ -384,31 +384,39 @@ AppRequests
   },
   {
     id: "tempo-jaeger-tracing",
-    name: "Tempo & Jaeger traces",
+    name: "Grafana Tempo & Jaeger traces",
     category: "traces",
     mode: "connected",
-    status: "planned",
+    status: "implemented",
     tagline:
-      "Trace spans from your tracing backend, to tell a failing service from a failing dependency.",
+      "Read-only distributed traces from built-in templates over Tempo's HTTP API and Jaeger's api_v3, to tell a failing service from a failing dependency (v0.14).",
     evidenceContributed: [
-      "Error and slow spans of the affected services, with trace and span IDs",
-      "Failing client calls from those services to their downstream dependencies",
+      "Error spans of the affected services, with the whole traces they belong to (the caller, the failing call and what it waited for)",
+      "Slow spans over the TRACES_SLOW_SPAN_MS threshold, with their traces",
+      "Observed service-to-service calls from parent/child spans, flagged partial when a parent span is missing",
     ],
     prerequisites: [
-      "A Grafana Tempo or Jaeger query endpoint reachable from the API, directly or through a Grafana datasource proxy",
-      "Services instrumented with OpenTelemetry or another W3C TraceContext tracer",
+      "A Grafana Tempo HTTP API (port 3200) or a Jaeger v2 query service (api_v3, port 16686) reachable from the API; a Grafana datasource proxy is not supported yet",
+      "Services instrumented with OpenTelemetry (resource.service.name); names must be lower-case slugs to be queried",
+      "The OpenTelemetry Collector is a pipeline, not a store: point OpsPilot at the backend it exports to, or upload an OTLP/JSON trace export",
     ],
     configuration:
-      "Planned for v0.14 (docs/ROADMAP.md) — not implemented. A read-only connector would run approved TraceQL or Jaeger queries for a mapped service and window, and store the spans in the incident snapshot. The OpenTelemetry Collector is a pipeline, not a queryable store: query the backend it exports to, or upload an OTLP/JSON trace export today. The example below is illustrative.",
+      "Set TEMPO_URL (optional TEMPO_TENANT_ID, TEMPO_BEARER_TOKEN or TEMPO_USERNAME/TEMPO_PASSWORD) and/or JAEGER_URL (optional JAEGER_BEARER_TOKEN or JAEGER_USERNAME/JAEGER_PASSWORD) in the API environment (backend only; never NEXT_PUBLIC_*) and restart the API. TRACES_MAX_TRACES (default 20) and TRACES_MAX_SPANS (default 500) bound each query; TRACES_SLOW_SPAN_MS (default 1000) sets the slow-span threshold. Local test setup: make telemetry-up starts Tempo 2.10.10 and Jaeger 2.23.0 with the synthetic incident; make trace-fixture serves both APIs without Docker. Verified only against those local containers and the fixture, not Grafana Cloud or a production Jaeger.",
     exampleQuery: {
       language: "text",
-      code: `// Illustrative TraceQL template (Tempo):
-{ resource.service.name = "transaction-api" && status = error }`,
+      code: `// Built-in template error_spans, rendered for one service:
+{ resource.service.name = "payment-service" && status = error }
+// Tempo:  GET /api/search?q=...&start=<s>&end=<s>&limit=20, then GET /api/v2/traces/<trace ID> per match
+// Jaeger: GET /api/v3/traces?query.serviceName=payment-service&query.attributes={"error":"true"}
+//         &query.startTimeMin=<RFC 3339>&query.startTimeMax=<RFC 3339>&query.searchDepth=20`,
     },
     normalization:
-      "Spans would become SpanRecord evidence, the same record that Datadog APM and OTLP uploads produce, cited as tempo|jaeger/<template>/<service>:span N. Connected investigations are read-only: trace evidence informs the hypotheses, and the simulator's action safety gates do not apply.",
+      "Spans become SpanRecords, the same record that Datadog APM and OTLP uploads produce: trace, span and parent IDs (Tempo's base64 decoded to hex), kind, duration, status and message, service.version and a few semantic-convention attributes (route, status code, peer.service, db.system), credential-like values redacted, cited as tempo|jaeger/<template>/<service>:span N. Spans that matched the template are marked matched. Failing spans appear in log searches and parent/child spans across services become observed dependencies. Connected investigations stay read-only.",
     troubleshooting: [
-      "Once implemented: check the endpoint from the API host with GET /ready (Tempo) or GET /api/services (Jaeger).",
+      "Test connection reads Tempo's build info and tags (or Jaeger's service list), so a wrong URL or rejected credentials show separately.",
+      "Tempo 404: TEMPO_URL must be Tempo's own API, not Grafana. Jaeger 404 on every query: JAEGER_URL must be the v2 query service, not a collector's OTLP port.",
+      "'no matching trace' means no sampled request matched in the window; it is not evidence that nothing failed.",
+      "'the 20-trace limit was reached': the snapshot holds a sample; raise TRACES_MAX_TRACES or narrow the window.",
     ],
     targetNode: "Telemetry & Dependencies Agents (connected-telemetry snapshot)",
   },
@@ -636,8 +644,8 @@ export default function IntegrationsPage() {
               <code className="font-mono text-text">ChatModel</code>). Whether
               evidence arrives from our deterministic local simulator, uploaded
               export files, or a read-only snapshot from Grafana Loki,
-              Prometheus (v0.6), Datadog (v0.9), Azure Monitor (v0.10) or AWS CloudWatch (v0.11), with GitHub or Argo CD
-              change history (v0.13), it is normalized
+              Prometheus (v0.6), Datadog (v0.9), Azure Monitor (v0.10), AWS CloudWatch (v0.11) or Grafana Tempo and
+              Jaeger traces (v0.14), with GitHub or Argo CD change history (v0.13), it is normalized
               into persisted, source-attributed{" "}
               <code className="font-mono text-text">ops.evidence</code> items
               before reasoning occurs.
