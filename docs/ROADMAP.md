@@ -36,6 +36,7 @@ The same rules apply to every item:
 | v0.14.0 | Grafana Tempo and Jaeger traces; Loki, Prometheus, Tempo and Jaeger through Grafana's datasource proxy (local containers). Notes: [V0.14.0](releases/V0.14.0_NOTES.md) |
 | v0.15.0 | Custom adapters: plugins, conformance kit, declarative JSON adapters, Elasticsearch/OpenSearch example. Notes: [V0.15.0](releases/V0.15.0_NOTES.md) |
 | v0.16.0 | Alert intake from Prometheus Alertmanager: inbox, snapshot and investigate modes (PagerDuty and Opsgenie not yet). Notes: [V0.16.0](releases/V0.16.0_NOTES.md) |
+| v0.17.0 | Track C: opt-in background worker process and OIDC single sign-on with per-user roles and approver ≠ requester (Keycloak tested). Notes: [V0.17.0](releases/V0.17.0_NOTES.md) |
 
 Release notes for each version are in [`docs/releases/`](releases/).
 
@@ -248,8 +249,8 @@ rules.
 
 | Priority | Item | Why |
 |---|---|---|
-| P1 | Background worker for investigations, outside the API process, with a DB-backed queue | Needed for hosted pagers and high alert volume (v0.16 Alertmanager intake runs in the API's maintenance sweep). Checkpoints already make runs portable. **Built for v0.17 (not released)**: opt-in `EXECUTION_MODE=worker`, one worker per database, decisions D185–D188 |
-| P1 | OIDC sign-in, per-user approval audit, approver different from requester | Replaces the shared role passphrases. Needed before any network exposure. **Built for v0.17 (not released)**: opt-in, the API verifies tokens, tested with Keycloak only, decisions D189–D193 |
+| P1 | Background worker for investigations, outside the API process, with a DB-backed queue | Needed for hosted pagers and high alert volume (v0.16 Alertmanager intake runs in the API's maintenance sweep). Checkpoints already make runs portable. **Released in v0.17.0**: opt-in `EXECUTION_MODE=worker`, one worker per database, decisions D185–D188 |
+| P1 | OIDC sign-in, per-user approval audit, approver different from requester | Replaces the shared role passphrases. Needed before any network exposure. **Released in v0.17.0**: opt-in, the API verifies tokens, tested with Keycloak only, decisions D189–D193 |
 | P1 | Multi-worker readiness: DB-enforced admission budget, fencing through the checkpointer, stale-owner takeover tests | Today there is one execution owner per database |
 | P1 | Per-server OS users or containers for the MCP servers | A compromised child process can still read `.env` as the same OS user |
 | P2 | Server-sent events instead of polling | Responsiveness and load |
@@ -276,7 +277,7 @@ Executing actions against real systems, for example a Kubernetes rollout undo, a
 scheduled. It would go only through the action server, with a verified approval token per step. It would also need
 all of these first:
 
-- OIDC identities and separation of approver and requester (Track C; built for v0.17, opt-in);
+- OIDC identities and separation of approver and requester (Track C; released in v0.17.0, opt-in);
 - the sealed scenario results (Track D);
 - a dry-run of every action;
 - an explicit blast-radius limit;
