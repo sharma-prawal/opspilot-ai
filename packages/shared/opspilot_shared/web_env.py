@@ -28,6 +28,11 @@ WEB_OPTIONAL_VARS: frozenset[str] = frozenset(
     {
         "OPSPILOT_WEB_VIEWER_PASSPHRASE",
         "OPSPILOT_WEB_ORIGIN",
+        # v0.17 OIDC sign-in (authorization code + PKCE; the client secret stays in the server process)
+        "OPSPILOT_WEB_AUTH_MODE",
+        "OPSPILOT_WEB_OIDC_ISSUER",
+        "OPSPILOT_WEB_OIDC_CLIENT_ID",
+        "OPSPILOT_WEB_OIDC_CLIENT_SECRET",
         "OPSPILOT_ENV",
         "OPSPILOT_WEB_DIST_DIR",
         "PORT",
@@ -106,6 +111,10 @@ BACKEND_DENYLIST_PREFIXES: tuple[str, ...] = (
     "OTEL_",
     "LANGGRAPH_",
     "EXECUTION_OWNER_",
+    "EXECUTION_MODE",  # v0.17: worker mode and its polling settings
+    "WORKER_",
+    "OIDC_",  # v0.17: the API's token verification settings (the web server has its own OPSPILOT_WEB_OIDC_*)
+    "AUTH_MODE",
 )
 
 BACKEND_DENYLIST_EXACT: frozenset[str] = frozenset(

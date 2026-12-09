@@ -46,6 +46,12 @@ telemetry-up: ## Start local Loki, Prometheus, Tempo, Jaeger and Grafana with sy
 telemetry-down: ## Remove the local Loki, Prometheus, Tempo, Jaeger and Grafana test containers (no volumes exist)
 	./scripts/telemetry-down.sh
 
+oidc-up: ## Start a local Keycloak (realm opspilot, test users alice/bob/carol) for OIDC sign-in (127.0.0.1:8180)
+	./scripts/oidc-up.sh
+
+oidc-down: ## Remove the local test Keycloak and its generated client secret and passwords
+	./scripts/oidc-down.sh
+
 search-up: ## Start a local Elasticsearch (or ENGINE=opensearch) with the synthetic logs for the v0.15 plugin (127.0.0.1, tmpfs)
 	./scripts/search-up.sh $(ENGINE)
 
@@ -95,6 +101,9 @@ test: ## Deterministic tests: Python (unit/integration/security) + web unit test
 test-live: ## Live local-model tests (needs Ollama)
 	uv run pytest -m live_llm --run-live
 
+worker: ## Run the background worker in the foreground (EXECUTION_MODE=worker; `make dev` starts it in the background)
+	set -a; source .env; set +a; EXECUTION_MODE=worker uv run opspilot worker
+
 e2e: ## Playwright UI tests on an isolated stack (API :8100 on opspilot_test, web :3100); uses the real model
 	set -a; source .env; set +a; cd apps/web && pnpm e2e
 
@@ -115,4 +124,4 @@ evaluate: ## Retrieval benchmark + agent evaluation (TRIALS=3); renders docs/eva
 build-web: ## Production build of the web app
 	cd apps/web && pnpm build
 
-.PHONY: help bootstrap models doctor infra-up infra-down db-roles migrate ingest simulate investigate dev stop test test-live e2e lint format evaluate build-web uploads-purge telemetry-up telemetry-down search-up search-down alerts-up alerts-down alerts-send datadog-fixture azure-fixture cloudwatch-fixture change-fixture trace-fixture json-api-fixture
+.PHONY: help bootstrap models doctor infra-up infra-down db-roles migrate ingest simulate investigate dev stop worker test test-live e2e lint format evaluate build-web uploads-purge telemetry-up telemetry-down oidc-up oidc-down search-up search-down alerts-up alerts-down alerts-send datadog-fixture azure-fixture cloudwatch-fixture change-fixture trace-fixture json-api-fixture

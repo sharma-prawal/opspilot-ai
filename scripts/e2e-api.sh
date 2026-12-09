@@ -105,9 +105,28 @@ if [[ -n "${E2E_ALERTS:-}" ]]; then
   set -a; source var/alerts/alerts.env; set +a
   export ALERT_INTAKE_MODE="${E2E_ALERT_MODE:-snapshot}"
 fi
+# v0.17: E2E_WORKER=1 runs the E2E stack in worker mode: this API only records work and a separate `opspilot worker`
+# (started by Playwright as `e2e-api.sh worker`, with this same environment) executes it.
+if [[ -n "${E2E_WORKER:-}" ]]; then export EXECUTION_MODE=worker; else export EXECUTION_MODE=api; fi
+# v0.17: E2E_OIDC=1 verifies users' access tokens from the local test Keycloak of `make oidc-up` (var/oidc/oidc.env;
+# only the API's AUTH_MODE / OIDC_* lines are read). Otherwise never inherit a developer's OIDC settings from .env.
+if [[ -n "${E2E_OIDC:-}" ]]; then
+  [[ -f "$ROOT_DIR/var/oidc/oidc.env" ]] || { fail "E2E_OIDC=1 needs make oidc-up (var/oidc/oidc.env)"; exit 1; }
+  while IFS='=' read -r key value; do
+    [[ "$key" =~ ^(AUTH_MODE|OIDC_[A-Z_]+)$ ]] && export "$key=$value"
+  done < "$ROOT_DIR/var/oidc/oidc.env"
+else
+  export AUTH_MODE=token OIDC_ISSUER=
+fi
 E2E_API_PORT="${E2E_API_PORT:-8100}"
 [[ "$DB_NAME" == *_test ]] || { fail "E2E API refuses database '$DB_NAME' (must end in _test)"; exit 1; }
 [[ "$E2E_API_PORT" != "${API_PORT:-8000}" ]] || { fail "E2E API port must differ from the dev API port"; exit 1; }
+if [[ "${1:-}" == worker ]]; then
+  [[ "$EXECUTION_MODE" == worker ]] || { fail "e2e-api.sh worker needs E2E_WORKER=1"; exit 1; }
+  # Wait for the API's migration (it runs first); the worker refuses to start without the checkpoint fence.
+  wait_for_http "http://127.0.0.1:$E2E_API_PORT/health/live" 180 || { fail "E2E API did not start"; exit 1; }
+  exec uv run opspilot worker
+fi
 uv run opspilot migrate --database "$DB_NAME" >/dev/null
 uv run opspilot ingest >/dev/null   # incremental; re-embeds test-DB documents with the real embedding model
 exec env -u WEB_CONCURRENCY uv run uvicorn opspilot_api.main:app --host 127.0.0.1 --port "$E2E_API_PORT" --workers 1

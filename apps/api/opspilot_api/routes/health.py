@@ -7,7 +7,8 @@ import httpx
 from fastapi import APIRouter, Response
 from sqlalchemy import text
 
-from opspilot_api.deps import Runtime
+from opspilot_api.deps import Reader, Runtime
+from opspilot_api.ownership import execution_holder
 from opspilot_shared.llm.models import describe_model
 
 router = APIRouter(prefix="/health", tags=["health"])
@@ -50,6 +51,9 @@ async def _checks(rt: Any) -> dict[str, dict[str, Any]]:
         }
     except Exception as exc:
         out["ollama"] = {"ok": False, "error": str(exc)[:300]}
+    if getattr(rt, "mode", "owner") == "client":  # v0.17 worker mode: execution and MCP sessions are in the worker
+        out["worker"] = await _worker_check(rt)
+        return out
     own = getattr(rt, "ownership", None)
     out["execution_owner"] = {  # C0-G4: this process holds the database's single execution-owner lock
         "ok": bool(own is not None and own.held),
@@ -69,6 +73,31 @@ async def _checks(rt: Any) -> dict[str, dict[str, Any]]:
     return out
 
 
+async def _worker_check(rt: Any) -> dict[str, Any]:
+    """A worker is connected when it holds the database's execution-owner lock (its session is labelled
+    ``opspilot-worker:<host>:<pid>``). Queued work waits while none is."""
+    try:
+        holder = await execution_holder(rt.settings)
+        async with rt.infra.session_factory() as s:
+            queued = (await s.execute(text("select count(*) from ops.investigations where status='queued'"))).scalar()
+    except Exception as exc:
+        return {"ok": False, "mode": "worker", "error": str(exc)[:300]}
+    owner = (holder or {}).get("owner") or ""
+    return {
+        "ok": owner.startswith("opspilot-worker:"),
+        "mode": "worker",
+        "owner": owner or None,
+        "since": (holder or {}).get("since"),
+        "queued_investigations": queued,
+        **({} if holder else {"error": "no worker holds execution; start it with `opspilot worker`"}),
+        **(
+            {"error": f"execution is held by {owner}, not a worker"}
+            if holder and not owner.startswith("opspilot-worker:")
+            else {}
+        ),
+    }
+
+
 @router.get("/ready")
 async def ready(rt: Runtime, response: Response) -> dict[str, Any]:
     checks = await _checks(rt)
@@ -77,7 +106,7 @@ async def ready(rt: Runtime, response: Response) -> dict[str, Any]:
     return {"status": "ready" if ok else "not_ready", "checks": {k: v["ok"] for k, v in checks.items()}}
 
 
-@router.get("/dependencies")
+@router.get("/dependencies", dependencies=[Reader])  # v0.17 OIDC: details need a viewer token
 async def dependencies(rt: Runtime) -> dict[str, Any]:
     return {
         "checks": await _checks(rt),
@@ -87,5 +116,6 @@ async def dependencies(rt: Runtime) -> dict[str, Any]:
             "embedding_dimensions": rt.settings.embedding_dimensions,
             "mcp_transport": rt.settings.mcp_transport,
             "max_concurrent_investigations": rt.settings.max_concurrent_investigations,
+            "execution_mode": rt.settings.execution_mode,
         },
     }

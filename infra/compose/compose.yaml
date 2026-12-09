@@ -190,6 +190,24 @@ services:
       - "host.docker.internal:host-gateway"  # Docker Desktop provides it; this adds it on Linux engines
     mem_limit: 128m
 
+  keycloak:
+    # v0.17: local OIDC identity provider for testing sign-in (make oidc-up). In-memory database, so every start imports
+    # a fresh realm from var/oidc/realm.json; no admin account is created. Test identities only.
+    profiles: ["oidc"]
+    image: quay.io/keycloak/keycloak:26.8.2
+    container_name: opspilot-keycloak
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_DB: dev-mem
+      KC_HOSTNAME: http://127.0.0.1:${KEYCLOAK_PORT:-8180}  # the issuer the API and the browser both see
+      KC_HTTP_ENABLED: "true"
+      KC_LOG_LEVEL: warn
+    ports:
+      - "127.0.0.1:${KEYCLOAK_PORT:-8180}:8080"
+    volumes:
+      - ../../var/oidc/realm.json:/opt/keycloak/data/import/opspilot-realm.json:ro
+    mem_limit: 1g
+
   adminer:
     profiles: ["tools"]
     image: adminer:6.3.0

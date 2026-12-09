@@ -11,12 +11,15 @@ FastAPI serves interactive docs at `http://127.0.0.1:8000/docs` and the schema a
   Request validation errors use FastAPI's standard `422` `{"detail": [...]}` with locations.
 - **Status codes**:
   - `200/201/202` success;
-  - `401` missing or invalid operator token;
+  - `401` missing or invalid operator token (OIDC mode: missing or invalid access token);
+  - `403` (v0.17, OIDC mode) the user lacks the role, or is the approver of an investigation they started
+    (`forbidden`, "separation of duties");
   - `404` not found;
   - `409` state conflict: wrong status, params-hash mismatch, an active investigation already exists for the
     incident, already running, replay, or cancel refused after the execution claim;
   - `422` validation;
-  - `429` admission limit reached (retry later; nothing was written);
+  - `429` admission limit reached (retry later; nothing was written). In worker mode: `MAX_PENDING_INVESTIGATIONS`
+    investigations are already waiting for the worker;
   - `503` not ready, or `execution_owner_unavailable`: this process does not (or no longer) own execution for its
     database (C0-G4; another runtime holds the single-owner lock or the lock was lost).
 - **Correlation**: send `X-Request-ID` (optional); it is echoed back and bound to every log line.
@@ -27,6 +30,11 @@ FastAPI serves interactive docs at `http://127.0.0.1:8000/docs` and the schema a
     for mutations, also same-origin, a CSRF header (`x-opspilot-csrf`), `application/json` and the right role.
     It then injects the token server-side and takes decision/cancel identity from the session.
   - Session endpoints: `POST /api/session` (sign in), `GET /api/session`, `DELETE /api/session`.
+  - **OIDC mode (v0.17, `AUTH_MODE=oidc`, [OIDC.md](../setup/OIDC.md))**: every `/api/v1` request, GET included, needs
+    `Authorization: Bearer <access token>` from the configured issuer: viewer for reads, operator for changes, approver
+    for decisions. `OPERATOR_TOKEN` is refused; `decided_by`/`actor` in bodies are ignored (the token names the user).
+    `/health/live` and `/health/ready` stay open, `/health/dependencies` needs a viewer. The BFF forwards the user's
+    token; sign-in is `GET /api/auth/oidc/login` → provider → `GET /api/auth/oidc/callback`.
 - **Redaction**: free-form JSON in responses (tool-call arguments, event payloads, results, action parameters)
   passes the central credential redaction policy; credentials appear as `[REDACTED]`.
 - **CORS**: allowlist from `CORS_ALLOWED_ORIGINS` (default: localhost:3000), methods GET/POST only.
@@ -37,7 +45,17 @@ FastAPI serves interactive docs at `http://127.0.0.1:8000/docs` and the schema a
 |---|---|---|
 | GET | `/health/live` | process is up |
 | GET | `/health/ready` | `200` when Postgres, Ollama (+ models), both MCP sessions and the execution-owner lock (C0-G4) are OK, else `503` |
-| GET | `/health/dependencies` | detailed checks (pgvector version, migration head, KB size, missing models, MCP tool lists) + config |
+| GET | `/health/dependencies` | detailed checks (pgvector version, migration head, KB size, missing models, MCP tool lists) + config incl. `execution_mode` |
+
+v0.17 worker mode (`EXECUTION_MODE=worker`): `/health/ready` replaces the execution-owner check with a `worker` check,
+ok when an `opspilot worker` holds the execution lock; it reports `holder` and `queued_investigations`. Without a
+worker the API still accepts work (up to the backlog limit) but is not ready.
+
+## Auth (v0.17)
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/api/v1/auth/me` | token mode: `{"auth_mode": "token", "authenticated": false}`. OIDC mode: `{"auth_mode": "oidc", "authenticated": true, "username", "subject", "roles": ["approver"\|"operator"\|"viewer", …], "issuer"}`; `401` without a valid token, `403` with no OpsPilot role |
 
 ## System
 
@@ -102,7 +120,7 @@ FastAPI serves interactive docs at `http://127.0.0.1:8000/docs` and the schema a
 
 | Method | Path | Description |
 |---|---|---|
-| GET | `/api/v1/investigations/{id}` | status, current step, result (classification, plan, rca, proposed_action, …), `executing_in_process` |
+| GET | `/api/v1/investigations/{id}` | status, current step, result (classification, plan, rca, proposed_action, …), `executing_in_process` (worker mode: true while the worker owns the run) |
 | GET | `/api/v1/investigations/{id}/events?after=` | ordered workflow events (node started/completed with tool + LLM call summaries, approvals, run lifecycle) |
 | GET | `/api/v1/investigations/{id}/tool-calls` | every MCP tool invocation: arguments, status, latency, summary/error |
 | GET | `/api/v1/investigations/{id}/evidence` | evidence items (kind, source tool, summary, data, citation, relevance) |
@@ -130,7 +148,9 @@ transaction refuses a token whose owner is no longer current, and tokens without
 
 Decision validation (all server-side): action is `pending`; `params_hash` equals the stored hash and the
 hash recomputed from stored parameters; the workflow is paused on this action; not currently executing;
-compare-and-set `pending → approved|rejected`. The decision and its delivery command are committed
+compare-and-set `pending → approved|rejected`. OIDC mode (v0.17) also requires the approver role and that the
+approver's `sub` differs from the `requested_by_sub` of the investigation (`403` otherwise, audited as
+`action.decision_refused`). The decision and its delivery command are committed
 together (outbox). At delivery an HMAC token (TTL `APPROVAL_TOKEN_TTL_SECONDS`) bound to
 `(action_id, params_hash)` is minted; the MCP action server verifies it, then claims the action
 (`approved → executing`) under a row lock before executing. Action status adds `executing`.

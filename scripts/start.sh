@@ -15,6 +15,17 @@ if port_in_use "$API_PORT"; then ok "API already listening on :$API_PORT — not
   wait_for_http "http://$API_HOST:$API_PORT/health/live" 60 && ok "API started (pid $(cat "$RUN_DIR/api.pid"))" \
     || { fail "API failed to start — see .run/api.log"; tail -30 "$RUN_DIR/api.log"; exit 1; }
 fi
+# v0.17: EXECUTION_MODE=worker runs investigations in a separate `opspilot worker` process (the API only records work).
+if [[ "${EXECUTION_MODE:-api}" == worker ]]; then
+  if [[ -f "$RUN_DIR/worker.pid" ]] && kill -0 "$(cat "$RUN_DIR/worker.pid")" 2>/dev/null; then
+    ok "worker already running (pid $(cat "$RUN_DIR/worker.pid"))"
+  else
+    nohup uv run opspilot worker >"$RUN_DIR/worker.log" 2>&1 </dev/null &
+    echo $! >"$RUN_DIR/worker.pid"
+    wait_for_http "http://$API_HOST:$API_PORT/health/ready" 90 && ok "worker started (pid $(cat "$RUN_DIR/worker.pid"))" \
+      || warn "worker not connected yet — see .run/worker.log"
+  fi
+fi
 if port_in_use 3000; then ok "web already listening on :3000 — not starting another"; else
   python3 -c '
 import os, sys
@@ -27,5 +38,6 @@ fi
 echo
 echo "  Web UI     http://127.0.0.1:3000"
 echo "  API docs   http://$API_HOST:$API_PORT/docs"
+echo "  Execution  ${EXECUTION_MODE:-api}$([[ "${EXECUTION_MODE:-api}" == worker ]] && echo " (opspilot worker, log .run/worker.log)")"
 echo "  Ollama     $OLLAMA_BASE_URL"
 echo "  Postgres   127.0.0.1:$DB_PORT/$DB_NAME"

@@ -56,8 +56,8 @@ test("operator investigates INC-001, approves the rollback and sees verified rec
   });
   await expect(approve).toBeVisible({ timeout: 180_000 });
   await page
-    .getByRole("region", { name: "Leading conclusion" })
-    .getByRole("link", { name: /Review proposed action/ })
+    .getByRole("alert", { name: "Leading conclusion" }) // Pass B: the decision banner is an alert
+    .getByRole("link", { name: /Review proposed action/i })
     .click();
   await expect(approve).toBeFocused();
   await expect(approve).toBeInViewport();

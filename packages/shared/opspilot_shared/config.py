@@ -209,6 +209,19 @@ class Settings(BaseSettings):
     api_port: int = 8000
     cors_allowed_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
     operator_token: SecretStr = SecretStr("")
+    # v0.17 OIDC sign-in (D189). ``token`` (default): the web server signs users in with passphrases and calls the API
+    # with OPERATOR_TOKEN, as before. ``oidc``: every /api/v1 request needs an OIDC access token that the API verifies
+    # itself (signature from the issuer's JWKS, issuer, audience, expiry); user and roles come from the token, and
+    # OPERATOR_TOKEN is not accepted. The person who started an investigation cannot approve its actions.
+    auth_mode: Literal["token", "oidc"] = "token"
+    oidc_issuer: str = ""  # e.g. https://login.example.com/realms/ops (http only for a loopback issuer)
+    oidc_audience: str = "opspilot-api"  # required in the token's ``aud``
+    oidc_roles_claim: str = "groups"  # dotted path to a list of role/group names, e.g. realm_access.roles
+    oidc_username_claim: str = "preferred_username"  # shown and audited; falls back to ``sub``
+    oidc_viewer_roles: str = "opspilot-viewer"  # comma-separated names that grant each role
+    oidc_operator_roles: str = "opspilot-operator"
+    oidc_approver_roles: str = "opspilot-approver"
+    oidc_jwks_cache_seconds: int = Field(default=600, ge=30, le=86400)
     action_signing_key: SecretStr = SecretStr("")
     approval_token_ttl_seconds: int = Field(default=900, ge=30, le=86400)
     approval_request_ttl_seconds: int = Field(default=3600, ge=30, le=7 * 86400)
@@ -218,6 +231,12 @@ class Settings(BaseSettings):
     # owner (reload / crash being reaped) and how often the held lock is probed.
     execution_owner_acquire_timeout_seconds: float = Field(default=10.0, ge=0, le=300)
     execution_owner_check_seconds: float = Field(default=5.0, gt=0, le=300)
+    # v0.17 background worker. ``api``: the API process owns execution (default, unchanged). ``worker``: a separate
+    # ``opspilot worker`` process owns execution and runs investigations, decision delivery, maintenance and alert
+    # processing; the API only records work in the database and wakes the worker (NOTIFY). See docs/DECISIONS.md D185.
+    execution_mode: Literal["api", "worker"] = "api"
+    worker_poll_seconds: float = Field(default=2.0, gt=0, le=60)  # fallback when a wake-up notification is missed
+    worker_maintenance_seconds: float = Field(default=15.0, gt=0, le=600)  # approval expiry and lease reconciliation
 
     # Observability
     otel_exporter: Literal["none", "console", "otlp"] = "none"

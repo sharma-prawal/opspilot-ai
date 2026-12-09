@@ -21,13 +21,21 @@ from pathlib import Path
 from typing import Any
 
 from sqlalchemy import delete, select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from opspilot_api import repositories as repo
 from opspilot_api.services.incidents import to_contract
 from opspilot_api.services.upload_storage import StorageError, UploadStorage
+from opspilot_api.wake import WAKE_WORK, notify
 from opspilot_shared.config import Settings
-from opspilot_shared.db.models import ACTIVE_INVESTIGATION_STATUSES, OpsIncident, OpsInvestigation, OpsUploadedDataset
+from opspilot_shared.db.models import (
+    ACTIVE_INVESTIGATION_STATUSES,
+    OpsCheckpointCleanup,
+    OpsIncident,
+    OpsInvestigation,
+    OpsUploadedDataset,
+)
 from opspilot_shared.domain.common import utcnow
 from opspilot_shared.domain.incidents import Incident, IncidentStatus
 from opspilot_shared.errors import ConflictError, NotFoundError, ValidationFailure
@@ -123,7 +131,12 @@ class UploadService:
         *,
         checkpointer: Any | None = None,
         provider: Any | None = None,
+        defer_checkpoints: bool = False,
     ) -> None:
+        """``defer_checkpoints`` (v0.17 worker mode): this process may not write checkpoints, so the threads of a
+        deleted incident are queued in ``ops.checkpoint_cleanup`` for the execution owner (``run_checkpoint_cleanup``).
+        """
+        self._defer = defer_checkpoints
         self._sf = session_factory
         self.storage = UploadStorage(settings.upload_dir)  # v0.9.1: one resolver for store, locate and delete
         self._retention = settings.upload_retention_days
@@ -313,10 +326,19 @@ class UploadService:
                     ).scalars()
                 )
             # Checkpoints hold evidence derived from the uploaded files: delete them with the incident.
-            if self._checkpointer is not None:
+            if self._checkpointer is not None and not self._defer:
                 for inv in investigations:
                     await self._checkpointer.adelete_thread(str(inv))
             async with self._sf() as s, s.begin():
+                if self._defer:  # same transaction as the deletion: the worker deletes them (D188)
+                    for inv in investigations:
+                        await s.execute(
+                            pg_insert(OpsCheckpointCleanup)
+                            .values(thread_id=str(inv), incident_id=incident_id, dataset_id=ds.id if ds else None)
+                            .on_conflict_do_nothing()
+                        )
+                    if investigations:
+                        await notify(s, WAKE_WORK)
                 await s.execute(delete(OpsIncident).where(OpsIncident.id == incident_id))  # cascades
                 await repo.audit(
                     s,
@@ -337,9 +359,34 @@ class UploadService:
                 {
                     "incident_id": str(incident_id),
                     "investigations": len(investigations),
-                    "checkpoints_deleted": self._checkpointer is not None,
+                    "checkpoints_deleted": self._checkpointer is not None and not self._defer,
+                    **({"checkpoints_queued_for_worker": len(investigations)} if self._defer else {}),
                     "files_removed": files_removed,
                     **({"legacy_files_kept": legacy["legacy_path"]} if legacy.get("legacy_present") else {}),
                 }
             )
         return out
+
+    async def run_checkpoint_cleanup(self, *, limit: int = 50) -> int:
+        """Execution owner (worker mode): delete queued checkpoint threads of deleted incidents and drop cached
+        copies of their uploads. A thread is removed from the queue only after its checkpoints are deleted."""
+        if self._checkpointer is None:
+            return 0
+        async with self._sf() as s:
+            rows = list(
+                (
+                    await s.execute(
+                        select(OpsCheckpointCleanup).order_by(OpsCheckpointCleanup.requested_at).limit(limit)
+                    )
+                ).scalars()
+            )
+        for row in rows:
+            await self._checkpointer.adelete_thread(row.thread_id)
+            if row.dataset_id is not None and row.incident_id is not None and self._provider is not None:
+                with contextlib.suppress(Exception):
+                    self._provider.forget(row.dataset_id, row.incident_id)
+            async with self._sf() as s, s.begin():
+                await s.execute(delete(OpsCheckpointCleanup).where(OpsCheckpointCleanup.thread_id == row.thread_id))
+        if rows:
+            _log.info("checkpoint_cleanup", threads=len(rows))
+        return len(rows)

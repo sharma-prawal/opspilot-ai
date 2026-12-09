@@ -5,7 +5,7 @@ source "$(dirname "$0")/lib.sh"
 
 descendants() { local c; for c in $(pgrep -P "$1" 2>/dev/null); do descendants "$c"; echo "$c"; done; }
 
-for svc in api web; do
+for svc in worker api web; do  # v0.17: the worker first (it finishes or interrupts its runs)
   pidf="$RUN_DIR/$svc.pid"
   if [[ -f $pidf ]] && kill -0 "$(cat "$pidf")" 2>/dev/null; then
     pid=$(cat "$pidf")

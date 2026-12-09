@@ -1251,3 +1251,34 @@ Not done (next session, in order):
   the merge of the release-notes PR (feature merge `6ae5f76`, #12). Fixes #3–#7 are listed in the v0.13.0 notes.
   Version fields in `pyproject.toml`/`package.json` are not bumped per release (unchanged since v0.1).
 - Not done (unchanged): Track A live verification; PagerDuty/Opsgenie and outbound notifications; see ROADMAP.
+
+
+## Status — 2026-12-09, v0.17 Track C: background worker and OIDC sign-in (branch `feature/worker-v0.17`, not released)
+
+Choices made with the owner: opt-in worker mode; Keycloak as the local identity provider; the API verifies tokens;
+passphrases kept as the default with OIDC opt-in.
+
+- **Worker (D185–D188).** `EXECUTION_MODE=api` (default, unchanged) or `worker`. `opspilot worker` (`make worker`;
+  `make dev` starts it in worker mode) holds the execution-owner lock (`opspilot-worker:<host>:<pid>`) and runs
+  investigations, resumes, decision delivery, cancellations, checkpoint cleanup, alert intake and maintenance. The API
+  records work and wakes it with `NOTIFY opspilot_worker`; the worker also polls every 2 s. API side: `RemoteRunner`,
+  `RemoteDispatcher`, read-only checkpointer, backlog `429`, `worker` readiness check. Migration 0013 adds
+  `investigations.resume_requested_at` and `ops.checkpoint_cleanup`.
+- **OIDC (D189–D193).** API `AUTH_MODE=oidc`: PyJWT verification (JWKS discovery and rotation, asymmetric algorithms,
+  issuer, audience, expiry, `sub`), roles from a dotted claim, `Reader`/`Viewer`/`Operator`/`Approver` dependencies on
+  every `/api/v1` router, `GET /api/v1/auth/me`, `403` mapping. Migration 0013 adds `requested_by`/`requested_by_sub`;
+  an approver cannot decide their own investigation's action (`action.decision_refused`); audit entries carry the
+  identity. Web `OPSPILOT_WEB_AUTH_MODE=oidc`: code + PKCE login and callback routes, AES-256-GCM session cookie with the
+  tokens, refresh before expiry, token forwarding, approver role for decisions, single sign-on button, provider
+  sign-out. Local `make oidc-up`/`oidc-down` (Keycloak 26.8.2, realm with alice/bob/carol, secrets in `var/oidc/`).
+- **Tests.** `tests/integration/test_worker_mode.py` (5), `tests/integration/test_oidc_api.py` (4: forged, expired,
+  wrong-issuer/audience, HMAC and unknown-key tokens refused; roles; separation of duties; audit identity; key
+  rotation; issuer rules), `apps/web/tests/bff-oidc.test.ts` (6: PKCE and state, encrypted cookie, no tokens to the
+  browser, passphrase refused, token forwarding, approver rule, refresh). E2E: `investigation.spec` and `upload.spec`
+  passed in worker mode (`E2E_WORKER=1`, real `opspilot worker`); `oidc.spec` passed against the real Keycloak
+  (viewer refused, alice refused on her own investigation, bob's approval completed the rollback, sign-out through the
+  provider); `investigation`, `upload` and `auth` specs passed in default mode. Two stale selectors in
+  `investigation.spec` (since Pass B) were fixed.
+- Agent prompts, graph and report are unchanged, so `make evaluate` was not re-run.
+- Not done: migration 0013 is applied to `opspilot_test` only (not the dev database) and the running app is not
+  updated; several workers per database; PagerDuty/Opsgenie; other identity providers are untested.

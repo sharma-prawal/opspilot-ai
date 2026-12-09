@@ -192,6 +192,11 @@ Open <http://127.0.0.1:3000> and sign in with the operator passphrase from `.env
 (`OPSPILOT_WEB_OPERATOR_PASSPHRASE`). `make stop` stops the app; `make infra-down` stops the database container
 (your data is kept).
 
+**Optional (v0.17, not yet released).** `EXECUTION_MODE=worker` runs investigations in a separate `opspilot worker`
+process instead of the API (`make dev` starts it). Single sign-on through an OIDC provider replaces the passphrases
+with per-user accounts and roles, and stops an approver from approving their own investigation's action; try it with
+a local Keycloak via `make oidc-up` ([OIDC.md](docs/setup/OIDC.md)).
+
 **Model.** The default is `qwen3.5:9b-q4_K_M`; `qwen3:8b` is the fallback. Change `LLM_MODEL` in `.env`, run
 `make models` and restart. Use the explicit `-q4_K_M` tag: on Apple Silicon the plain `qwen3.5:9b` tag resolves to a
 build that does not support the structured output the agent needs. `uv run opspilot models --probe` checks a model
@@ -337,8 +342,9 @@ Details: [security model](docs/architecture/SECURITY.md).
 
 ## Limitations
 
-- **Experimental and single-user.** OpsPilot runs on one machine and one database, with shared role passphrases and no
-  per-user accounts. Don't expose it to a network. The Alertmanager webhook (off by default) is meant for an
+- **Experimental and single-user by default.** OpsPilot runs on one machine and one database, with shared role
+  passphrases and no per-user accounts unless you turn on OIDC sign-in (v0.17, tested only with Keycloak). Don't
+  expose it to a network. The Alertmanager webhook (off by default) is meant for an
   Alertmanager on the same machine or a network you control.
 - **Cloud connectors are untested against real accounts.** Datadog, Azure Monitor, AWS CloudWatch, GitHub and Argo
   CD were verified only against synthetic fixtures. Loki, Prometheus, Tempo, Jaeger, Grafana, Elasticsearch and

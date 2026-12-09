@@ -19,10 +19,10 @@ from opspilot_api.services.commands import CommandDispatcher, enqueue_decision
 from opspilot_api.services.investigations import InvestigationRunner, thread_config
 from opspilot_shared.approvals import action_params_hash
 from opspilot_shared.config import Settings
-from opspilot_shared.db.models import OpsActionRequest
+from opspilot_shared.db.models import OpsActionRequest, OpsInvestigation
 from opspilot_shared.domain.actions import ApprovalDecisionKind
 from opspilot_shared.domain.common import utcnow
-from opspilot_shared.errors import ApprovalError, ConflictError, NotFoundError
+from opspilot_shared.errors import ApprovalError, ConflictError, ForbiddenError, NotFoundError
 from opspilot_shared.logging import get_logger
 
 _log = get_logger(__name__)
@@ -65,8 +65,27 @@ class ApprovalService:
         params_hash: str,
         decided_by: str,
         comment: str | None,
+        principal: Any | None = None,
     ) -> OpsActionRequest:
+        """``principal`` (v0.17, OIDC mode): the verified approver. Required in OIDC mode; refused when it is the person
+        who started the investigation (separation of duties, D190)."""
         row = await self.get(action_id)
+        identity = principal.audit() if principal is not None else None
+        if self._s.auth_mode == "oidc":
+            if principal is None or principal.subject is None:
+                raise ForbiddenError("approval decisions need a signed-in approver")
+            async with self._sf() as s:
+                inv = await s.get(OpsInvestigation, row.investigation_id)
+            if inv is not None and inv.requested_by_sub is not None and inv.requested_by_sub == principal.subject:
+                await self._audit(
+                    principal.username,
+                    "action.decision_refused",
+                    action_id,
+                    {"reason": "approver started the investigation", "identity": identity},
+                )
+                raise ForbiddenError(
+                    "you started this investigation, so another approver must decide its actions (separation of duties)"
+                )
         if row.status != "pending":
             raise ConflictError(f"action is {row.status}; only pending actions can be decided")
         if self._is_stale(row):
@@ -80,7 +99,10 @@ class ApprovalService:
         pending = [i.value for t in snap.tasks for i in (t.interrupts or ())]
         if not any(p.get("action", {}).get("action_id") == str(action_id) for p in pending):
             raise ConflictError("the workflow is not paused on this action")
-        if self._runner.is_active(row.investigation_id):
+        if self._runner.is_active(row.investigation_id) or (
+            getattr(self._runner, "remote", False)
+            and await self._runner.owned_elsewhere(row.investigation_id)  # v0.17 worker mode
+        ):
             raise ConflictError("workflow is currently executing")
 
         decided_at = utcnow()
@@ -107,6 +129,7 @@ class ApprovalService:
                     "params_hash": params_hash,
                     "action_type": row.action_type,
                     "parameters": row.parameters,
+                    **({"identity": identity} if identity else {}),
                 },
             )
             await repo.add_event(

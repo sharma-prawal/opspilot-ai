@@ -1,4 +1,4 @@
-"""``opspilot`` management CLI: migrate, ingest, search, simulate, investigate, models, sanitize-secrets.
+"""``opspilot`` management CLI: migrate, worker, ingest, search, simulate, investigate, models, sanitize-secrets.
 
 Evaluation has its own entry point (``opspilot-eval``) so nothing in the app imports the harness.
 """
@@ -15,6 +15,25 @@ from typing import Any
 from opspilot_shared.config import REPO_ROOT, get_settings
 from opspilot_shared.domain.knowledge import RetrievalMode
 from opspilot_shared.logging import configure_logging
+
+
+def _worker(args: argparse.Namespace) -> None:
+    """v0.17: run the background worker (EXECUTION_MODE=worker) until SIGTERM/SIGINT or loss of execution ownership."""
+    import signal
+
+    from opspilot_api.worker import serve
+
+    settings = get_settings()
+    configure_logging(settings.log_level, settings.log_format)
+
+    async def run() -> int:
+        stop = asyncio.Event()
+        loop = asyncio.get_running_loop()
+        for sig in (signal.SIGTERM, signal.SIGINT):
+            loop.add_signal_handler(sig, stop.set)
+        return await serve(settings, stop)
+
+    sys.exit(asyncio.run(run()))
 
 
 def _migrate(args: argparse.Namespace) -> None:
@@ -194,6 +213,9 @@ def main(argv: list[str] | None = None) -> None:
     p = sub.add_parser("migrate", help="apply Alembic migrations and LangGraph checkpointer setup")
     p.add_argument("--database", default=None)
     p.set_defaults(fn=_migrate)
+
+    p = sub.add_parser("worker", help="run the background worker (EXECUTION_MODE=worker): investigations, decisions")
+    p.set_defaults(fn=_worker)
 
     p = sub.add_parser("ingest", help="ingest the knowledge directory (incremental)")
     p.add_argument("--reindex", action="store_true", help="re-chunk and re-embed every document")
