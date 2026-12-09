@@ -101,7 +101,8 @@ async def test_queue_survives_without_worker_then_worker_runs_it_end_to_end(  # 
         assert deps["config"]["execution_mode"] == "worker"
         assert deps["checks"]["worker"]["ok"] is False and "opspilot worker" in deps["checks"]["worker"]["error"]
         assert "execution_owner" not in deps["checks"] and "mcp_read" not in deps["checks"]
-        assert (await c.get("/health/ready")).status_code == 503
+        not_ready = await c.get("/health/ready")
+        assert not_ready.status_code == 503 and not_ready.json()["checks"]["worker"] is False
 
         inc = (await c.post("/api/v1/incidents/simulate", json={"scenario": "INC-001"})).json()
         r = await c.post(f"/api/v1/incidents/{inc['id']}/investigations")
@@ -119,7 +120,10 @@ async def test_queue_survives_without_worker_then_worker_runs_it_end_to_end(  # 
             await poll(c, inv, {"awaiting_approval"})
             check = (await c.get("/health/dependencies")).json()["checks"]["worker"]
             assert check["ok"] is True and check["owner"].startswith("opspilot-worker:")
-            assert (await c.get("/health/ready")).status_code == 200
+            # The worker no longer blocks readiness. (Other checks, such as Ollama in CI, may still fail.)
+            ready = await c.get("/health/ready")
+            assert ready.json()["checks"]["worker"] is True
+            assert (ready.status_code == 200) == all(ready.json()["checks"].values())
             wf = (await c.get(f"/api/v1/investigations/{inv}/workflow")).json()  # read-only checkpointer in the API
             assert wf["next"] == ["await_approval"]
 
