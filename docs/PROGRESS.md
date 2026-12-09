@@ -1240,3 +1240,14 @@ Not done (next session, in order):
   existing evidence block), so `make evaluate` was not re-run.
 - Not done: PagerDuty and Opsgenie; a worker outside the API process; outbound notifications; the migration has not
   been applied to the dev database and the running app was not updated.
+
+
+## Status — 2026-12-09, releases v0.13.0–v0.16.0 cut
+
+- v0.13–v0.16 were merged without tags (PRs #8–#12, CI `python` and `web` passed on each). Release notes written
+  after the fact from the PROGRESS entries above: `docs/releases/V0.13.0_NOTES.md` … `V0.16.0_NOTES.md`. README
+  status, ROADMAP Released table and per-release status lines updated. No code, migration or evaluation change.
+- Tags: `v0.13.0` → `af783db` (#8), `v0.14.0` → `266d15b` (#10, after #9), `v0.15.0` → `1356fd0` (#11), `v0.16.0` →
+  the merge of the release-notes PR (feature merge `6ae5f76`, #12). Fixes #3–#7 are listed in the v0.13.0 notes.
+  Version fields in `pyproject.toml`/`package.json` are not bumped per release (unchanged since v0.1).
+- Not done (unchanged): Track A live verification; PagerDuty/Opsgenie and outbound notifications; see ROADMAP.
