@@ -1,8 +1,8 @@
 # Roadmap
 
 OpsPilot is an experimental, single-user incident investigator that runs locally. This page lists what has shipped,
-what is proposed next and in which order, and what is deliberately out of scope. Everything after v0.12 is a
-**proposal**: the order can change, and nothing here is implemented until its release notes say so.
+what was planned for v0.13–v0.16 and what remains of it, and what is deliberately out of scope. Everything not in
+the Released table is a **proposal**: the order can change, and nothing is implemented until its release notes say so.
 
 The same rules apply to every item:
 
@@ -32,10 +32,14 @@ The same rules apply to every item:
 | v0.10.0 | Azure Monitor and Application Insights (synthetic fixture only); RCA truthfulness notes |
 | v0.11.0 | AWS CloudWatch Logs Insights and metrics (synthetic fixture only); deterministic claim warnings |
 | v0.12.0 | Investigation workbench: hypothesis selection, evidence inspector, coverage and provenance states |
+| v0.13.0 | Change history: GitHub deployments and workflow runs, Argo CD sync history (synthetic fixture only). Notes: [V0.13.0](releases/V0.13.0_NOTES.md) |
+| v0.14.0 | Grafana Tempo and Jaeger traces; Loki, Prometheus, Tempo and Jaeger through Grafana's datasource proxy (local containers). Notes: [V0.14.0](releases/V0.14.0_NOTES.md) |
+| v0.15.0 | Custom adapters: plugins, conformance kit, declarative JSON adapters, Elasticsearch/OpenSearch example. Notes: [V0.15.0](releases/V0.15.0_NOTES.md) |
+| v0.16.0 | Alert intake from Prometheus Alertmanager: inbox, snapshot and investigate modes (PagerDuty and Opsgenie not yet). Notes: [V0.16.0](releases/V0.16.0_NOTES.md) |
 
 Release notes for each version are in [`docs/releases/`](releases/).
 
-## Next releases (proposed order)
+## v0.13–v0.16 (released; remaining items listed per release)
 
 | Version | Theme | Why this order |
 |---|---|---|
@@ -49,7 +53,7 @@ before any new provider is called production-ready.
 
 ### v0.13 — Change history: deployments and configuration
 
-**Status.** GitHub deployments and workflow runs and Argo CD sync history are implemented on the v0.13 branch, tested
+**Status.** GitHub deployments and workflow runs and Argo CD sync history are released in v0.13.0, tested
 against a synthetic fixture only: [CHANGE_HISTORY.md](integrations/CHANGE_HISTORY.md), decisions D148–D154.
 Configuration-change records, and the claim check for a cited change of another service or outside the look-back, are
 not implemented yet (see below).
@@ -98,7 +102,7 @@ CloudTrail and Config, the Azure Activity Log, and Datadog Events.
 
 ### v0.14 — Distributed traces and Grafana as a gateway
 
-**Status.** Grafana Tempo and Jaeger connectors are implemented on the v0.14 branch, verified against local
+**Status.** Grafana Tempo and Jaeger connectors are released in v0.14.0, verified against local
 `grafana/tempo:2.10.10` and `jaegertracing/jaeger:2.23.0` containers in `make telemetry-up` and a synthetic fixture:
 [TRACES.md](integrations/TRACES.md), decisions D155–D162. Grafana datasource proxy mode is implemented for Loki,
 Prometheus, Tempo and Jaeger, verified against a local `grafana/grafana:13.3.2` with a Viewer service-account token:
@@ -136,7 +140,7 @@ already run.
 
 ### v0.15 — Custom adapters as a supported extension point
 
-**Status.** Implemented on the v0.15 branch: entry-point plugins loaded only when named in `CONNECTOR_PLUGINS`,
+**Status.** Released in v0.15.0: entry-point plugins loaded only when named in `CONNECTOR_PLUGINS`,
 connector kinds checked by pattern and by the registry instead of a fixed `Literal`, a run-time guard around every
 custom adapter, the conformance kit, declarative JSON-over-HTTP adapters (`JSON_ADAPTERS_FILE`), and the
 Elasticsearch/OpenSearch example plugin in its own package (`plugins/opspilot-elasticsearch`). Verified against local
@@ -176,7 +180,7 @@ without changes to OpsPilot's source.
 
 ### v0.16 — Alert intake: Alertmanager, PagerDuty, Opsgenie
 
-**Status.** Alertmanager implemented on the v0.16 branch: `POST /api/v1/alerts/alertmanager` with its own bearer
+**Status.** Alertmanager released in v0.16.0: `POST /api/v1/alerts/alertmanager` with its own bearer
 token, an alert inbox (`ops.alerts`, Alerts page), routing by `ALERT_SOURCES_FILE`, and three modes (`inbox`,
 `snapshot`, `investigate`). Verified against a real local `prom/alertmanager:v0.35.1`:
 [ALERTS.md](integrations/ALERTS.md), decisions D176–D184. Differences from the proposal: no separate background
