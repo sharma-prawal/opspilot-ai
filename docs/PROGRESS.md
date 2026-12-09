@@ -1253,7 +1253,7 @@ Not done (next session, in order):
 - Not done (unchanged): Track A live verification; PagerDuty/Opsgenie and outbound notifications; see ROADMAP.
 
 
-## Status — 2026-12-09, v0.17 Track C: background worker and OIDC sign-in (branch `feature/worker-v0.17`, not released)
+## Status — 2026-12-09, v0.17 Track C: background worker and OIDC sign-in (released in v0.17.0)
 
 Choices made with the owner: opt-in worker mode; Keycloak as the local identity provider; the API verifies tokens;
 passphrases kept as the default with OIDC opt-in.
@@ -1282,3 +1282,12 @@ passphrases kept as the default with OIDC opt-in.
 - Agent prompts, graph and report are unchanged, so `make evaluate` was not re-run.
 - Not done: migration 0013 is applied to `opspilot_test` only (not the dev database) and the running app is not
   updated; several workers per database; PagerDuty/Opsgenie; other identity providers are untested.
+
+
+## Status — 2026-12-09, release v0.17.0 cut
+
+- Track C merged as PR #14 (`ad61165`, CI `python` and `web` passed after a CI-only test fix: readiness in CI has no
+  Ollama). Release notes: `docs/releases/V0.17.0_NOTES.md`; README status, ROADMAP Released table and Track C rows
+  updated. Tag `v0.17.0` → the merge of the release-notes PR.
+- Not done: migration 0013 on the dev database and updating the running app (ask first); Track D benchmark; remaining
+  Track C items (MCP process isolation, packaging, multi-worker, SSE); PagerDuty/Opsgenie.
