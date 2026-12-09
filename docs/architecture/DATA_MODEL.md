@@ -126,6 +126,17 @@ erDiagram
 - Audit actions: `alert.resolved` and `alert.opened` (on the incident), `alert.dismissed` (on the alert).
 - Used only by the API's own role; the MCP roles have no grant on it.
 
+## Background worker and requester identity (v0.17, migration 0013)
+
+- `ops.investigations` gains `resume_requested_at` (worker mode: a resume the worker has not taken yet),
+  `requested_by` (display name, ≤ 100) and `requested_by_sub` (OIDC `sub`, ≤ 255) of the user who started it. The
+  approval service compares `requested_by_sub` with the approver's `sub` (separation of duties, OIDC mode only).
+- `ops.checkpoint_cleanup`: `thread_id` (primary key), `incident_id`, `dataset_id`, `requested_at`. Written in the
+  same transaction as an uploaded incident's deletion when the API does not own execution; the worker deletes those
+  checkpoint threads and the rows.
+- Audit actions: `action.decision_refused` (separation of duties); `investigation.started` and approval entries add
+  `details.identity` (`method`, `username`, `sub`, `issuer`) in OIDC mode.
+
 ## Status enumerations
 
 - Incident: `open → investigating → awaiting_approval → mitigated | resolved`, or `open` again on failure.

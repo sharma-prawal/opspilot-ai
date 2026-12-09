@@ -20,6 +20,7 @@ from opspilot_api.services.connected import ConnectedService
 from opspilot_api.services.incidents import IncidentService
 from opspilot_api.services.investigations import InvestigationRunner, InvestigationService
 from opspilot_api.services.uploads import UploadService
+from opspilot_api.wake import WAKE_ALERTS
 from opspilot_mcp.file_evidence import EvidenceRouter, UploadedEvidenceProvider
 from opspilot_mcp.gateway import Profile, connect_gateway
 from opspilot_shared.config import Settings
@@ -52,10 +53,11 @@ class AppRuntime:
     investigations: InvestigationService
     approvals: ApprovalService
     dispatcher: CommandDispatcher
-    ownership: ExecutionOwnership
+    ownership: ExecutionOwnership | None  # None in the API process in worker mode (no execution here)
     uploads: UploadService
     connected: ConnectedService
     alerts: AlertIntake
+    mode: str = "owner"  # "owner": this process executes; "client": API in worker mode (v0.17)
 
     @classmethod
     @asynccontextmanager
@@ -68,8 +70,10 @@ class AppRuntime:
         embedder: Any | None = None,
         on_owner_lost: Callable[[str], Awaitable[None]] | None = None,
         connectors: ConnectorRegistry | None = None,
+        role: str = "owner",
     ) -> AsyncIterator[AppRuntime]:
         """``chat`` / ``gateways`` / ``embedder`` / ``connectors`` let tests inject deterministic adapters.
+        ``role`` labels the owner's lock session (``worker`` for the v0.17 worker process).
 
         Lifecycle (C0-H2): ``INITIALIZING → ACQUIRING_OWNERSHIP`` (the database's execution-owner lock and a new
         epoch are taken *first*; a second runtime fails here) → initialization (gateways, fenced checkpointer, runner
@@ -78,7 +82,7 @@ class AppRuntime:
         admission and running segments at once, and ``on_owner_lost`` runs (the served API exits). On exit:
         ``STOPPING`` → runner stopped → lock released → ``STOPPED``."""
         lifecycle = RuntimeLifecycle()
-        ownership = ExecutionOwnership(settings, on_lost=on_owner_lost, lifecycle=lifecycle)
+        ownership = ExecutionOwnership(settings, on_lost=on_owner_lost, lifecycle=lifecycle, role=role)
         try:
             await ownership.acquire()
         except BaseException:
@@ -162,6 +166,72 @@ class AppRuntime:
             lifecycle.transition(RuntimeState.STOPPING, "runtime closing")
             await infra.aclose()
             lifecycle.transition(RuntimeState.STOPPED)
+
+    @classmethod
+    @asynccontextmanager
+    async def open_client(
+        cls,
+        settings: Settings,
+        *,
+        chat: Any | None = None,
+        embedder: Any | None = None,
+        connectors: ConnectorRegistry | None = None,
+    ) -> AsyncIterator[AppRuntime]:
+        """The API process in worker mode (v0.17, D185): no execution-owner lock, no MCP sessions and a checkpointer
+        without a fence (the database refuses its writes). Starting, resuming, deciding and cancelling record the work
+        in the database and wake the worker; reads (incidents, investigations, workflow state, reports) are unchanged.
+        """
+        from opspilot_api.execution import RemoteDispatcher, RemoteRunner, WorkerHostedTools
+
+        infra = Infrastructure.create(settings, embedder=embedder)
+        try:
+            async with AsyncExitStack() as stack:
+                saver = await stack.enter_async_context(checkpointer_pool(settings, max_size=2))
+                read_gw = WorkerHostedTools("mcp-read (in worker)")
+                act_gw = WorkerHostedTools("mcp-actions (in worker)")
+                provider = UploadedEvidenceProvider(infra.session_factory)
+                deps = AgentDeps(  # the graph is only read here (aget_state); it never runs in this process
+                    chat=chat or infra.chat_model,
+                    tools=EvidenceRouter(read_gw, provider),
+                    actions=act_gw,
+                    policy=policy_from(settings),
+                )
+                graph = build_graph(deps, saver, node_timeout_seconds=settings.llm_timeout_seconds * 2)
+                runner = RemoteRunner(infra.session_factory, settings)
+                stack.push_async_callback(runner.aclose)
+                dispatcher = RemoteDispatcher(infra.session_factory, runner, graph, settings)
+                investigations = InvestigationService(infra.session_factory, runner, graph, settings.llm_model)
+                investigations.dispatcher = dispatcher
+                connected = ConnectedService(
+                    infra.session_factory, connectors or ConnectorRegistry.from_settings(settings)
+                )
+                alerts = AlertIntake(settings, infra.session_factory, connected, investigations)
+                alerts.ready = lambda: False  # processing runs in the worker
+                alerts.wake = lambda: runner.wake(WAKE_ALERTS)
+                rt = cls(
+                    settings,
+                    infra,
+                    read_gw,
+                    act_gw,
+                    graph,
+                    runner,
+                    IncidentService(infra.session_factory),
+                    investigations,
+                    ApprovalService(infra.session_factory, runner, graph, settings, dispatcher),
+                    dispatcher,
+                    None,
+                    UploadService(infra.session_factory, settings, provider=provider, defer_checkpoints=True),
+                    connected,
+                    alerts,
+                    mode="client",
+                )
+                _log.info("runtime_ready_client", execution_mode="worker", model=settings.llm_model)
+                try:
+                    yield rt
+                finally:
+                    await alerts.aclose()
+        finally:
+            await infra.aclose()
 
 
 async def _require_fencing(infra: Infrastructure) -> None:

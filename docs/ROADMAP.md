@@ -248,8 +248,8 @@ rules.
 
 | Priority | Item | Why |
 |---|---|---|
-| P1 | Background worker for investigations, outside the API process, with a DB-backed queue | Needed for hosted pagers and high alert volume (v0.16 Alertmanager intake runs in the API's maintenance sweep). Checkpoints already make runs portable |
-| P1 | OIDC sign-in, per-user approval audit, approver different from requester | Replaces the shared role passphrases. Needed before any network exposure |
+| P1 | Background worker for investigations, outside the API process, with a DB-backed queue | Needed for hosted pagers and high alert volume (v0.16 Alertmanager intake runs in the API's maintenance sweep). Checkpoints already make runs portable. **Built for v0.17 (not released)**: opt-in `EXECUTION_MODE=worker`, one worker per database, decisions D185–D188 |
+| P1 | OIDC sign-in, per-user approval audit, approver different from requester | Replaces the shared role passphrases. Needed before any network exposure. **Built for v0.17 (not released)**: opt-in, the API verifies tokens, tested with Keycloak only, decisions D189–D193 |
 | P1 | Multi-worker readiness: DB-enforced admission budget, fencing through the checkpointer, stale-owner takeover tests | Today there is one execution owner per database |
 | P1 | Per-server OS users or containers for the MCP servers | A compromised child process can still read `.env` as the same OS user |
 | P2 | Server-sent events instead of polling | Responsiveness and load |
@@ -276,7 +276,7 @@ Executing actions against real systems, for example a Kubernetes rollout undo, a
 scheduled. It would go only through the action server, with a verified approval token per step. It would also need
 all of these first:
 
-- OIDC identities and separation of approver and requester (Track C);
+- OIDC identities and separation of approver and requester (Track C; built for v0.17, opt-in);
 - the sealed scenario results (Track D);
 - a dry-run of every action;
 - an explicit blast-radius limit;

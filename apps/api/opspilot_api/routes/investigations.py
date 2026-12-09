@@ -5,7 +5,7 @@ from typing import Any
 
 from fastapi import APIRouter, status
 
-from opspilot_api.deps import Operator, Runtime
+from opspilot_api.deps import CurrentPrincipal, Operator, Runtime
 from opspilot_api.schemas import (
     ActionOut,
     CancelRequest,
@@ -27,7 +27,10 @@ router = APIRouter(prefix="/api/v1/investigations", tags=["investigations"])
 async def get_investigation(rt: Runtime, investigation_id: uuid.UUID) -> InvestigationDetail:
     inv = await rt.investigations.get(investigation_id)
     out = InvestigationDetail.model_validate(inv)
-    out.executing_in_process = rt.runner.is_active(investigation_id)
+    # v0.17 worker mode: the run executes in the worker, which holds its lease while a segment runs.
+    out.executing_in_process = rt.runner.is_active(investigation_id) or (
+        rt.mode == "client" and await rt.runner.owned_elsewhere(investigation_id)
+    )
     return out
 
 
@@ -75,7 +78,8 @@ async def resume(rt: Runtime, investigation_id: uuid.UUID) -> OperationAccepted:
 
 
 @router.post("/{investigation_id}/cancel", dependencies=[Operator])
-async def cancel(rt: Runtime, investigation_id: uuid.UUID, body: CancelRequest | None = None) -> InvestigationOut:
-    return InvestigationOut.model_validate(
-        await rt.investigations.cancel(investigation_id, (body or CancelRequest()).actor)
-    )
+async def cancel(
+    rt: Runtime, investigation_id: uuid.UUID, who: CurrentPrincipal, body: CancelRequest | None = None
+) -> InvestigationOut:
+    actor = who.username if who else (body or CancelRequest()).actor  # OIDC: the verified user, never the body
+    return InvestigationOut.model_validate(await rt.investigations.cancel(investigation_id, actor))

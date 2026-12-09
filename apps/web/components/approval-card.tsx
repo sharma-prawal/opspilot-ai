@@ -4,12 +4,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 import { api, getSession } from "@/lib/api";
+import { hasRole, type SessionInfo } from "@/lib/roles";
 import { authorizationLabel } from "@/lib/authorization";
 import { humanize, utcTime } from "@/lib/format";
 import type { ActionRequest } from "@/lib/types";
 import { Badge, Button, ErrorNote, KV, StatusBadge } from "./ui";
 
-function useSession(): { sub?: string; role?: string } {
+function useSession(): SessionInfo | Partial<SessionInfo> {
   const q = useQuery({
     queryKey: ["session"],
     queryFn: () => getSession(),
@@ -27,7 +28,7 @@ export function ApprovalCard({
 }) {
   const qc = useQueryClient();
   const session = useSession();
-  const canDecide = session.role === "operator";
+  const canDecide = hasRole(session as SessionInfo, "approver");
   const [comment, setComment] = useState("");
 
   const decide = useMutation({
@@ -173,7 +174,7 @@ export function ApprovalCard({
                 </span>
               ) : (
                 <span className="text-danger font-medium">
-                  Operator privilege required.
+                  {session.mode === "oidc" ? "Approver role required." : "Operator privilege required."}
                 </span>
               )}
             </div>

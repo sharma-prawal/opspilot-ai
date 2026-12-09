@@ -24,6 +24,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from opspilot_api import repositories as repo
 from opspilot_api.ownership import is_fence_violation
+from opspilot_api.wake import WAKE_WORK
+from opspilot_api.wake import notify as _notify
 from opspilot_shared.db.models import (
     ACTIVE_INVESTIGATION_STATUSES,
     OpsActionRequest,
@@ -109,6 +111,8 @@ class InvestigationRunner:
     doubles may omit both; the production runtime always passes them.
     """
 
+    remote = False  # True for the API's stand-in in worker mode (opspilot_api.execution.RemoteRunner)
+
     def __init__(
         self,
         session_factory: async_sessionmaker[AsyncSession],
@@ -185,6 +189,10 @@ class InvestigationRunner:
     def is_active(self, investigation_id: uuid.UUID) -> bool:
         t = self._tasks.get(investigation_id)
         return t is not None and not t.done()
+
+    def active_ids(self) -> list[uuid.UUID]:
+        """Investigations with a segment running or waiting for a slot in this process."""
+        return [i for i, t in self._tasks.items() if not t.done()]
 
     @property
     def pending(self) -> int:
@@ -799,7 +807,7 @@ class InvestigationService:
             .first()
         )
 
-    async def start(self, incident_id: uuid.UUID) -> OpsInvestigation:
+    async def start(self, incident_id: uuid.UUID, *, principal: Any | None = None) -> OpsInvestigation:
         """Create the incident's single active investigation and dispatch it (audit G, C0 item P, C0-F2).
 
         Invariants
@@ -819,16 +827,21 @@ class InvestigationService:
             await inflight.wait()
         done = self._starting[incident_id] = asyncio.Event()
         try:
-            return await self._start(incident_id)
+            return await self._start(incident_id, principal)
         finally:
             del self._starting[incident_id]
             done.set()
 
-    async def _start(self, incident_id: uuid.UUID) -> OpsInvestigation:
+    async def _start(self, incident_id: uuid.UUID, principal: Any | None = None) -> OpsInvestigation:
         async with self._sf() as s:  # read-only: an existing run is a conflict, whatever the capacity
             if active := await self._active_for(s, incident_id):
                 raise ConflictError(f"investigation {active.id} is already {active.status} for this incident")
-        reservation = self.runner.reserve()  # synchronous check-and-reserve, before any write
+        remote = getattr(
+            self.runner, "remote", False
+        )  # v0.17 worker mode: queue the row for the worker, run nothing here
+        # API mode: synchronous check-and-reserve, before any write. Worker mode: the queued backlog is checked in the
+        # transaction below and the worker admits the row when it has a slot.
+        reservation = None if remote else self.runner.reserve()
         try:
             async with self._sf() as s, s.begin():
                 incident = await s.get(OpsIncident, incident_id, with_for_update=True)
@@ -836,25 +849,38 @@ class InvestigationService:
                     raise NotFoundError(f"incident {incident_id} not found")
                 if active := await self._active_for(s, incident_id):
                     raise ConflictError(f"investigation {active.id} is already {active.status} for this incident")
+                if remote:
+                    await self.runner.check_backlog(s)  # type: ignore[attr-defined]
                 inv = OpsInvestigation(
                     id=uuid.uuid4(),
                     incident_id=incident_id,
                     status=InvestigationStatus.QUEUED.value,
                     model=self._model,
-                    run_owner=self.runner.owner,
-                    run_lease_until=utcnow() + timedelta(seconds=self.runner.lease_seconds),
+                    # Worker mode: no lease, so the worker's reconciliation dispatches it (a queued row without a
+                    # lease is exactly what it already re-dispatches after a failed hand-off).
+                    run_owner=None if remote else self.runner.owner,
+                    run_lease_until=None if remote else utcnow() + timedelta(seconds=self.runner.lease_seconds),
+                    # v0.17 OIDC: the verified requester; the same person may not approve this run's actions
+                    requested_by=principal.username if principal is not None else None,
+                    requested_by_sub=principal.subject if principal is not None else None,
                 )
                 s.add(inv)
                 await s.flush()
-                await self._started(s, inv)
+                await self._started(s, inv, principal)
+                if remote:
+                    await _notify(s, WAKE_WORK)
         except IntegrityError as exc:
-            reservation.release()
+            if reservation is not None:
+                reservation.release()
             if "uq_ops_investigations_one_active_per_incident" not in str(exc.orig):
                 raise
             raise ConflictError("an investigation is already active for this incident") from exc
         except BaseException:
-            reservation.release()
+            if reservation is not None:
+                reservation.release()
             raise
+        if reservation is None:
+            return inv
         try:
             self.runner.submit(
                 inv.id, {"investigation_id": str(inv.id), "incident_id": str(incident_id)}, reservation=reservation
@@ -867,10 +893,15 @@ class InvestigationService:
                 await self.runner.release(inv.id)
         return inv
 
-    async def _started(self, s: AsyncSession, inv: OpsInvestigation) -> None:
+    async def _started(self, s: AsyncSession, inv: OpsInvestigation, principal: Any | None = None) -> None:
         await repo.add_event(s, inv.id, "queued", None, {})
         await repo.audit(
-            s, actor="operator", action="investigation.started", entity_type="investigation", entity_id=str(inv.id)
+            s,
+            actor=principal.username if principal is not None else "operator",
+            action="investigation.started",
+            entity_type="investigation",
+            entity_id=str(inv.id),
+            details={"identity": principal.audit()} if principal is not None else None,
         )
 
     async def get(self, investigation_id: uuid.UUID) -> OpsInvestigation:
@@ -1001,8 +1032,66 @@ class InvestigationService:
             elif current is None or InvestigationStatus(current).terminal:
                 raise ConflictError(f"investigation is {current}")
             await repo.add_event(s, investigation_id, "resume_requested", None, {"from_next": list(snap.next)})
-        self.runner.submit(investigation_id, graph_input)
+            if getattr(
+                self.runner, "remote", False
+            ):  # v0.17 worker mode: the worker continues the run (take_resume_requests)
+                await s.execute(
+                    update(OpsInvestigation)
+                    .where(OpsInvestigation.id == investigation_id)
+                    .values(resume_requested_at=utcnow())
+                )
+                await _notify(s, WAKE_WORK)
+        if not getattr(self.runner, "remote", False):
+            self.runner.submit(investigation_id, graph_input)
         return inv
+
+    async def take_resume_requests(self) -> dict[str, int]:
+        """Worker mode: continue the runs whose resume the API accepted. Execution owner only; FIFO; stops when
+        admission is full (the request stays recorded for the next pass)."""
+        counts = {"resumed": 0, "dropped": 0, "deferred": 0}
+        if self.runner.refusal() is not None:
+            return counts
+        async with self._sf() as s:
+            ids = list(
+                (
+                    await s.execute(
+                        select(OpsInvestigation.id)
+                        .where(OpsInvestigation.resume_requested_at.is_not(None))
+                        .order_by(OpsInvestigation.resume_requested_at)
+                        .limit(20)
+                    )
+                ).scalars()
+            )
+        for investigation_id in ids:
+            if self.runner.is_active(investigation_id) or await self.runner.owned_elsewhere(investigation_id):
+                continue
+            try:
+                self.runner.admit()
+            except CapacityError:
+                counts["deferred"] += 1
+                break
+            async with self._sf() as s, s.begin():
+                await self.runner.db_fence(s)
+                row = await s.get(OpsInvestigation, investigation_id, with_for_update=True)
+                if row is None or row.resume_requested_at is None:
+                    continue
+                row.resume_requested_at = None
+                status, incident_id = row.status, row.incident_id
+            if InvestigationStatus(status).terminal:
+                counts["dropped"] += 1  # cancelled after the request: nothing to continue
+                continue
+            snap = await self._graph.aget_state(thread_config(investigation_id))
+            if any(t.interrupts for t in snap.tasks) or (snap.values and not snap.next):
+                counts["dropped"] += 1  # paused on a decision (the dispatcher's job) or already finished
+                continue
+            graph_input: Any = (
+                None if snap.values else {"investigation_id": str(investigation_id), "incident_id": str(incident_id)}
+            )
+            self.runner.submit(investigation_id, graph_input)
+            counts["resumed"] += 1
+        if any(counts.values()):
+            _log.info("resume_requests", **counts)
+        return counts
 
     async def cancel(self, investigation_id: uuid.UUID, actor: str) -> OpsInvestigation:
         """Cancel an investigation, revoking requests that have not been claimed for execution.
@@ -1088,7 +1177,8 @@ class InvestigationService:
             rows = list(
                 (
                     await s.execute(
-                        select(OpsInvestigation).where(
+                        select(OpsInvestigation)
+                        .where(
                             OpsInvestigation.status.in_(["queued", "running"])
                             if expired_leases_only
                             else OpsInvestigation.status.in_(ACTIVE_INVESTIGATION_STATUSES),
@@ -1103,6 +1193,7 @@ class InvestigationService:
                                 else []
                             ),
                         )
+                        .order_by(OpsInvestigation.created_at)  # first come, first served when admission is full
                     )
                 ).scalars()
             )

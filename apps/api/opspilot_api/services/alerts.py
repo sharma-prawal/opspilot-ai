@@ -102,6 +102,8 @@ class AlertIntake:
         self._lock = asyncio.Lock()
         self._kick: asyncio.Task[Any] | None = None
         self.ready: Callable[[], bool] = lambda: True  # set by the app: work only while this process owns execution
+        # v0.17 worker mode: the API stores alerts and wakes the worker, which processes them.
+        self.wake: Callable[[], None] | None = None
 
     # -- status ---------------------------------------------------------------------------------------------------
     @property
@@ -265,7 +267,11 @@ class AlertIntake:
     # -- automatic incidents ----------------------------------------------------------------------------------------
     def kick(self) -> None:
         """Process pending alerts in the background (one pass at a time)."""
-        if self.ready() and (self._kick is None or self._kick.done()):
+        if not self.ready():
+            if self.wake is not None and self.automatic:
+                self.wake()
+            return
+        if self._kick is None or self._kick.done():
             self._kick = asyncio.create_task(self.process(), name="alert-intake")
 
     async def aclose(self) -> None:

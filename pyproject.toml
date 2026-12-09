@@ -25,6 +25,7 @@ dependencies = [
   "pyyaml>=6.0,<7",
   "azure-identity>=1.25,<2",
   "boto3>=1.40,<2",
+  "pyjwt[crypto]>=2.10,<3",  # v0.17 OIDC access-token verification (already locked through azure-identity)
 ]
 
 [project.optional-dependencies]

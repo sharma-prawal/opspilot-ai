@@ -2,14 +2,32 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { clearSession } from "@/lib/api";
 import { Button, Card, ErrorNote, PageHeader } from "@/components/ui";
+
+const SSO_ERRORS: Record<string, string> = {
+  no_role: "Your account has no OpsPilot role. Ask an administrator to grant viewer, operator or approver.",
+  oidc_flow_expired: "The sign-in attempt expired. Start again.",
+  oidc_state_mismatch: "The sign-in response did not match this browser's request. Start again.",
+  oidc_denied: "Sign-in was cancelled or refused by the identity provider.",
+  oidc_unavailable: "The identity provider is unreachable.",
+  api_not_oidc: "The OpsPilot API is not configured for single sign-on (AUTH_MODE=oidc).",
+};
 
 export function LoginForm() {
   const router = useRouter();
   const qc = useQueryClient();
-  const next = useSearchParams().get("next") || "/";
+  const params = useSearchParams();
+  const next = params.get("next") || "/";
+  const failure = params.get("error");
+  const [mode, setMode] = useState<"passphrase" | "oidc" | null>(null);
+  useEffect(() => {
+    fetch("/api/session", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((b: { mode?: "passphrase" | "oidc" }) => setMode(b.mode === "oidc" ? "oidc" : "passphrase"))
+      .catch(() => setMode("passphrase"));
+  }, []);
   const [name, setName] = useState("");
   const [passphrase, setPassphrase] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -43,6 +61,24 @@ export function LoginForm() {
         title="Sign in to OpsPilot AI"
         subtitle="Local operator authorization for incident triage and sandbox remediation."
       />
+      {mode === "oidc" ? (
+        <Card title="Single sign-on">
+          <div className="space-y-4">
+            <p className="text-xs text-muted">
+              Sign in with your organization&rsquo;s identity provider. Your roles there decide what you can do: viewers
+              read, operators start and cancel investigations, approvers decide proposed actions. You cannot approve
+              actions of an investigation you started.
+            </p>
+            <a
+              className="inline-flex h-8.5 w-full items-center justify-center rounded-[4px] border border-accent-hover bg-accent px-3.5 text-xs font-semibold text-white shadow-xs hover:bg-accent-hover focus:ring-2 focus:ring-accent/40"
+              href={`/api/auth/oidc/login?returnTo=${encodeURIComponent(next.startsWith("/") && !next.startsWith("//") ? next : "/")}`}
+            >
+              Sign in with single sign-on
+            </a>
+            <ErrorNote error={failure ? SSO_ERRORS[failure] ?? `Sign-in failed (${failure}).` : null} />
+          </div>
+        </Card>
+      ) : mode === null ? null : (
       <Card title="Operator Authentication">
         <form onSubmit={submit} className="space-y-4" aria-label="Sign in">
           <label className="flex flex-col gap-1 text-xs font-semibold text-text">
@@ -87,6 +123,7 @@ export function LoginForm() {
           <ErrorNote error={error} />
         </form>
       </Card>
+      )}
     </div>
   );
 }

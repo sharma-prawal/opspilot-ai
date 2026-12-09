@@ -6,7 +6,7 @@ from typing import Any
 from fastapi import APIRouter
 from sqlalchemy import select
 
-from opspilot_api.deps import Operator, Runtime
+from opspilot_api.deps import Operator, Runtime, Viewer
 from opspilot_api.schemas import IngestRequest, SearchRequest
 from opspilot_shared.db.models import KbDocument, KbIngestionRun, KbRetrievalQuery
 from opspilot_shared.domain.knowledge import SearchResponse
@@ -57,7 +57,7 @@ async def ingestion_runs(rt: Runtime, limit: int = 10) -> list[dict[str, Any]]:
         ]
 
 
-@router.post("/search", dependencies=[Operator])
+@router.post("/search", dependencies=[Viewer])
 async def search(rt: Runtime, body: SearchRequest) -> SearchResponse:
     return await rt.infra.retriever().search(
         body.query, mode=body.mode, top_k=body.top_k, filters=body.filters, caller="api.knowledge.search"

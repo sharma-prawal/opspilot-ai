@@ -24,6 +24,12 @@ class AuthorizationError(OpsPilotError):
     error_class = "authorization"
 
 
+class ForbiddenError(OpsPilotError):
+    """Authenticated, but not allowed (role missing, or approving one's own investigation). HTTP 403."""
+
+    error_class = "forbidden"
+
+
 class ValidationFailure(OpsPilotError):
     error_class = "validation"
 

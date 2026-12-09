@@ -319,6 +319,36 @@ Full detail: [ALERTS.md](../integrations/ALERTS.md). Decisions D176–D184.
 - **Residual risk.** Anyone with the webhook token can fill the inbox (within the rate limit) and, in automatic modes,
   cause snapshots and investigations of allowlisted services, which use connector quotas and local model time.
 
+## Background worker (v0.17)
+
+- **Opt-in, same ownership model.** With `EXECUTION_MODE=worker`, `opspilot worker` holds the single execution-owner
+  lock and fence; the API process cannot write checkpoints (read-only checkpointer) and cannot mint approval tokens,
+  because it never executes. Approval tokens stay bound to the worker's owner epoch.
+- **Wake-ups carry no authority.** `NOTIFY opspilot_worker` payloads only say "look now"; the worker re-reads the
+  database. Anyone able to `NOTIFY` on the database could at most make the worker poll early.
+- **Same environment.** The worker reads the same `.env` and runs the same MCP children; it is not a privilege
+  boundary. Separate OS users or containers per process remain a Track C item.
+
+## Single sign-on and per-user approvals (v0.17)
+
+Full detail: [OIDC.md](../setup/OIDC.md). Decisions D189–D193.
+
+- **Opt-in.** `AUTH_MODE=oidc` (API) and `OPSPILOT_WEB_AUTH_MODE=oidc` (web). Passphrases remain the default.
+- **The API is the verifier.** Signature against the issuer's JWKS (asymmetric algorithms only; `none` and HMAC are
+  refused), issuer, audience, expiry with 30 s leeway, `sub` required. The web server never decodes tokens and cannot
+  assert an identity; it forwards the user's access token. `OPERATOR_TOKEN` is not an identity in this mode.
+- **Tokens never reach the browser.** Access and refresh tokens are kept in an AES-256-GCM encrypted, HttpOnly,
+  SameSite=Strict cookie; the PKCE verifier and state in a separate sealed cookie (SameSite=Lax, path
+  `/api/auth/oidc`, 10 minutes). `GET /api/session` returns name, roles and the CSRF token only. The client secret
+  and all `OIDC_`/`AUTH_MODE` settings are kept out of the web process's environment except the `OPSPILOT_WEB_OIDC_*`
+  allowlist.
+- **Separation of duties.** An approver cannot decide an action of an investigation whose `requested_by_sub` is their
+  own `sub`; the attempt is refused and audited. Audit entries record method, username, `sub` and issuer.
+- **Issuer pinning.** Issuers must be https except on loopback; discovery must report the configured issuer, and the
+  web server refuses authorization or token endpoints on another host.
+- **Residual risk.** A user removed at the provider keeps access until their access token expires (refresh asks the
+  provider again). Passphrase mode still has one shared operator identity. Only Keycloak has been tested.
+
 ## Safety gates on model proposals (Phase B)
 
 Prompt injection and over-eager models both show up as unwarranted proposals. Measured on the first live
@@ -339,9 +369,10 @@ escalation request, competing hypotheses with disjoint evidence, or an exhausted
 
 ## Known gaps (tracked)
 
-- One shared passphrase per role (operator / viewer), not per-user identity. OIDC and approver ≠ requester are
-  planned. The sign-in throttle is per process.
-- Backend GET endpoints are unauthenticated on localhost; all mutations require the bearer token.
+- In passphrase mode (the default), one shared passphrase per role (operator / viewer), not per-user identity;
+  OIDC mode (v0.17) gives per-user identity and approver ≠ requester. The sign-in throttle is per process.
+- In token mode, backend GET endpoints are unauthenticated on localhost; all mutations require the bearer token.
+  In OIDC mode every `/api/v1` request needs a user's token.
 - MCP children run as the same OS user, so a compromised child could read `.env` from disk. The DB roles limit
   what its *connection* can do; per-server OS users or containers are needed before real adapters.
 - LangGraph checkpoint history retains the resume value of past approval steps, including their short-lived,

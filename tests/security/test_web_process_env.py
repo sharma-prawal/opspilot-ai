@@ -329,3 +329,38 @@ def test_exec_mode_used_by_the_e2e_stack_passes_only_the_web_allowlist() -> None
     assert not {SENTINEL_DB_PASS, SENTINEL_MCP_READ_PASS, SENTINEL_SIGNING_KEY} & set(report["values"])
     config = (Path(__file__).resolve().parents[2] / "apps/web/playwright.config.ts").read_text()
     assert "opspilot_shared.web_env --exec pnpm exec next dev" in config
+
+
+def test_v017_oidc_and_worker_settings_split_between_api_and_web() -> None:
+    """The API's token verification and worker settings stay with the API; the web server gets only its own OIDC
+    client settings (D189). The web client secret is the one OIDC value the web process must have."""
+    source = {
+        **make_sample_root_env(),
+        "AUTH_MODE": "oidc",
+        "OIDC_ISSUER": "http://127.0.0.1:8180/realms/opspilot",
+        "OIDC_AUDIENCE": "opspilot-api",
+        "OIDC_ROLES_CLAIM": "realm_access.roles",
+        "EXECUTION_MODE": "worker",
+        "WORKER_POLL_SECONDS": "2",
+        "OPSPILOT_WEB_AUTH_MODE": "oidc",
+        "OPSPILOT_WEB_OIDC_ISSUER": "http://127.0.0.1:8180/realms/opspilot",
+        "OPSPILOT_WEB_OIDC_CLIENT_ID": "opspilot-web",
+        "OPSPILOT_WEB_OIDC_CLIENT_SECRET": "SENTINEL-web-oidc-client-secret-0008",
+    }
+    web_env = build_web_env(source)
+    for key in (
+        "AUTH_MODE",
+        "OIDC_ISSUER",
+        "OIDC_AUDIENCE",
+        "OIDC_ROLES_CLAIM",
+        "EXECUTION_MODE",
+        "WORKER_POLL_SECONDS",
+    ):
+        assert key not in web_env, f"API setting {key} leaked into web environment"
+    for key in (
+        "OPSPILOT_WEB_AUTH_MODE",
+        "OPSPILOT_WEB_OIDC_ISSUER",
+        "OPSPILOT_WEB_OIDC_CLIENT_ID",
+        "OPSPILOT_WEB_OIDC_CLIENT_SECRET",
+    ):
+        assert web_env[key] == source[key]

@@ -41,13 +41,16 @@ export function Nav() {
 
   async function signOut() {
     const csrf = session.data?.csrf ?? "";
-    await fetch("/api/session", {
+    const res = await fetch("/api/session", {
       method: "DELETE",
       headers: { "x-opspilot-csrf": csrf },
     });
+    const body = (await res.json().catch(() => ({}))) as { logout_url?: string };
     clearSession();
     qc.clear();
-    router.replace("/login");
+    // v0.17 OIDC: also end the identity provider's session (it returns to /login).
+    if (body.logout_url) window.location.assign(body.logout_url);
+    else router.replace("/login");
   }
 
   const count = pending.data?.length ?? 0;
@@ -97,7 +100,7 @@ export function Nav() {
         <span className="ml-2 flex items-center gap-2 border-l border-border pl-3 font-mono text-xs text-text-muted">
           <span className="flex items-center gap-1.5 font-medium text-text">
             <span aria-hidden className="size-2 rounded-full bg-success" />
-            {session.data?.sub} · {session.data?.role}
+            {session.data?.sub} · {session.data?.mode === "oidc" ? session.data.roles?.join(", ") : session.data?.role}
           </span>
           <button
             onClick={signOut}

@@ -10,7 +10,8 @@ export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
 
-export interface SessionInfo { authenticated: boolean; sub?: string; role?: "viewer" | "operator"; csrf?: string }
+import type { SessionInfo } from "./roles";
+export type { SessionInfo, SessionRole } from "./roles";
 
 let sessionCache: SessionInfo | null = null;
 

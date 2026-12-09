@@ -15,7 +15,7 @@ from fastapi import APIRouter, Header, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
 
-from opspilot_api.deps import Operator, Runtime
+from opspilot_api.deps import CurrentPrincipal, Operator, Runtime
 from opspilot_shared.alerts import MAX_BODY_BYTES
 
 router = APIRouter(prefix="/api/v1/alerts", tags=["alerts"])
@@ -97,5 +97,5 @@ async def get_alert(rt: Runtime, alert_id: uuid.UUID) -> Any:
 
 
 @router.post("/{alert_id}/dismiss", response_model=AlertOut, dependencies=[Operator])
-async def dismiss_alert(rt: Runtime, alert_id: uuid.UUID) -> Any:
-    return await rt.alerts.dismiss(alert_id)
+async def dismiss_alert(rt: Runtime, alert_id: uuid.UUID, who: CurrentPrincipal) -> Any:
+    return await rt.alerts.dismiss(alert_id, actor=who.username if who else "operator")

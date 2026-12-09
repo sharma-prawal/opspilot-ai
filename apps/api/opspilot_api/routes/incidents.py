@@ -5,7 +5,7 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Query, status
 
-from opspilot_api.deps import Operator, Runtime
+from opspilot_api.deps import CurrentPrincipal, Operator, Runtime
 from opspilot_api.schemas import (
     ConnectedIncidentRequest,
     ConnectedPreviewRequest,
@@ -68,7 +68,7 @@ async def connected_preview(rt: Runtime, body: ConnectedPreviewRequest) -> dict[
 
 
 @router.post("/connected", status_code=status.HTTP_201_CREATED, dependencies=[Operator])
-async def connected_incident(rt: Runtime, body: ConnectedIncidentRequest) -> Incident:
+async def connected_incident(rt: Runtime, body: ConnectedIncidentRequest, who: CurrentPrincipal) -> Incident:
     """Create an incident backed by a read-only Loki/Prometheus snapshot; investigate it like an upload (v0.6).
 
     v0.16: with ``alert_id`` the incident is opened from an inbox alert, which is then linked to it."""
@@ -76,7 +76,7 @@ async def connected_incident(rt: Runtime, body: ConnectedIncidentRequest) -> Inc
         await rt.alerts.openable(body.alert_id)  # refused before any backend is contacted
     incident = await rt.connected.create(body)
     if body.alert_id:
-        await rt.alerts.attach(body.alert_id, incident.id)
+        await rt.alerts.attach(body.alert_id, incident.id, actor=who.username if who else "operator")
     return incident
 
 
@@ -103,6 +103,6 @@ async def incident_investigations(rt: Runtime, incident_id: uuid.UUID) -> list[I
 
 
 @router.post("/{incident_id}/investigations", status_code=status.HTTP_202_ACCEPTED, dependencies=[Operator])
-async def start_investigation(rt: Runtime, incident_id: uuid.UUID) -> OperationAccepted:
-    inv = await rt.investigations.start(incident_id)
+async def start_investigation(rt: Runtime, incident_id: uuid.UUID, who: CurrentPrincipal) -> OperationAccepted:
+    inv = await rt.investigations.start(incident_id, principal=who)
     return OperationAccepted(investigation_id=inv.id, status=inv.status, status_url=f"/api/v1/investigations/{inv.id}")

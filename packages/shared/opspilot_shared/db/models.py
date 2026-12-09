@@ -367,8 +367,25 @@ class OpsInvestigation(Base):
     # Execution ownership lease: which API process is running a graph segment, and until when (finding G).
     run_owner: Mapped[str | None] = mapped_column(String(128))
     run_lease_until: Mapped[datetime | None] = mapped_column(TZ)
+    # v0.17 worker mode: an operator resume recorded by the API, picked up by the worker (migration 0013).
+    resume_requested_at: Mapped[datetime | None] = mapped_column(TZ)
+    # v0.17 OIDC: who started it (username and the token's ``sub``). An approver with the same ``sub`` is refused.
+    requested_by: Mapped[str | None] = mapped_column(String(100))
+    requested_by_sub: Mapped[str | None] = mapped_column(String(255))
     created_at: Mapped[datetime] = _now()
     updated_at: Mapped[datetime] = mapped_column(TZ, server_default=func.now(), onupdate=func.now())
+
+
+class OpsCheckpointCleanup(Base):
+    """v0.17 worker mode: checkpoint threads of deleted incidents, deleted by the execution owner (only it may write
+    checkpoints). ``dataset_id`` lets the owner drop its cached copy of a deleted upload."""
+
+    __tablename__ = "checkpoint_cleanup"
+    __table_args__ = ({"schema": "ops"},)
+    thread_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    incident_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    dataset_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    requested_at: Mapped[datetime] = _now()
 
 
 class OpsWorkflowEvent(Base):

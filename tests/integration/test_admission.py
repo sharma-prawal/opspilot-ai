@@ -77,10 +77,10 @@ async def test_codex_f2_reproduction_rejected_start_commits_nothing(session_fact
     entered, gate = asyncio.Event(), asyncio.Event()
     real_started = svc._started
 
-    async def held_open(s: AsyncSession, inv: OpsInvestigation) -> None:
+    async def held_open(s: AsyncSession, inv: OpsInvestigation, principal: object = None) -> None:
         entered.set()
         await gate.wait()  # the first start's transaction stays open across the second start
-        await real_started(s, inv)
+        await real_started(s, inv, principal)
 
     svc._started = held_open  # type: ignore[method-assign]
     first = asyncio.create_task(svc.start(inc_a))

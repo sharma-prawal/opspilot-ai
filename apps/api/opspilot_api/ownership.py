@@ -52,14 +52,35 @@ __all__ = [
     "OwnershipError",
     "RuntimeLifecycle",
     "RuntimeState",
+    "execution_holder",
     "is_fence_violation",
     "owner_label",
     "validate_worker_config",
 ]
 
 
-def owner_label() -> str:
-    return f"opspilot-owner:{socket.gethostname()}:{os.getpid()}"
+def owner_label(role: str = "owner") -> str:
+    """``opspilot-owner:…`` for the API (or CLI) as owner, ``opspilot-worker:…`` for the v0.17 worker process."""
+    return f"opspilot-{role}:{socket.gethostname()}:{os.getpid()}"
+
+
+async def execution_holder(settings: Settings) -> dict[str, Any] | None:
+    """Who holds this database's execution-owner lock (application name, since), or None. For the API's health
+    check in worker mode; reads ``pg_locks``/``pg_stat_activity`` only."""
+    async with await AsyncConnection.connect(
+        settings.libpq_dsn(), autocommit=True, application_name="opspilot-worker-probe", connect_timeout=5
+    ) as c:
+        row = await (
+            await c.execute(
+                "SELECT a.application_name, a.backend_start FROM pg_locks l JOIN pg_stat_activity a ON a.pid = l.pid "
+                "WHERE l.locktype = 'advisory' AND l.classid = %s AND l.objid = %s AND l.objsubid = 2 AND l.granted "
+                "AND l.database = (SELECT oid FROM pg_database WHERE datname = current_database())",
+                (LOCK_NAMESPACE, LOCK_EXECUTION_OWNER),
+            )
+        ).fetchone()
+    if row is None:
+        return None
+    return {"owner": row[0] or "unnamed", "since": row[1].isoformat() if row[1] else None}
 
 
 def validate_worker_config(environ: dict[str, str] | None = None) -> None:
@@ -160,6 +181,7 @@ class ExecutionOwnership:
         on_lost: Callable[[str], Awaitable[None]] | None = None,
         database: str | None = None,
         lifecycle: RuntimeLifecycle | None = None,
+        role: str = "owner",
     ) -> None:
         self._s = settings
         self._db = database or settings.db_name
@@ -168,7 +190,7 @@ class ExecutionOwnership:
         self._watch: asyncio.Task[None] | None = None
         self._after_loss: asyncio.Task[None] | None = None
         self.lifecycle = lifecycle or RuntimeLifecycle()
-        self.label = owner_label()
+        self.label = owner_label(role)
         self.held = False
         self.lost_reason: str | None = None
         self.epoch: int | None = None

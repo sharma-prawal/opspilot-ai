@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Badge, Button, Card, Empty, ErrorNote, KV, PageHeader, SeverityBadge } from "@/components/ui";
 import { api, getSession } from "@/lib/api";
+import { hasRole } from "@/lib/roles";
 import { ALERT_STATE, canOpen, openHref } from "@/lib/alerts";
 import { utcTime } from "@/lib/format";
 import type { AlertIntakeStatus, AlertRecord, AlertState } from "@/lib/types";
@@ -154,7 +155,7 @@ function AlertRow({ a, operator }: { a: AlertRecord; operator: boolean }) {
 export function AlertsView() {
   const [filter, setFilter] = useState<(typeof FILTERS)[number]["key"]>("all");
   const session = useQuery({ queryKey: ["session"], queryFn: () => getSession(), staleTime: 60_000 });
-  const operator = session.data?.role === "operator";
+  const operator = hasRole(session.data, "operator");
   const status = useQuery({ queryKey: ["alerts", "status"], queryFn: api.alertStatus, refetchInterval: 15_000 });
   const alerts = useQuery({
     queryKey: ["alerts", filter],

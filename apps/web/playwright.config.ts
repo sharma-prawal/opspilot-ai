@@ -1,5 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 import { E2E_API_PORT, E2E_API_URL, E2E_WEB_PORT, E2E_WEB_URL } from "./e2e/isolation";
+import { oidcWebSettings } from "./e2e/oidc-env";
 
 // Isolated E2E stack (audit finding 10): Playwright starts its own API (opspilot_test, port 8100) and web
 // server (port 3100, own build directory), never reuses a running server, and global-setup refuses to run
@@ -79,6 +80,17 @@ export default defineConfig({
       timeout: 180_000,
       env: { E2E_API_PORT: String(E2E_API_PORT) },
     },
+    // v0.17: E2E_WORKER=1 runs the investigation work in a separate `opspilot worker` process (worker mode). Ready once
+    // the API reports a connected worker.
+    ...(process.env.E2E_WORKER
+      ? [{
+          command: "../../scripts/e2e-api.sh worker",
+          url: `${E2E_API_URL}/health/ready`,
+          reuseExistingServer: false,
+          timeout: 240_000,
+          env: { E2E_API_PORT: String(E2E_API_PORT) },
+        }]
+      : []),
     {
       // v0.10: started through the web-process allowlist (opspilot_shared.web_env), so the backend credentials the
       // E2E API needs (database, MCP roles, signing key) never reach the Next.js process.
@@ -94,6 +106,8 @@ export default defineConfig({
         OPSPILOT_WEB_SESSION_SECRET: process.env.OPSPILOT_WEB_SESSION_SECRET ?? "",
         OPSPILOT_WEB_OPERATOR_PASSPHRASE: process.env.OPSPILOT_WEB_OPERATOR_PASSPHRASE ?? "",
         OPSPILOT_WEB_VIEWER_PASSPHRASE: process.env.OPSPILOT_WEB_VIEWER_PASSPHRASE ?? "",
+        // v0.17: E2E_OIDC=1 signs in through the local test Keycloak (make oidc-up); otherwise passphrase sign-in.
+        ...(process.env.E2E_OIDC ? oidcWebSettings() : { OPSPILOT_WEB_AUTH_MODE: "passphrase" }),
       },
     },
   ],

@@ -76,11 +76,19 @@ Rules
 |---|---|---|
 | Ollama | `brew services` (native) | LLM + embeddings, Metal GPU |
 | PostgreSQL 17 + pgvector | Docker Compose (Colima) | all persistent state |
-| FastAPI (uvicorn) | `make dev` | REST API, background investigation runner |
+| FastAPI (uvicorn) | `make dev` | REST API; runs investigations itself in the default `EXECUTION_MODE=api` |
+| OpsPilot worker (optional, v0.17) | `make dev` / `make worker` when `EXECUTION_MODE=worker` | runs investigations, decisions, cancellations, checkpoint cleanup, alert intake and maintenance; the API only records work and reads |
 | MCP read server | child of API over stdio | read-only ops + knowledge tools |
 | MCP action server | child of API over stdio | approval-gated sandbox remediation |
 | Next.js | `make dev` | operator UI |
 | Prometheus Alertmanager (optional, v0.16) | yours, or `make alerts-up` locally | sends alert notifications to the API's webhook |
+| OIDC identity provider (optional, v0.17) | yours, or `make oidc-up` (Keycloak) locally | signs users in; the API verifies their access tokens |
+
+In worker mode the MCP children belong to the worker, which is the database's single execution owner (advisory lock
+and epoch fence, as before). The API wakes it with `NOTIFY opspilot_worker` in the same transaction that records the
+work; the worker also polls every 2 s, so a lost notification only delays work. The queue is the database itself:
+queued investigations without a lease, `resume_requested_at`, undelivered decision commands and
+`ops.checkpoint_cleanup` rows (D185–D188).
 
 MCP servers run as stdio children by default so no extra port is opened. Both can also be served
 over Streamable HTTP on 127.0.0.1 (`opspilot-mcp --transport streamable-http`) for use by other
@@ -145,6 +153,8 @@ See `RAG_PIPELINE.md`.
 | Tool error | Structured `is_error` result recorded as an evidence gap; transient errors retried by node retry policy. |
 | Budget exhausted | Graph routes to RCA with what it has; budget exhaustion recorded. |
 | API restart mid-run | Checkpoint persists; `POST /investigations/{id}/resume` continues from the last completed node. Paused (awaiting approval) runs survive untouched. |
+| Worker not running (worker mode) | The API accepts work up to `MAX_PENDING_INVESTIGATIONS` queued investigations (then `429`) and reports not ready (`worker` check). A started worker picks up everything queued. |
+| Worker loses ownership | It stops and exits 1 for its supervisor to restart; another owner takes over expired leases. |
 | Invalid LLM output | Schema validation; fabricated evidence IDs are dropped and counted; out-of-catalogue remediations are rejected. |
 
 ## 9. Evolution path
@@ -152,8 +162,8 @@ See `RAG_PIPELINE.md`.
 - Replace the simulator-backed MCP server with real adapters (Prometheus, Loki, Tempo, Argo CD) —
   the agents only see the tool contracts.
 - Swap the model via `LLM_MODEL` / provider; add a reranker behind the `Reranker` protocol.
-- Move the runner to a worker process (the checkpointer already makes runs resumable anywhere).
-- Add SSE for live timeline updates; OIDC for operator identity.
+- Several workers sharing one database (v0.17 added one worker process; one owner per database remains).
+- Add SSE for live timeline updates. (OIDC sign-in arrived in v0.17.)
 
 
 ## Visual Experience 2 presentation layer

@@ -16,7 +16,8 @@ The secrets that matter:
 ## Workflow
 
 ```bash
-make dev                 # API :8000 (logs .run/api.log), web :3000 (logs .run/web.log)
+make dev                 # API :8000 (logs .run/api.log), web :3000 (logs .run/web.log); worker too if EXECUTION_MODE=worker
+make worker              # v0.17: run the investigation worker in the foreground (EXECUTION_MODE=worker)
 make test                # 72 deterministic Python tests + web unit tests; needs only Postgres
 make lint                # ruff, mypy --strict, import-linter, eslint, tsc
 make test-live           # real-model tests (Ollama)
@@ -89,6 +90,18 @@ custom adapter is loaded whatever `.env` says. `E2E_ALERTS=1` (v0.16) accepts th
 `make alerts-up API_PORT=8100`, with the settings in `var/alerts/alerts.env`; `E2E_ALERT_MODE` picks `inbox`,
 `snapshot` (default) or `investigate`. Without it alert intake is off.
 
+v0.17: `E2E_WORKER=1` runs the E2E stack in worker mode (Playwright also starts `opspilot worker` against
+`opspilot_test` and waits for `/health/ready`); every spec should pass unchanged. `E2E_OIDC=1` signs in through the
+local Keycloak of `make oidc-up` (API settings from `var/oidc/oidc.env`, test users from `var/oidc/users.env`); run
+only `oidc.spec.ts` with it, because the other specs sign in with the passphrase:
+
+```bash
+make oidc-up
+E2E_OIDC=1 pnpm --dir apps/web exec playwright test oidc.spec.ts
+```
+
+Without `E2E_OIDC` the E2E API and web server are forced to token/passphrase mode whatever `.env` says.
+
 ### Local stores for custom adapters (v0.15)
 
 - `make search-up` (`ENGINE=elasticsearch`, the default, or `ENGINE=opensearch`) starts one engine on loopback
@@ -96,6 +109,14 @@ custom adapter is loaded whatever `.env` says. `E2E_ALERTS=1` (v0.16) accepts th
   synthetic incident's logs and writes `var/telemetry/<engine>.env` (0600). Only one engine runs at a time (each needs
   about 1 GiB). `make search-down` removes the container; there is no volume.
 - `make json-api-fixture` serves the synthetic JSON log API on 127.0.0.1:8143 for `infra/adapters/example.yaml`.
+
+### Local Keycloak (v0.17)
+
+- `make oidc-up` starts `quay.io/keycloak/keycloak:26.8.2` on 127.0.0.1:8180 (in-memory database, 1 GiB, no admin
+  account) with the `opspilot` realm written by `scripts/oidc_setup.py`, plus `var/oidc/oidc.env` (API and web
+  settings with a fresh client secret) and `var/oidc/users.env` (passwords of alice, bob and carol); all 0600 and never
+  printed. Restart the stack with `oidc.env` sourced. `make oidc-down` removes the container and the files.
+  See [OIDC.md](../setup/OIDC.md).
 
 ### Local Alertmanager (v0.16)
 

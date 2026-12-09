@@ -5,14 +5,18 @@
 // the operator role. The backend operator token is attached server-side only after these checks and is
 // never returned to the browser. Operator identity for decisions/cancellations comes from the session,
 // not from the request body.
+// v0.17 OIDC mode: every request carries the user's access token instead (refreshed here when it is about to expire);
+// the API verifies it and enforces roles itself. Approval decisions need the approver role.
 import type { NextRequest } from "next/server";
 import {
-  AuthError, assertSafeMutation, cookieValue, errorResponse, readSession, type Role, type Session,
+  AuthError, SESSION_COOKIE, assertSafeMutation, cookieAttributes, cookieValue, errorResponse, hasRole, readSession,
+  type Role, type Session,
 } from "@/lib/server/auth";
+import { refreshIfNeeded } from "@/lib/server/oidc";
 import { redact } from "@/lib/server/redact";
 
 const API = process.env.OPSPILOT_API_URL ?? "http://127.0.0.1:8000";
-const READABLE = /^(api\/v1\/(system|knowledge|incidents|investigations|approvals|connectors)(\/[\w\-./]*)?|api\/v1\/alerts(\/(status|[0-9a-f-]{36}(\/dismiss)?))?|health\/(live|ready|dependencies))$/;
+const READABLE = /^(api\/v1\/auth\/me|api\/v1\/(system|knowledge|incidents|investigations|approvals|connectors)(\/[\w\-./]*)?|api\/v1\/alerts(\/(status|[0-9a-f-]{36}(\/dismiss)?))?|health\/(live|ready|dependencies))$/;
 // v0.16: the alert inbox is readable and an operator may dismiss; the Alertmanager webhook is never proxied (Alertmanager
 // calls the API directly with its own token, and the browser must not be able to post alerts).
 
@@ -35,10 +39,9 @@ const MUTATIONS: Rule[] = [
   { pattern: /^api\/v1\/incidents\/[0-9a-f-]{36}\/investigations$/, role: "operator" },
   { pattern: /^api\/v1\/investigations\/[0-9a-f-]{36}\/resume$/, role: "operator" },
   { pattern: /^api\/v1\/investigations\/[0-9a-f-]{36}\/cancel$/, role: "operator", identity: "actor" },
-  { pattern: /^api\/v1\/approvals\/[0-9a-f-]{36}\/decision$/, role: "operator", identity: "decided_by" },
+  { pattern: /^api\/v1\/approvals\/[0-9a-f-]{36}\/decision$/, role: "approver", identity: "decided_by" },
   { pattern: /^api\/v1\/alerts\/[0-9a-f-]{36}\/dismiss$/, role: "operator" },
 ];
-const RANK: Record<Role, number> = { viewer: 0, operator: 1 };
 // Largest accepted request body: 8 MB of uploaded file text plus JSON escaping and metadata (the API re-checks
 // every per-file and total limit on the decoded content).
 const MAX_BODY_BYTES = 12 * 1024 * 1024;
@@ -49,11 +52,13 @@ function authenticate(req: Request): Session {
   return session;
 }
 
-async function upstream(req: NextRequest, joined: string, body: string | undefined): Promise<Response> {
+async function upstream(req: NextRequest, joined: string, body: string | undefined, session: Session): Promise<Response> {
   const headers: Record<string, string> = { "content-type": "application/json" };
   const rid = req.headers.get("x-request-id");
   if (rid && /^[\w-]{1,64}$/.test(rid)) headers["x-request-id"] = rid;
-  if (req.method === "POST") {
+  if (session.mode === "oidc") {
+    headers.authorization = `Bearer ${session.at ?? ""}`;  // the API verifies it (D189); never the operator token
+  } else if (req.method === "POST") {
     const token = process.env.OPERATOR_TOKEN ?? "";
     if (token.length < 16) throw new AuthError(503, "backend_auth_not_configured", "OPERATOR_TOKEN not configured");
     headers.authorization = `Bearer ${token}`;
@@ -82,13 +87,18 @@ async function handle(req: NextRequest, ctx: RouteContext<"/api/ops/[...path]">)
       return Response.json({ error: { class: "not_found", message: "unknown API path" } }, { status: 404 });
     }
     const session = authenticate(req);
-    if (req.method === "GET") return await upstream(req, joined, undefined);
+    const refreshed = await refreshIfNeeded(session);
+    const withCookie = (res: Response): Response => {
+      if (refreshed) res.headers.append("set-cookie", `${SESSION_COOKIE}=${refreshed}; ${cookieAttributes(req)}`);
+      return res;
+    };
+    if (req.method === "GET") return withCookie(await upstream(req, joined, undefined, session));
 
     const rule = MUTATIONS.find((r) => r.pattern.test(joined));
     if (!rule) return Response.json({ error: { class: "not_found", message: "unknown API path" } }, { status: 404 });
     assertSafeMutation(req, session);
-    if (RANK[session.role] < RANK[rule.role]) {
-      throw new AuthError(403, "forbidden", `role ${session.role} may not perform this operation`);
+    if (!hasRole(session, rule.role)) {
+      throw new AuthError(403, "forbidden", `this requires the ${rule.role} role`);
     }
     let payload: unknown = {};
     const declared = Number(req.headers.get("content-length") ?? "0");
@@ -102,7 +112,7 @@ async function handle(req: NextRequest, ctx: RouteContext<"/api/ops/[...path]">)
       throw new AuthError(415, "unsupported_media_type", "JSON object body required");
     }
     if (rule.identity) (payload as Record<string, unknown>)[rule.identity] = session.sub; // attributable, not spoofable
-    return await upstream(req, joined, JSON.stringify(payload));
+    return withCookie(await upstream(req, joined, JSON.stringify(payload), session));
   } catch (e) {
     if (e instanceof AuthError) return errorResponse(e);
     throw e;
