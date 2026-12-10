@@ -1422,4 +1422,11 @@ Choices made with the owner: per-provider scenarios plus hard variants; frozen s
   error hints, preview scope, Integrations card. `scripts/kubernetes_fixture.py` (`make k8s-fixture`, 8147).
 - Tests: `tests/unit/test_kubernetes_connector.py` (20) and `tests/unit/test_kubernetes_investigation.py` (2, real
   graph over CloudWatch + Kubernetes). Benchmark scenario CON-CW-K8S (fourteen scenarios).
+- Connected benchmark re-run (`opspilot-eval connected --trials 2`, 28 runs, `opspilot_test` re-embedded first):
+  CON-CW-K8S 2/2 top-1 (inventory-service 3.8.0 rollout, distractor not blamed, 0.95). CON-JAEGER fell to 0/2 top-1:
+  same diagnosis (payments-db pool exhaustion) but the title no longer names payment-service. Its tool answers and
+  evidence are identical to the previous run except one knowledge-base chunk ID (PM-2025-031, re-ingested), and no
+  code in this change reaches a Jaeger-only incident; recorded, not explained away. Runs were ~50% slower than the
+  previous run on the same machine (the running app shared it). All runs: top-1 0.929, top-3 1.000, citation validity
+  1.000, no remediation executed.
 - Not done: live verification against a real cluster (deferred by the user); StatefulSets/DaemonSets; Flux.
