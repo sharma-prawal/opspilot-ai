@@ -39,6 +39,7 @@ The same rules apply to every item:
 | v0.17.0 | Track C: opt-in background worker process and OIDC single sign-on with per-user roles and approver ≠ requester (Keycloak tested). Notes: [V0.17.0](releases/V0.17.0_NOTES.md) |
 | v0.18.0 | Track D: measured read-only RCA benchmark on 11 frozen connected and uploaded incidents (`make benchmark-connected`); agent unchanged. Notes: [V0.18.0](releases/V0.18.0_NOTES.md) |
 | v0.19.0 | Inferred-confidence cap for connected and uploaded incidents (D199), fixing the overconfidence found by the v0.18 benchmark; two more no-culprit benchmark scenarios (13). Notes: [V0.19.0](releases/V0.19.0_NOTES.md) |
+| v0.20.0 | Connected-incident creation reuses a recent matching preview (Track A P1, D200); `make evaluate` re-baselined with `qwen3.5:9b-q4_K_M`. Notes: [V0.20.0](releases/V0.20.0_NOTES.md) |
 
 Release notes for each version are in [`docs/releases/`](releases/).
 
@@ -229,7 +230,7 @@ messages changes things outside OpsPilot, so it is opt-in per destination.
 |---|---|---|
 | P1 | Opt-in live verification of Datadog, Azure Monitor and CloudWatch against a real, low-traffic account, following each guide's live-verification section | All three were verified only against synthetic fixtures. Live queries can incur provider charges, so they run only when an owner chooses to |
 | P1 | Verify Loki and Prometheus against a remote endpoint (multi-tenant Loki, Grafana Cloud, Thanos, Mimir or VictoriaMetrics) | Only local containers were tested |
-| P1 | Reuse preview results on create when the selection and window are unchanged and the preview is recent | Create re-runs every query today, which doubles the cost on billed providers **Implemented, not yet released (v0.20)**: a matching preview within `CONNECTED_PREVIEW_REUSE_SECONDS` (default 300) is reused once, decision D200 |
+| P1 | Reuse preview results on create when the selection and window are unchanged and the preview is recent | Create re-runs every query today, which doubles the cost on billed providers **Released in v0.20.0**: a matching preview within `CONNECTED_PREVIEW_REUSE_SECONDS` (default 300) is reused once, decision D200 |
 | P2 | Test connections automatically when the Integrations and intake pages load (rate-limited, cached) | "Not tested" is shown until someone clicks Test |
 | P2 | Show estimated query volume and recorded scan cost per snapshot | Logs Insights and Datadog bill by volume |
 
