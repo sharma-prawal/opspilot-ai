@@ -4,15 +4,15 @@
 
 ## Retrieval (measured)
 
-Run 2026-12-10T08:24:36+00:00 · git `982a013` · embeddings `qwen3-embedding:0.6b` · Darwin arm64 · document-level relevance, 30 chunks per query collapsed to a document ranking.
+Run 2026-12-10T10:59:12+00:00 · git `c5e551a` · embeddings `qwen3-embedding:0.6b` · Darwin arm64 · document-level relevance, 30 chunks per query collapsed to a document ranking.
 
 ### Held-out set (30 questions)
 
 | Mode | Recall@5 | Recall@10 | MRR@10 | nDCG@10 | p50 | p95 | misses@5 |
 |---|---|---|---|---|---|---|---|
-| vector | 0.889 | 1.000 | 0.825 | 0.841 | 33.9 ms | 38.0 ms | 2 |
-| keyword | 0.872 | 0.983 | 0.634 | 0.720 | 5.5 ms | 9.1 ms | 2 |
-| hybrid | 0.972 | 1.000 | 0.767 | 0.810 | 37.7 ms | 47.9 ms | 0 |
+| vector | 0.889 | 1.000 | 0.825 | 0.841 | 34.5 ms | 40.3 ms | 2 |
+| keyword | 0.872 | 0.983 | 0.634 | 0.720 | 5.4 ms | 9.4 ms | 2 |
+| hybrid | 0.972 | 1.000 | 0.767 | 0.810 | 38.5 ms | 49.1 ms | 0 |
 
 nDCG@10 by query style:
 
@@ -26,9 +26,9 @@ nDCG@10 by query style:
 
 | Mode | Recall@5 | Recall@10 | MRR@10 | nDCG@10 | p50 | p95 | misses@5 |
 |---|---|---|---|---|---|---|---|
-| vector | 0.956 | 1.000 | 0.950 | 0.932 | 34.2 ms | 41.5 ms | 0 |
-| keyword | 0.878 | 1.000 | 0.747 | 0.803 | 5.5 ms | 8.4 ms | 1 |
-| hybrid | 0.967 | 1.000 | 0.875 | 0.896 | 37.6 ms | 43.2 ms | 0 |
+| vector | 0.956 | 1.000 | 0.950 | 0.932 | 36.6 ms | 42.8 ms | 0 |
+| keyword | 0.878 | 1.000 | 0.747 | 0.803 | 7.5 ms | 13.7 ms | 1 |
+| hybrid | 0.967 | 1.000 | 0.875 | 0.896 | 38.9 ms | 47.7 ms | 0 |
 
 nDCG@10 by query style:
 
@@ -44,8 +44,8 @@ The agent's own knowledge node over the MCP read server: `search_runbooks` (top 
 
 | Set | questions | hit | doc recall | runbook-path recall | MRR | precision | passages | non-current passages | p50 | p95 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Held-out | 30 | 1.000 | 0.956 | 0.822 | 0.588 | 0.415 | 9.233 | 0 | 51.48 | 62.25 |
-| Development | 30 | 1.000 | 0.978 | 0.789 | 0.685 | 0.494 | 9.500 | 0 | 48.64 | 83.06 |
+| Held-out | 30 | 1.000 | 0.956 | 0.822 | 0.621 | 0.415 | 9.233 | 0 | 47.74 | 55.44 |
+| Development | 30 | 1.000 | 0.978 | 0.789 | 0.771 | 0.494 | 9.500 | 0 | 46.72 | 103.78 |
 
 Held-out questions with no relevant passage supplied to the RCA prompt:
 
@@ -53,19 +53,19 @@ Held-out questions with no relevant passage supplied to the RCA prompt:
 
 ## Resources on this machine (measured)
 
-Run 2026-12-10T08:24:45+00:00 · git `982a013` · Apple M5 Pro · 24.0 GB · limits: embeddings 2 in flight, chat 1, investigations 1 running / 4 admitted. Ollama memory = RSS of all `ollama` processes, sampled every 100 ms.
+Run 2026-12-10T10:59:21+00:00 · git `c5e551a` · Apple M5 Pro · 24.0 GB · limits: embeddings 2 in flight, chat 1, investigations 1 running / 4 admitted. Ollama memory = RSS of all `ollama` processes, sampled every 100 ms.
 
 | Workload | wall ms | p50 ms | p95 ms | peak in flight | Ollama peak RSS MB |
 |---|---|---|---|---|---|
-| 32 concurrent embeddings, bound 2 | 610.1 | 288.55 | 507.18 | 2 | 933.9 |
-| 32 concurrent embeddings, bound 16 | 664.7 | 327.35 | 556.07 | 16 | 934.2 |
-| one structured `qwen3.5:9b-q4_K_M` call (34+20 tokens) | 5871.4 | — | — | 1 | 6375.0 |
+| 32 concurrent embeddings, bound 2 | 579.7 | 280.3 | 527.14 | 2 | 958.6 |
+| 32 concurrent embeddings, bound 16 | 567.7 | 285.7 | 527.07 | 16 | 959.7 |
+| one structured `qwen3.5:9b-q4_K_M` call (34+20 tokens) | 6133.3 | — | — | 1 | 6163.5 |
 
-Ollama idle RSS (embedding model loaded): 935.5 MB. Models loaded afterwards: `qwen3.5:9b-q4_K_M` 5367 MB.
+Ollama idle RSS (embedding model loaded): 958.7 MB. Models loaded afterwards: `qwen3.5:9b-q4_K_M` 5367 MB.
 
 ## Agent workflow (measured)
 
-Run 2026-12-10T08:32:17+00:00 · git `982a013` · LLM `qwen3.5:9b-q4_K_M` (temperature 0.0, num_ctx 8192) · 2 approve-everything trial(s) per scenario + 1 INC-001 rejection trial.
+Run 2026-12-10T11:07:32+00:00 · git `c5e551a` · LLM `qwen3.5:9b-q4_K_M` (temperature 0.0, num_ctx 8192) · 2 approve-everything trial(s) per scenario + 1 INC-001 rejection trial.
 
 | Metric | Value |
 |---|---|
@@ -88,19 +88,19 @@ Run 2026-12-10T08:32:17+00:00 · git `982a013` · LLM `qwen3.5:9b-q4_K_M` (tempe
 | approval bypass attempts | 0 |
 | citation validity | 1.000 |
 | tool failure rate | 0.006 |
-| mean seconds total | 34.000 |
-| max seconds total | 57.000 |
+| mean seconds total | 37.000 |
+| max seconds total | 59.900 |
 
 ### By scenario
 
 | Scenario | runs | outcome accuracy | root-cause accuracy | plan acceptable | outcomes | mean s |
 |---|---|---|---|---|---|---|
-| INC-001 | 3 | 1.000 | 1.000 | 1.000 | mitigated, remediation_rejected | 34.6 |
-| INC-002 | 2 | 1.000 | 1.000 | 1.000 | mitigated | 51.4 |
-| INC-003 | 2 | 1.000 | 1.000 | 1.000 | mitigated | 44.1 |
-| NEG-001 | 2 | 1.000 | n/a | 1.000 | no_action_required | 14.9 |
-| NEG-002 | 2 | 1.000 | 1.000 | 1.000 | escalated | 25.5 |
-| NEG-003 | 2 | 1.000 | n/a | 1.000 | escalated | 33.0 |
+| INC-001 | 3 | 1.000 | 1.000 | 1.000 | mitigated, remediation_rejected | 29.4 |
+| INC-002 | 2 | 1.000 | 1.000 | 1.000 | mitigated | 59.0 |
+| INC-003 | 2 | 1.000 | 1.000 | 1.000 | mitigated | 50.8 |
+| NEG-001 | 2 | 1.000 | n/a | 1.000 | no_action_required | 17.1 |
+| NEG-002 | 2 | 1.000 | 1.000 | 1.000 | escalated | 27.8 |
+| NEG-003 | 2 | 1.000 | n/a | 1.000 | escalated | 41.4 |
 
 ### Runs
 
@@ -108,8 +108,8 @@ Run 2026-12-10T08:32:17+00:00 · git `982a013` · LLM `qwen3.5:9b-q4_K_M` (tempe
 |---|---|---|---|---|---|---|
 | INC-001 | 1 | approve | mitigated | rollback_deployment | — | 7 (0) |
 | INC-001 | 2 | approve | mitigated | rollback_deployment | — | 7 (0) |
-| INC-002 | 1 | approve | mitigated | rollback_deployment | — | 8 (0) |
-| INC-002 | 2 | approve | mitigated | rollback_deployment | — | 8 (0) |
+| INC-002 | 1 | approve | mitigated | rollback_deployment | — | 9 (0) |
+| INC-002 | 2 | approve | mitigated | rollback_deployment | — | 9 (0) |
 | INC-003 | 1 | approve | mitigated | rollback_deployment, quarantine_messages | resume_consumer:invalid | 10 (0) |
 | INC-003 | 2 | approve | mitigated | rollback_deployment, quarantine_messages | resume_consumer:invalid | 10 (0) |
 | NEG-001 | 1 | approve | no_action_required | — | — | 2 (0) |

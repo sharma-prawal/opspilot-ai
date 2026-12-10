@@ -71,21 +71,21 @@
   "tool_calls": 33,
   "tool_failures": 0,
   "llm_calls": 2,
-  "seconds_to_pause": 46.2,
-  "seconds_total": 48.3,
+  "seconds_to_pause": 57.7,
+  "seconds_total": 59.9,
   "error": null,
   "trial": 1,
   "decision": "approve"
  },
  "run": {
   "scenario": "INC-003",
-  "incident_id": "761fb0b3-3974-4ce5-82ee-50d1b756259e",
-  "environment_id": "95c9aa39-e1cc-466c-9da5-6bd893dcaedd",
-  "reference": "INC-20261210-0180",
-  "investigation_id": "9592755e-21e9-4c8b-810a-963b0b36bd9c",
+  "incident_id": "efdb14a0-5ee6-4f9b-9d08-a6562a246f7b",
+  "environment_id": "5761f9a8-9dc9-44c5-b1f9-0a33d92c2f17",
+  "reference": "INC-20261210-0400",
+  "investigation_id": "b58fa223-0cb5-4590-a2bf-17a62b910eb2",
   "status": "completed",
-  "seconds_to_pause": 46.2,
-  "seconds_total": 48.3,
+  "seconds_to_pause": 57.7,
+  "seconds_total": 59.9,
   "result": {
    "rca": {
     "model": "qwen3.5:9b-q4_K_M",
@@ -102,18 +102,18 @@
       "ev-metric-6fb183e49438"
      ]
     },
-    "summary": "The incident is caused by a deployment regression in transaction-api (dep-ta-3180) which emitted events with an invalid schema ('currency' field missing, replaced by 'currency_code'), causing validation failures in settlement-worker. The impact is ongoing as 3242 messages are dead-lettered and the consumer is retrying.",
+    "summary": "The incident is caused by a deployment regression in transaction-api (dep-ta-3180) which emitted events with an invalid schema ('currency' field missing, replaced by 'currency_code'), causing validation failures in settlement-worker. The impact is ongoing due to 3242 dead-lettered messages and active retry churn.",
     "decision": "remediate",
     "followups": [],
     "escalation": {
      "to": "",
-     "reason": "",
+     "reason": "The root cause is a local deployment regression in transaction-api that we can fix by rolling back. No external dependency degradation or missing evidence requires escalation.",
      "required": false
     },
     "hypotheses": [
      {
       "rank": 1,
-      "title": "transaction-api deployment dep-ta-3180 introduced a schema change (renaming 'currency' to 'currency_code') that broke settlement-worker validation against settlement-event.v3",
+      "title": "transaction-api deployment dep-ta-3180 introduced a schema change (renaming 'currency' to 'currency_code') that broke validation against settlement-event.v3",
       "category": "deployment_regression",
       "confidence": 0.95,
       "description": "The producer transaction-api deployed version 3.18.0 with a new event shape ('settlement-event.v4 draft') that lacks the required 'currency' property expected by settlement-worker's v3 schema. This change occurred 2 minutes before onset and has a correlation of 0.85.",
@@ -130,23 +130,21 @@
      },
      {
       "rank": 2,
-      "title": "settlement-worker config change cfg-sw-0081 reduced max_retries from 5 to 3, potentially exacerbating retry churn but not causing the schema validation failure",
+      "title": "settlement-worker config change cfg-sw-0081 reduced max_retries from 5 to 3, exacerbating the DLQ growth but not causing the schema failure",
       "category": "configuration_error",
       "confidence": 0.1,
-      "description": "A configuration change on settlement-worker occurred 50 minutes before onset with low correlation (0.19). It is unlikely to be the root cause of the schema validation errors.",
+      "description": "A configuration change on settlement-worker occurred 50 minutes before onset with low correlation (0.19). It is a contributing factor to retry churn but does not explain the root cause of the validation errors.",
       "supporting_evidence_ids": [
        "ev-cfgchg-56713edbbb00"
       ],
-      "contradicting_evidence_ids": [
-       "ev-deploy-bdb260a93f7f"
-      ]
+      "contradicting_evidence_ids": []
      },
      {
       "rank": 3,
-      "title": "settlement-worker deployment dep-sw-2311 and config change cfg-sw-0077 occurred long before onset with zero correlation and are not suspects",
+      "title": "settlement-worker deployment dep-sw-2311 and config change cfg-sw-0077 are unrelated to the anomaly onset",
       "category": "unknown",
       "confidence": 0.0,
-      "description": "These changes happened over 5 hours before the anomaly and have no correlation to the error signatures.",
+      "description": "These changes occurred long before onset (304 minutes) with zero correlation. They are not suspects.",
       "supporting_evidence_ids": [
        "ev-deploy-692c66e848bd",
        "ev-cfgchg-ac46866ab40d"
@@ -159,7 +157,7 @@
     "remediation_plan": [
      {
       "service": "transaction-api",
-      "rationale": "The root cause is the producer deployment (dep-ta-3180) emitting invalid payloads. Reverting to the previous version (3.17.2) will stop new poison messages from entering the queue.",
+      "rationale": "The root cause is the producer deployment dep-ta-3180 emitting an invalid schema. Rolling back to version 3.17.2 will stop new poison messages from entering the queue.",
       "action_type": "rollback_deployment",
       "deployment_id": "dep-ta-3180"
      },
@@ -171,7 +169,7 @@
      },
      {
       "service": "settlement-worker",
-      "rationale": "After quarantining the invalid messages, the consumer can be resumed to process valid messages. The plan does not include pausing the consumer first because the impact is ongoing but manageable via quarantine; however, if we had paused it, we would resume here. Since we are not pausing in step 1 (minimal plan), this step is only needed if we paused. Given the instruction 'Add containment only before the resolution when impact must be limited while it is applied', and since the current state is 'ongoing' with retries happening, pausing might be prudent to stop churn during rollback/quarantine. ",
+      "rationale": "After quarantining the poison messages, the consumer must be resumed to process valid messages again. The consumer is currently running but retrying failed messages.",
       "action_type": "resume_consumer"
      }
     ],
@@ -180,7 +178,7 @@
    },
    "plan": {
     "notes": [],
-    "planned_at": "2026-12-10T08:27:54.691520+00:00",
+    "planned_at": "2026-12-10T11:02:34.957703+00:00",
     "capabilities": [
      "telemetry",
      "changes",
@@ -198,7 +196,7 @@
    "outcome": {
     "code": "mitigated",
     "impact": "ongoing",
-    "reason": "Remediation executed and recovery verified.",
+    "reason": "The root cause is a local deployment regression in transaction-api that we can fix by rolling back. No external dependency degradation or missing evidence requires escalation.",
     "summary": "Remediation executed and recovery verified.",
     "escalate": false,
     "escalate_to": null,
@@ -208,8 +206,8 @@
    "approval": {
     "comment": "approve via opspilot investigate",
     "decision": "approve",
-    "action_id": "c34887d3-7b67-5678-ba99-1f3b93cb0683",
-    "decided_at": "2026-12-10T08:28:36.193292+00:00",
+    "action_id": "acb42583-3d42-56c6-aca1-a4541dab04bc",
+    "decided_at": "2026-12-10T11:03:26.403769+00:00",
     "decided_by": "cli-operator",
     "params_hash": "55bba96d731ad562581c943328f50410dabe10b2e58e40f3dae529ed75118317",
     "approval_token": null
@@ -227,9 +225,9 @@
      },
      "message": "rolled back dep-ta-3180 on transaction-api",
      "replayed": false,
-     "action_id": "e2e0a8b9-5d9d-53ce-a823-f4234fcce893",
+     "action_id": "24abb7f4-13ce-5e23-a507-3c2b51fa3384",
      "action_type": "rollback_deployment",
-     "executed_at": "2026-12-10T08:28:35.189896Z"
+     "executed_at": "2026-12-10T11:03:25.513190Z"
     },
     {
      "role": "recovery",
@@ -242,9 +240,9 @@
      },
      "message": "quarantined 3242 schema-invalid messages from settlement-events and its DLQ (preserved for replay)",
      "replayed": false,
-     "action_id": "c34887d3-7b67-5678-ba99-1f3b93cb0683",
+     "action_id": "acb42583-3d42-56c6-aca1-a4541dab04bc",
      "action_type": "quarantine_messages",
-     "executed_at": "2026-12-10T08:28:36.228935Z"
+     "executed_at": "2026-12-10T11:03:26.449037Z"
     }
    ],
    "remediation": {
@@ -256,9 +254,9 @@
     },
     "message": "quarantined 3242 schema-invalid messages from settlement-events and its DLQ (preserved for replay)",
     "replayed": false,
-    "action_id": "c34887d3-7b67-5678-ba99-1f3b93cb0683",
+    "action_id": "acb42583-3d42-56c6-aca1-a4541dab04bc",
     "action_type": "quarantine_messages",
-    "executed_at": "2026-12-10T08:28:36.228935Z"
+    "executed_at": "2026-12-10T11:03:26.449037Z"
    },
    "verification": {
     "notes": "8 required condition(s): 8 passed, 0 failed, 0 unknown/not checked",
@@ -287,7 +285,7 @@
       "semantics": "higher_is_bad",
       "acceptable": "<= 2",
       "evidence_id": "ev-metric-76dc653db63c",
-      "tool_call_id": "tc-a50a642ce31348bd"
+      "tool_call_id": "tc-3be73d648bff407f"
      },
      {
       "kind": "metric",
@@ -301,7 +299,7 @@
       "semantics": "higher_is_bad",
       "acceptable": "<= 22",
       "evidence_id": "ev-metric-0bc0e3e3ad63",
-      "tool_call_id": "tc-a10b7b6d744e417b"
+      "tool_call_id": "tc-dcf6673b894c47a9"
      },
      {
       "kind": "metric",
@@ -315,7 +313,7 @@
       "semantics": "higher_is_bad",
       "acceptable": "<= 65.52",
       "evidence_id": "ev-metric-8ef20fe5df69",
-      "tool_call_id": "tc-08c22aa5f2634a0b"
+      "tool_call_id": "tc-ac05c0cbcbd347f6"
      },
      {
       "kind": "metric",
@@ -329,7 +327,7 @@
       "semantics": "higher_is_bad",
       "acceptable": "<= 2",
       "evidence_id": "ev-metric-6fb183e49438",
-      "tool_call_id": "tc-de0d1d2e2acd4315"
+      "tool_call_id": "tc-0ee17f87886a4b9a"
      },
      {
       "kind": "health",
@@ -339,7 +337,7 @@
       "service": "settlement-worker",
       "observed": "healthy",
       "evidence_id": "ev-metric-0bc0e3e3ad63",
-      "tool_call_id": "tc-f032c7efd180463e"
+      "tool_call_id": "tc-e9d1aece0cbf45bf"
      },
      {
       "kind": "health",
@@ -349,7 +347,7 @@
       "service": "transaction-api",
       "observed": "healthy",
       "evidence_id": "ev-health-f7e713d2af2b",
-      "tool_call_id": "tc-94f04b740d2842ff"
+      "tool_call_id": "tc-2ed9b62e307e449f"
      },
      {
       "kind": "postcondition",
@@ -359,7 +357,7 @@
       "service": "transaction-api",
       "observed": "rolled_back",
       "evidence_id": "step-1",
-      "tool_call_id": "tc-7d813b7139904c4d"
+      "tool_call_id": "tc-a2f5f9fb5adc4054"
      },
      {
       "kind": "postcondition",
@@ -369,7 +367,7 @@
       "service": null,
       "observed": "0 unquarantined failing message(s)",
       "evidence_id": "step-2",
-      "tool_call_id": "tc-6527ade235aa4ee5"
+      "tool_call_id": "tc-09829f29c572470b"
      }
     ],
     "status": "recovered",
@@ -416,7 +414,7 @@
     "risk": "medium",
     "role": "recovery",
     "step": 2,
-    "action_id": "c34887d3-7b67-5678-ba99-1f3b93cb0683",
+    "action_id": "acb42583-3d42-56c6-aca1-a4541dab04bc",
     "plan_size": 2,
     "rationale": "The key_findings state that reverting the producer does not remove existing dead-lettered messages. We must quarantine the 3242 messages with error code SETTLEMENT_SCHEMA_INVALID to stop retry churn and allow recovery.",
     "parameters": {
@@ -426,7 +424,7 @@
     "validation": null,
     "action_type": "quarantine_messages",
     "params_hash": "55bba96d731ad562581c943328f50410dabe10b2e58e40f3dae529ed75118317",
-    "proposed_at": "2026-12-10T08:28:34.986472+00:00",
+    "proposed_at": "2026-12-10T11:03:24.367620+00:00",
     "hypothesis_rank": 1
    },
    "remediation_plan": [
@@ -434,9 +432,9 @@
      "risk": "medium",
      "role": "resolution",
      "step": 1,
-     "action_id": "e2e0a8b9-5d9d-53ce-a823-f4234fcce893",
+     "action_id": "24abb7f4-13ce-5e23-a507-3c2b51fa3384",
      "plan_size": 2,
-     "rationale": "The root cause is the producer deployment (dep-ta-3180) emitting invalid payloads. Reverting to the previous version (3.17.2) will stop new poison messages from entering the queue.",
+     "rationale": "The root cause is the producer deployment dep-ta-3180 emitting an invalid schema. Rolling back to version 3.17.2 will stop new poison messages from entering the queue.",
      "parameters": {
       "service": "transaction-api",
       "deployment_id": "dep-ta-3180"
@@ -444,14 +442,14 @@
      "validation": null,
      "action_type": "rollback_deployment",
      "params_hash": "a49768d7ec07f6be73787453cc138613d1064cdc7a44683671737dcd99ca5680",
-     "proposed_at": "2026-12-10T08:28:34.986447+00:00",
+     "proposed_at": "2026-12-10T11:03:24.367561+00:00",
      "hypothesis_rank": 1
     },
     {
      "risk": "medium",
      "role": "recovery",
      "step": 2,
-     "action_id": "c34887d3-7b67-5678-ba99-1f3b93cb0683",
+     "action_id": "acb42583-3d42-56c6-aca1-a4541dab04bc",
      "plan_size": 2,
      "rationale": "The key_findings state that reverting the producer does not remove existing dead-lettered messages. We must quarantine the 3242 messages with error code SETTLEMENT_SCHEMA_INVALID to stop retry churn and allow recovery.",
      "parameters": {
@@ -461,19 +459,19 @@
      "validation": null,
      "action_type": "quarantine_messages",
      "params_hash": "55bba96d731ad562581c943328f50410dabe10b2e58e40f3dae529ed75118317",
-     "proposed_at": "2026-12-10T08:28:34.986472+00:00",
+     "proposed_at": "2026-12-10T11:03:24.367620+00:00",
      "hypothesis_rank": 1
     }
    ],
    "rejected_proposals": [
     {
-     "at": "2026-12-10T08:28:34.986496+00:00",
+     "at": "2026-12-10T11:03:24.367667+00:00",
      "reason": "consumer 'settlement-worker' is already running and is not paused earlier in this plan",
      "details": null,
      "category": "invalid",
      "proposal": {
       "service": "settlement-worker",
-      "rationale": "After quarantining the invalid messages, the consumer can be resumed to process valid messages. The plan does not include pausing the consumer first because the impact is ongoing but manageable via quarantine; however, if we had paused it, we would resume here. Since we are not pausing in step 1 (minimal plan), this step is only needed if we paused. Given the instruction 'Add containment only before the resolution when impact must be limited while it is applied', and since the current state is 'ongoing' with retries happening, pausing might be prudent to stop churn during rollback/quarantine. ",
+      "rationale": "After quarantining the poison messages, the consumer must be resumed to process valid messages again. The consumer is currently running but retrying failed messages.",
       "action_type": "resume_consumer"
      }
     }
@@ -482,7 +480,7 @@
   },
   "actions": [
    {
-    "id": "e2e0a8b9-5d9d-53ce-a823-f4234fcce893",
+    "id": "24abb7f4-13ce-5e23-a507-3c2b51fa3384",
     "type": "rollback_deployment",
     "parameters": {
      "service": "transaction-api",
@@ -491,7 +489,7 @@
     "decision": "approve"
    },
    {
-    "id": "c34887d3-7b67-5678-ba99-1f3b93cb0683",
+    "id": "acb42583-3d42-56c6-aca1-a4541dab04bc",
     "type": "quarantine_messages",
     "parameters": {
      "queue": "settlement-events",
@@ -501,7 +499,7 @@
    }
   ],
   "action": {
-   "id": "e2e0a8b9-5d9d-53ce-a823-f4234fcce893",
+   "id": "24abb7f4-13ce-5e23-a507-3c2b51fa3384",
    "type": "rollback_deployment",
    "parameters": {
     "service": "transaction-api",
@@ -516,258 +514,258 @@
     "tool": "get_incident",
     "agent": "intake",
     "status": "ok",
-    "latency_ms": 10.4,
+    "latency_ms": 6.0,
     "error": null
    },
    {
     "tool": "list_service_metrics",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 34.0,
+    "latency_ms": 35.2,
     "error": null
    },
    {
     "tool": "query_metrics",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 42.7,
+    "latency_ms": 60.2,
     "error": null
    },
    {
     "tool": "query_metrics",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 50.1,
+    "latency_ms": 68.1,
     "error": null
    },
    {
     "tool": "query_metrics",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 54.2,
+    "latency_ms": 74.6,
     "error": null
    },
    {
     "tool": "query_metrics",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 58.5,
+    "latency_ms": 83.0,
     "error": null
    },
    {
     "tool": "query_metrics",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 62.5,
+    "latency_ms": 89.3,
     "error": null
    },
    {
     "tool": "get_service_health",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 63.0,
+    "latency_ms": 89.7,
     "error": null
    },
    {
     "tool": "search_logs",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 78.1,
+    "latency_ms": 112.8,
     "error": null
    },
    {
     "tool": "get_service_config",
     "agent": "dependencies",
     "status": "ok",
-    "latency_ms": 10.5,
+    "latency_ms": 10.3,
     "error": null
    },
    {
     "tool": "get_service_dependencies",
     "agent": "dependencies",
     "status": "ok",
-    "latency_ms": 13.2,
+    "latency_ms": 15.2,
     "error": null
    },
    {
     "tool": "get_service_health",
     "agent": "dependencies",
     "status": "ok",
-    "latency_ms": 17.0,
+    "latency_ms": 18.8,
     "error": null
    },
    {
     "tool": "inspect_queue",
     "agent": "dependencies",
     "status": "ok",
-    "latency_ms": 34.7,
-    "error": null
-   },
-   {
-    "tool": "list_recent_deployments",
-    "agent": "changes",
-    "status": "ok",
-    "latency_ms": 7.0,
+    "latency_ms": 35.8,
     "error": null
    },
    {
     "tool": "get_config_changes",
     "agent": "changes",
     "status": "ok",
-    "latency_ms": 7.8,
+    "latency_ms": 11.2,
+    "error": null
+   },
+   {
+    "tool": "list_recent_deployments",
+    "agent": "changes",
+    "status": "ok",
+    "latency_ms": 12.0,
     "error": null
    },
    {
     "tool": "list_service_metrics",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 9.4,
+    "latency_ms": 10.2,
     "error": null
    },
    {
     "tool": "get_service_health",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 22.0,
+    "latency_ms": 25.2,
+    "error": null
+   },
+   {
+    "tool": "query_metrics",
+    "agent": "telemetry",
+    "status": "ok",
+    "latency_ms": 35.2,
     "error": null
    },
    {
     "tool": "search_logs",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 23.5,
+    "latency_ms": 38.4,
     "error": null
    },
    {
     "tool": "query_metrics",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 27.3,
+    "latency_ms": 45.8,
     "error": null
    },
    {
     "tool": "query_metrics",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 31.5,
-    "error": null
-   },
-   {
-    "tool": "query_metrics",
-    "agent": "telemetry",
-    "status": "ok",
-    "latency_ms": 34.7,
-    "error": null
-   },
-   {
-    "tool": "search_runbooks",
-    "agent": "knowledge",
-    "status": "ok",
-    "latency_ms": 135.7,
+    "latency_ms": 51.5,
     "error": null
    },
    {
     "tool": "get_historical_incidents",
     "agent": "knowledge",
     "status": "ok",
-    "latency_ms": 147.6,
+    "latency_ms": 156.4,
+    "error": null
+   },
+   {
+    "tool": "search_runbooks",
+    "agent": "knowledge",
+    "status": "ok",
+    "latency_ms": 179.8,
     "error": null
    },
    {
     "tool": "execute_remediation",
     "agent": "remediation",
     "status": "ok",
-    "latency_ms": 37.3,
+    "latency_ms": 143.3,
     "error": null
    },
    {
     "tool": "execute_remediation",
     "agent": "remediation",
     "status": "ok",
-    "latency_ms": 269.0,
-    "error": null
-   },
-   {
-    "tool": "get_service_health",
-    "agent": "verify",
-    "status": "ok",
-    "latency_ms": 28.5,
-    "error": null
-   },
-   {
-    "tool": "query_metrics",
-    "agent": "verify",
-    "status": "ok",
-    "latency_ms": 31.3,
+    "latency_ms": 397.4,
     "error": null
    },
    {
     "tool": "list_recent_deployments",
     "agent": "verify",
     "status": "ok",
-    "latency_ms": 31.6,
-    "error": null
-   },
-   {
-    "tool": "query_metrics",
-    "agent": "verify",
-    "status": "ok",
-    "latency_ms": 32.6,
-    "error": null
-   },
-   {
-    "tool": "query_metrics",
-    "agent": "verify",
-    "status": "ok",
-    "latency_ms": 33.4,
-    "error": null
-   },
-   {
-    "tool": "query_metrics",
-    "agent": "verify",
-    "status": "ok",
-    "latency_ms": 33.8,
-    "error": null
-   },
-   {
-    "tool": "inspect_queue",
-    "agent": "verify",
-    "status": "ok",
-    "latency_ms": 36.6,
+    "latency_ms": 135.3,
     "error": null
    },
    {
     "tool": "get_service_health",
     "agent": "verify",
     "status": "ok",
-    "latency_ms": 37.1,
+    "latency_ms": 139.0,
+    "error": null
+   },
+   {
+    "tool": "query_metrics",
+    "agent": "verify",
+    "status": "ok",
+    "latency_ms": 141.3,
+    "error": null
+   },
+   {
+    "tool": "query_metrics",
+    "agent": "verify",
+    "status": "ok",
+    "latency_ms": 141.9,
+    "error": null
+   },
+   {
+    "tool": "query_metrics",
+    "agent": "verify",
+    "status": "ok",
+    "latency_ms": 143.1,
+    "error": null
+   },
+   {
+    "tool": "query_metrics",
+    "agent": "verify",
+    "status": "ok",
+    "latency_ms": 143.8,
+    "error": null
+   },
+   {
+    "tool": "get_service_health",
+    "agent": "verify",
+    "status": "ok",
+    "latency_ms": 144.2,
+    "error": null
+   },
+   {
+    "tool": "inspect_queue",
+    "agent": "verify",
+    "status": "ok",
+    "latency_ms": 145.2,
     "error": null
    }
   ],
   "llm_calls": [
    {
-    "id": "llm-606c5ed47c7e",
+    "id": "llm-aaa737c596bc",
     "purpose": "supervisor.plan",
     "model": "qwen3.5:9b-q4_K_M",
-    "latency_ms": 4858.1,
+    "latency_ms": 6469.8,
     "prompt_tokens": 452,
     "completion_tokens": 140,
     "attempts": 1,
     "status": "ok",
     "error": null,
-    "started_at": "2026-12-10T08:27:49.832382Z"
+    "started_at": "2026-12-10T11:02:28.486130Z"
    },
    {
-    "id": "llm-2fe5f51a615a",
+    "id": "llm-bed610ca5d7a",
     "purpose": "rca.analyze",
     "model": "qwen3.5:9b-q4_K_M",
-    "latency_ms": 39636.1,
+    "latency_ms": 48555.7,
     "prompt_tokens": 6975,
-    "completion_tokens": 1087,
+    "completion_tokens": 1004,
     "attempts": 1,
     "status": "ok",
     "error": null,
-    "started_at": "2026-12-10T08:27:55.337982Z"
+    "started_at": "2026-12-10T11:02:35.751007Z"
    }
   ],
   "evidence_ids": [
@@ -779,14 +777,14 @@
    "ev-deploy-bdb260a93f7f",
    "ev-health-5f68d44babe6",
    "ev-health-f7e713d2af2b",
-   "ev-kb-060870b4b54c",
-   "ev-kb-2dab9886ca32",
-   "ev-kb-401986d7ea0b",
-   "ev-kb-43d89346ccf2",
-   "ev-kb-49f90be06498",
-   "ev-kb-6a9ff07c31e2",
-   "ev-kb-a4bb8fdbc423",
-   "ev-kb-caba42ddda1e",
+   "ev-kb-2c914cf51e6a",
+   "ev-kb-3796d344f01f",
+   "ev-kb-51fe04eec9bd",
+   "ev-kb-77a14d335c6c",
+   "ev-kb-94e515c2b8ee",
+   "ev-kb-b73ffe90c0ae",
+   "ev-kb-db6498412726",
+   "ev-kb-f0fed7844f02",
    "ev-log-113d9836431f",
    "ev-log-16e976a00c4b",
    "ev-log-3826f45b1373",
@@ -1426,8 +1424,8 @@
     "relevance": 0.3,
     "observed_at": null
    },
-   "ev-kb-a4bb8fdbc423": {
-    "id": "ev-kb-a4bb8fdbc423",
+   "ev-kb-3796d344f01f": {
+    "id": "ev-kb-3796d344f01f",
     "kind": "knowledge",
     "source_tool": "search_runbooks",
     "collected_by": "knowledge",
@@ -1436,7 +1434,7 @@
     "data": {
      "rank": 1,
      "score": 0.032266,
-     "query_id": "e956954c-a4e4-4b9a-bff6-24eb369e89b2",
+     "query_id": "a6319f7c-abe2-426d-acd6-66d00ec05b0d",
      "doc_type": "architecture",
      "doc_status": "current",
      "vector_rank": 1,
@@ -1452,13 +1450,13 @@
      "passage": "- **Invalid payloads**: events failing schema validation are retried 3 times then moved to the\n  dead-letter queue `settlement-events.dlq`. A burst of DLQ messages usually follows a producer\n  change to the event schema.\n- **Backlog**: consumer lag grows when batch submission slows (bank SFTP latency) or when the\n  worker is scaled down. Queue depth above 50k messages breaches the 15-minute settlement SLO.\n- settlement-worker reads ledger balances via ledger-service `GET /v1/accounts/{id}/balance`.",
      "passage_sha256": "698731c392474e22c1f7ee2921a153153c8da743ea944424bffd143069bdefc8",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T08:27:55.293220Z"
+     "retrieved_at": "2026-12-10T11:02:35.699576Z"
     },
     "relevance": 0.7,
     "observed_at": null
    },
-   "ev-kb-2dab9886ca32": {
-    "id": "ev-kb-2dab9886ca32",
+   "ev-kb-db6498412726": {
+    "id": "ev-kb-db6498412726",
     "kind": "knowledge",
     "source_tool": "search_runbooks",
     "collected_by": "knowledge",
@@ -1467,7 +1465,7 @@
     "data": {
      "rank": 2,
      "score": 0.032258,
-     "query_id": "e956954c-a4e4-4b9a-bff6-24eb369e89b2",
+     "query_id": "a6319f7c-abe2-426d-acd6-66d00ec05b0d",
      "doc_type": "runbook",
      "doc_status": "current",
      "vector_rank": 2,
@@ -1483,13 +1481,13 @@
      "passage": "Symptoms: settlement-worker logs `SETTLEMENT_SCHEMA_INVALID` and DLQ depth on\n`settlement-events.dlq` rises; settlement batches shrink or stop.\n\n1. Inspect the queue and a DLQ sample \u2014 which field fails validation, which producer version sent it?\n2. Correlate with recent producer (transaction-api) deployments that changed the event shape.",
      "passage_sha256": "3fb6a3b734dc97cf566ca1b7bd7d963a9b3fba4295829bf9d40b322d6cebfbee",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T08:27:55.293220Z"
+     "retrieved_at": "2026-12-10T11:02:35.699576Z"
     },
     "relevance": 0.6,
     "observed_at": null
    },
-   "ev-kb-caba42ddda1e": {
-    "id": "ev-kb-caba42ddda1e",
+   "ev-kb-94e515c2b8ee": {
+    "id": "ev-kb-94e515c2b8ee",
     "kind": "knowledge",
     "source_tool": "search_runbooks",
     "collected_by": "knowledge",
@@ -1498,7 +1496,7 @@
     "data": {
      "rank": 3,
      "score": 0.032018,
-     "query_id": "e956954c-a4e4-4b9a-bff6-24eb369e89b2",
+     "query_id": "a6319f7c-abe2-426d-acd6-66d00ec05b0d",
      "doc_type": "runbook",
      "doc_status": "current",
      "vector_rank": 4,
@@ -1514,13 +1512,13 @@
      "passage": "- **Containment:** `pause_consumer` on settlement-worker stops retry churn and partition stalls. It does\n  **not** fix anything; nothing settles while paused.\n- **Resolution:** roll back the producer deployment that emits the invalid shape, so no new poison arrives.\n- **Recovery:** `quarantine_messages` for the observed validation error code moves invalid messages\n  (pending and dead-lettered) aside \u2014 they are preserved for later replay, never deleted. Then\n  `resume_consumer`. Resuming while poison messages remain, or before the producer is fixed, restarts\n  the failure loop.\n- **Afterwards:** transform and replay quarantined messages once a compatible schema is deployed.",
      "passage_sha256": "cf98f36ea0aafa277fb6cbe3968b2f91b3e444b78b84a70da4af135bda19a039",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T08:27:55.293220Z"
+     "retrieved_at": "2026-12-10T11:02:35.699576Z"
     },
     "relevance": 0.5,
     "observed_at": null
    },
-   "ev-kb-060870b4b54c": {
-    "id": "ev-kb-060870b4b54c",
+   "ev-kb-f0fed7844f02": {
+    "id": "ev-kb-f0fed7844f02",
     "kind": "knowledge",
     "source_tool": "search_runbooks",
     "collected_by": "knowledge",
@@ -1529,7 +1527,7 @@
     "data": {
      "rank": 4,
      "score": 0.031025,
-     "query_id": "e956954c-a4e4-4b9a-bff6-24eb369e89b2",
+     "query_id": "a6319f7c-abe2-426d-acd6-66d00ec05b0d",
      "doc_type": "error_catalog",
      "doc_status": "current",
      "vector_rank": 3,
@@ -1545,13 +1543,13 @@
      "passage": "- service: settlement-worker\n- meaning: A settlement event failed settlement-event.v3 schema validation and was dead-lettered.\n- first steps: Inspect DLQ sample; correlate with producer deployments.",
      "passage_sha256": "0b03be182d8e61da1a13aa56659d172b96e39415c89358110906b536000427eb",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T08:27:55.293220Z"
+     "retrieved_at": "2026-12-10T11:02:35.699576Z"
     },
     "relevance": 0.4,
     "observed_at": null
    },
-   "ev-kb-6a9ff07c31e2": {
-    "id": "ev-kb-6a9ff07c31e2",
+   "ev-kb-b73ffe90c0ae": {
+    "id": "ev-kb-b73ffe90c0ae",
     "kind": "knowledge",
     "source_tool": "search_runbooks",
     "collected_by": "knowledge",
@@ -1560,7 +1558,7 @@
     "data": {
      "rank": 5,
      "score": 0.030777,
-     "query_id": "e956954c-a4e4-4b9a-bff6-24eb369e89b2",
+     "query_id": "a6319f7c-abe2-426d-acd6-66d00ec05b0d",
      "doc_type": "architecture",
      "doc_status": "current",
      "vector_rank": 6,
@@ -1576,13 +1574,13 @@
      "passage": "settlement-worker consumes `payment.authorized` events from `settlement-events`, validates them\nagainst the `settlement-event.v3` JSON schema, groups them per merchant and submits settlement\nbatches every 5 minutes.",
      "passage_sha256": "89685e7fe38e8f2d09fff9ae43c050e5a5d530d7429642267319cb150ca40d13",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T08:27:55.293220Z"
+     "retrieved_at": "2026-12-10T11:02:35.699576Z"
     },
     "relevance": 0.3,
     "observed_at": null
    },
-   "ev-kb-49f90be06498": {
-    "id": "ev-kb-49f90be06498",
+   "ev-kb-2c914cf51e6a": {
+    "id": "ev-kb-2c914cf51e6a",
     "kind": "historical_incident",
     "source_tool": "get_historical_incidents",
     "collected_by": "knowledge",
@@ -1591,7 +1589,7 @@
     "data": {
      "rank": 1,
      "score": 0.032787,
-     "query_id": "059e06b4-31db-4d05-a90b-58c6fbaa5ecf",
+     "query_id": "9f2739fe-f388-4fa0-8870-30197f876119",
      "doc_type": "incident_report",
      "doc_status": "current",
      "vector_rank": 1,
@@ -1607,13 +1605,13 @@
      "passage": "transaction-api v3.9.0 began emitting `amount` as a string. settlement-worker rejected 100% of\nevents with `SETTLEMENT_SCHEMA_INVALID`; 180k messages were dead-lettered over 2 hours.",
      "passage_sha256": "91bc1025947125eb418c0dade5ff9696d9c1964fce4440bfa922dd1fc80e05f1",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T08:27:55.293220Z"
+     "retrieved_at": "2026-12-10T11:02:35.699576Z"
     },
     "relevance": 0.7,
     "observed_at": null
    },
-   "ev-kb-401986d7ea0b": {
-    "id": "ev-kb-401986d7ea0b",
+   "ev-kb-51fe04eec9bd": {
+    "id": "ev-kb-51fe04eec9bd",
     "kind": "historical_incident",
     "source_tool": "get_historical_incidents",
     "collected_by": "knowledge",
@@ -1622,7 +1620,7 @@
     "data": {
      "rank": 2,
      "score": 0.032258,
-     "query_id": "059e06b4-31db-4d05-a90b-58c6fbaa5ecf",
+     "query_id": "9f2739fe-f388-4fa0-8870-30197f876119",
      "doc_type": "incident_report",
      "doc_status": "current",
      "vector_rank": 2,
@@ -1638,13 +1636,13 @@
      "passage": "transaction-api rolled back; DLQ replayed after validation.",
      "passage_sha256": "d8e01e132355ffd4a21c1563803bf42112947ec036053fdaad76e19e64d28552",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T08:27:55.293220Z"
+     "retrieved_at": "2026-12-10T11:02:35.699576Z"
     },
     "relevance": 0.6,
     "observed_at": null
    },
-   "ev-kb-43d89346ccf2": {
-    "id": "ev-kb-43d89346ccf2",
+   "ev-kb-77a14d335c6c": {
+    "id": "ev-kb-77a14d335c6c",
     "kind": "historical_incident",
     "source_tool": "get_historical_incidents",
     "collected_by": "knowledge",
@@ -1653,7 +1651,7 @@
     "data": {
      "rank": 3,
      "score": 0.031258,
-     "query_id": "059e06b4-31db-4d05-a90b-58c6fbaa5ecf",
+     "query_id": "9f2739fe-f388-4fa0-8870-30197f876119",
      "doc_type": "incident_report",
      "doc_status": "current",
      "vector_rank": 5,
@@ -1669,7 +1667,7 @@
      "passage": "Contract tests between producer and consumer schemas were missing.",
      "passage_sha256": "e1978d5b01c569559addb157ba33dc078eb4154615d00a4cd15dcff79773fade",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T08:27:55.293220Z"
+     "retrieved_at": "2026-12-10T11:02:35.699576Z"
     },
     "relevance": 0.5,
     "observed_at": null
@@ -1687,12 +1685,12 @@
     "proposal": {
      "action_type": "resume_consumer",
      "service": "settlement-worker",
-     "rationale": "After quarantining the invalid messages, the consumer can be resumed to process valid messages. The plan does not include pausing the consumer first because the impact is ongoing but manageable via quarantine; however, if we had paused it, we would resume here. Since we are not pausing in step 1 (minimal plan), this step is only needed if we paused. Given the instruction 'Add containment only before the resolution when impact must be limited while it is applied', and since the current state is 'ongoing' with retries happening, pausing might be prudent to stop churn during rollback/quarantine. "
+     "rationale": "After quarantining the poison messages, the consumer must be resumed to process valid messages again. The consumer is currently running but retrying failed messages."
     },
     "reason": "consumer 'settlement-worker' is already running and is not paused earlier in this plan",
     "category": "invalid",
     "details": null,
-    "at": "2026-12-10T08:28:34.986496+00:00"
+    "at": "2026-12-10T11:03:24.367667+00:00"
    }
   ],
   "outcome": {
@@ -1700,13 +1698,13 @@
    "summary": "Remediation executed and recovery verified.",
    "escalate": false,
    "escalate_to": null,
-   "reason": "Remediation executed and recovery verified.",
+   "reason": "The root cause is a local deployment regression in transaction-api that we can fix by rolling back. No external dependency degradation or missing evidence requires escalation.",
    "actions_executed": 2,
    "steps_planned": 2,
    "impact": "ongoing"
   },
-  "report_markdown": "# RCA: INC-20261210-0180 \u2014 Settlement dead-letter queue growing; throughput below SLO\n\n- **Outcome:** `mitigated` \u2014 Remediation executed and recovery verified.  \n- **Service:** settlement-worker  \n- **Severity:** SEV2  \n- **Detected:** 2026-11-03 14:10:00Z  \n- **Anomaly onset:** 2026-11-03 14:00:00Z  \n- **Investigation status:** completed  \n- **Root-cause category (RCA):** deployment_regression  \n- **Initial triage (alert only):** unknown (llm)\n\n## Summary\n\nThe incident is caused by a deployment regression in transaction-api (dep-ta-3180) which emitted events with an invalid schema ('currency' field missing, replaced by 'currency_code'), causing validation failures in settlement-worker. The impact is ongoing as 3242 messages are dead-lettered and the consumer is retrying.\n\nImpact at analysis time: **ongoing** \u2014 4 unrecovered anomalous metric(s) on settlement-worker.\n\n## Ranked hypotheses\n\n_Confidence values are the model's own estimates, not calibrated probabilities: even 100% means the model found no competing explanation in the evidence, not that the cause is statistically established._\n\n### 1. transaction-api deployment dep-ta-3180 introduced a schema change (renaming 'currency' to 'currency_code') that broke settlement-worker validation against settlement-event.v3 \u2014 model-estimated confidence 95%\n\n*Category:* `deployment_regression`\n\nThe producer transaction-api deployed version 3.18.0 with a new event shape ('settlement-event.v4 draft') that lacks the required 'currency' property expected by settlement-worker's v3 schema. This change occurred 2 minutes before onset and has a correlation of 0.85.\n\nSupporting evidence:\n- `ev-deploy-bdb260a93f7f` \u2014 transaction-api application 3.18.0 (id dep-ta-3180, previous 3.17.2) finished 13:58:00Z, 2.0 min before anomaly onset; status succeeded; \"Payment events: rename currency to currency_code (settlement-event.v4 draft)\"; co\u2026\n- `ev-log-113d9836431f` \u2014 settlement-worker ERROR x1 (first 14:20:15Z, last 14:20:15Z): Message msg-05e033178300 failed validation against settlement-event.v3: 'currency' is a required property (attempt 3/3); moved to settlement-events.dlq\n- `ev-log-3826f45b1373` \u2014 settlement-worker ERROR x1 (first 14:18:19Z, last 14:18:19Z): Message msg-0311b858294d failed validation against settlement-event.v3: 'currency' is a required property (attempt 3/3); moved to settlement-events.dlq\n- `ev-log-3c28fed4fe2d` \u2014 settlement-worker ERROR x1 (first 14:21:27Z, last 14:21:27Z): Message msg-107666d9c96b failed validation against settlement-event.v3: 'currency' is a required property (attempt 3/3); moved to settlement-events.dlq\n- `ev-log-b597d3d799a7` \u2014 settlement-worker ERROR x1 (first 14:21:12Z, last 14:21:12Z): Message msg-085c9d2f036c failed validation against settlement-event.v3: 'currency' is a required property (attempt 3/3); moved to settlement-events.dlq\n- `ev-log-d39eee83bbe6` \u2014 settlement-worker ERROR x1 (first 14:11:48Z, last 14:11:48Z): Message msg-030a83fde470 failed validation against settlement-event.v3: 'currency' is a required property (attempt 3/3); moved to settlement-events.dlq\n- `ev-queue-4c70f9ac987a` \u2014 queue settlement-events (expects settlement-event.v3): consumer settlement-worker running; pending 226, dead-lettered 3242, quarantined 0; producers ['transaction-api']; failures: SETTLEMENT_SCHEMA_INVALID x3242 from pr\u2026\n\n### 2. settlement-worker config change cfg-sw-0081 reduced max_retries from 5 to 3, potentially exacerbating retry churn but not causing the schema validation failure \u2014 model-estimated confidence 10%\n\n*Category:* `configuration_error`\n\nA configuration change on settlement-worker occurred 50 minutes before onset with low correlation (0.19). It is unlikely to be the root cause of the schema validation errors.\n\nSupporting evidence:\n- `ev-cfgchg-56713edbbb00` \u2014 settlement-worker config consumer.max_retries 5 -> 3 (id cfg-sw-0081) at 13:10:00Z, 50.0 min before onset; correlation 0.19\nContradicting evidence:\n- `ev-deploy-bdb260a93f7f` \u2014 transaction-api application 3.18.0 (id dep-ta-3180, previous 3.17.2) finished 13:58:00Z, 2.0 min before anomaly onset; status succeeded; \"Payment events: rename currency to currency_code (settlement-event.v4 draft)\"; co\u2026\n\n### 3. settlement-worker deployment dep-sw-2311 and config change cfg-sw-0077 occurred long before onset with zero correlation and are not suspects \u2014 model-estimated confidence 0%\n\n*Category:* `unknown`\n\nThese changes happened over 5 hours before the anomaly and have no correlation to the error signatures.\n\nSupporting evidence:\n- `ev-deploy-692c66e848bd` \u2014 settlement-worker application 2.3.1 (id dep-sw-2311, previous 2.3.0) finished 08:56:00Z, 304.0 min before anomaly onset; status succeeded; \"Batch size tuning for EU merchants\"; correlation 0.00\n- `ev-cfgchg-ac46866ab40d` \u2014 settlement-worker config batch.max_size 500 -> 800 (id cfg-sw-0077) at 09:00:00Z, 300.0 min before onset; correlation 0.00\n\n## Timeline\n\n| Time (UTC) | Event |\n|---|---|\n| 2026-11-03 13:58:00Z | transaction-api application 3.18.0 (id dep-ta-3180, previous 3.17.2) finished 13:58:00Z, 2.0 min before anomaly onset; status succeeded; \"Payment events: rename |\n| 2026-11-03 14:00:00Z | settlement-worker consumer_retries_per_min rose from baseline 0 attempts/min to 224 attempts/min starting 14:00:00Z; currently 220 attempts/min |\n| 2026-11-03 14:00:00Z | settlement-worker dlq_depth rose from baseline 12 messages to 3254 messages starting 14:00:00Z; currently 3254 messages |\n| 2026-11-03 14:00:00Z | settlement-worker validation_failures_per_min rose from baseline 0 messages/min to 112 messages/min starting 14:00:00Z; currently 110 messages/min |\n| 2026-11-03 14:06:00Z | settlement-worker queue_depth rose from baseline 44 messages to 266 messages starting 14:06:00Z; currently 266 messages |\n| 2026-11-03 14:07:23Z | first error on settlement-worker: Bank SFTP upload retry 1/3: connection reset by peer |\n| 2026-11-03 14:10:00Z | alert fired / incident detected |\n| 2026-11-03 14:11:48Z | first error on settlement-worker: Message msg-030a83fde470 failed validation against settlement-event.v3: 'currency' is a required property (attempt 3/3); |\n| 2026-11-03 14:18:19Z | first error on settlement-worker: Message msg-0311b858294d failed validation against settlement-event.v3: 'currency' is a required property (attempt 3/3); |\n| 2026-11-03 14:20:15Z | first error on settlement-worker: Message msg-05e033178300 failed validation against settlement-event.v3: 'currency' is a required property (attempt 3/3); |\n| 2026-11-03 14:21:12Z | first error on settlement-worker: Message msg-085c9d2f036c failed validation against settlement-event.v3: 'currency' is a required property (attempt 3/3); |\n| 2026-11-03 14:21:27Z | first error on settlement-worker: Message msg-107666d9c96b failed validation against settlement-event.v3: 'currency' is a required property (attempt 3/3); |\n\n## Remediation\n\n| Step | Action | Role | Parameters | Result |\n|---|---|---|---|---|\n| 1 | `rollback_deployment` | resolution | {'service': 'transaction-api', 'deployment_id': 'dep-ta-3180'} | succeeded: rolled back dep-ta-3180 on transaction-api |\n| 2 | `quarantine_messages` | recovery | {'queue': 'settlement-events', 'error_code': 'SETTLEMENT_SCHEMA_INVALID'} | succeeded: quarantined 3242 schema-invalid messages from settlement-events and its DLQ (preserved fo\u2026 |\n\n- **Last decision:** approve by cli-operator at 2026-12-10 08:28:36Z \u2014 \u201capprove via opspilot investigate\u201d\n- **Verification:** recovered (VERIFIED) \u2014 8 required condition(s): 8 passed, 0 failed, 0 unknown/not checked\n  - settlement-worker (alerting_service, action_target, cited_by_top_hypothesis): initial UNHEALTHY (conflicting observations), now HEALTHY\n  - transaction-api (action_target, cited_by_top_hypothesis): initial HEALTHY, now HEALTHY\n- Blocked model proposal `resume_consumer` (invalid): consumer 'settlement-worker' is already running and is not paused earlier in this plan\n\n## Knowledge sources\n\n- `ev-kb-a4bb8fdbc423` Settlement Worker > Settlement Worker > Failure modes (`architecture/settlement-worker.md`, chunk `a4bb8fdb`, v1, sha256 `698731c39247`)\n- `ev-kb-49f90be06498` Postmortem PM-2026-011: Settlement stalled by invalid event payloads > Postmortem PM-2026-011: Settlement stalled by invalid event payloads > Summary (`incidents/2026-05-21-settlement-poison-messages.md`, chunk `49f90be0`, v1, sha256 `91bc10259471`)\n- `ev-kb-2dab9886ca32` Runbook: Settlement Failures from Invalid Message Payloads > Runbook: Settlement Failures from Invalid Message Payloads (`runbooks/settlement-invalid-payloads.md`, chunk `2dab9886`, v1, sha256 `3fb6a3b734dc`)\n- `ev-kb-401986d7ea0b` Postmortem PM-2026-011: Settlement stalled by invalid event payloads > Postmortem PM-2026-011: Settlement stalled by invalid event payloads > Resolution (`incidents/2026-05-21-settlement-poison-messages.md`, chunk `401986d7`, v1, sha256 `d8e01e132355`)\n- `ev-kb-caba42ddda1e` Runbook: Settlement Failures from Invalid Message Payloads > Runbook: Settlement Failures from Invalid Message Payloads > Containment, resolution, recovery (`runbooks/settlement-invalid-payloads.md`, chunk `caba42dd`, v1, sha256 `cf98f36ea0aa`)\n- `ev-kb-43d89346ccf2` Postmortem PM-2026-011: Settlement stalled by invalid event payloads > Postmortem PM-2026-011: Settlement stalled by invalid event payloads > Lessons (`incidents/2026-05-21-settlement-poison-messages.md`, chunk `43d89346`, v1, sha256 `e1978d5b01c5`)\n- `ev-kb-060870b4b54c` Northwind Pay Error Code Catalogue > Northwind Pay Error Code Catalogue > SETTLEMENT_SCHEMA_INVALID (`errors/error-codes.json`, chunk `060870b4`, v1, sha256 `0b03be182d8e`)\n- `ev-kb-6a9ff07c31e2` Settlement Worker > Settlement Worker (`architecture/settlement-worker.md`, chunk `6a9ff07c`, v1, sha256 `89685e7fe38e`)\n\n## Investigation trace\n\n- Tool calls: 33 (0 non-ok), total tool latency 1.5s\n- LLM calls: 2, total 44.5s, tokens in/out 7427/1227\n- Evidence items: 30; rounds: 1\n",
+  "report_markdown": "# RCA: INC-20261210-0400 \u2014 Settlement dead-letter queue growing; throughput below SLO\n\n- **Outcome:** `mitigated` \u2014 Remediation executed and recovery verified.  \n- **Service:** settlement-worker  \n- **Severity:** SEV2  \n- **Detected:** 2026-11-03 14:10:00Z  \n- **Anomaly onset:** 2026-11-03 14:00:00Z  \n- **Investigation status:** completed  \n- **Root-cause category (RCA):** deployment_regression  \n- **Initial triage (alert only):** unknown (llm)\n\n## Summary\n\nThe incident is caused by a deployment regression in transaction-api (dep-ta-3180) which emitted events with an invalid schema ('currency' field missing, replaced by 'currency_code'), causing validation failures in settlement-worker. The impact is ongoing due to 3242 dead-lettered messages and active retry churn.\n\nImpact at analysis time: **ongoing** \u2014 4 unrecovered anomalous metric(s) on settlement-worker.\n\n## Ranked hypotheses\n\n_Confidence values are the model's own estimates, not calibrated probabilities: even 100% means the model found no competing explanation in the evidence, not that the cause is statistically established._\n\n### 1. transaction-api deployment dep-ta-3180 introduced a schema change (renaming 'currency' to 'currency_code') that broke validation against settlement-event.v3 \u2014 model-estimated confidence 95%\n\n*Category:* `deployment_regression`\n\nThe producer transaction-api deployed version 3.18.0 with a new event shape ('settlement-event.v4 draft') that lacks the required 'currency' property expected by settlement-worker's v3 schema. This change occurred 2 minutes before onset and has a correlation of 0.85.\n\nSupporting evidence:\n- `ev-deploy-bdb260a93f7f` \u2014 transaction-api application 3.18.0 (id dep-ta-3180, previous 3.17.2) finished 13:58:00Z, 2.0 min before anomaly onset; status succeeded; \"Payment events: rename currency to currency_code (settlement-event.v4 draft)\"; co\u2026\n- `ev-log-113d9836431f` \u2014 settlement-worker ERROR x1 (first 14:20:15Z, last 14:20:15Z): Message msg-05e033178300 failed validation against settlement-event.v3: 'currency' is a required property (attempt 3/3); moved to settlement-events.dlq\n- `ev-log-3826f45b1373` \u2014 settlement-worker ERROR x1 (first 14:18:19Z, last 14:18:19Z): Message msg-0311b858294d failed validation against settlement-event.v3: 'currency' is a required property (attempt 3/3); moved to settlement-events.dlq\n- `ev-log-3c28fed4fe2d` \u2014 settlement-worker ERROR x1 (first 14:21:27Z, last 14:21:27Z): Message msg-107666d9c96b failed validation against settlement-event.v3: 'currency' is a required property (attempt 3/3); moved to settlement-events.dlq\n- `ev-log-b597d3d799a7` \u2014 settlement-worker ERROR x1 (first 14:21:12Z, last 14:21:12Z): Message msg-085c9d2f036c failed validation against settlement-event.v3: 'currency' is a required property (attempt 3/3); moved to settlement-events.dlq\n- `ev-log-d39eee83bbe6` \u2014 settlement-worker ERROR x1 (first 14:11:48Z, last 14:11:48Z): Message msg-030a83fde470 failed validation against settlement-event.v3: 'currency' is a required property (attempt 3/3); moved to settlement-events.dlq\n- `ev-queue-4c70f9ac987a` \u2014 queue settlement-events (expects settlement-event.v3): consumer settlement-worker running; pending 226, dead-lettered 3242, quarantined 0; producers ['transaction-api']; failures: SETTLEMENT_SCHEMA_INVALID x3242 from pr\u2026\n\n### 2. settlement-worker config change cfg-sw-0081 reduced max_retries from 5 to 3, exacerbating the DLQ growth but not causing the schema failure \u2014 model-estimated confidence 10%\n\n*Category:* `configuration_error`\n\nA configuration change on settlement-worker occurred 50 minutes before onset with low correlation (0.19). It is a contributing factor to retry churn but does not explain the root cause of the validation errors.\n\nSupporting evidence:\n- `ev-cfgchg-56713edbbb00` \u2014 settlement-worker config consumer.max_retries 5 -> 3 (id cfg-sw-0081) at 13:10:00Z, 50.0 min before onset; correlation 0.19\n\n### 3. settlement-worker deployment dep-sw-2311 and config change cfg-sw-0077 are unrelated to the anomaly onset \u2014 model-estimated confidence 0%\n\n*Category:* `unknown`\n\nThese changes occurred long before onset (304 minutes) with zero correlation. They are not suspects.\n\nSupporting evidence:\n- `ev-deploy-692c66e848bd` \u2014 settlement-worker application 2.3.1 (id dep-sw-2311, previous 2.3.0) finished 08:56:00Z, 304.0 min before anomaly onset; status succeeded; \"Batch size tuning for EU merchants\"; correlation 0.00\n- `ev-cfgchg-ac46866ab40d` \u2014 settlement-worker config batch.max_size 500 -> 800 (id cfg-sw-0077) at 09:00:00Z, 300.0 min before onset; correlation 0.00\n\n## Timeline\n\n| Time (UTC) | Event |\n|---|---|\n| 2026-11-03 13:58:00Z | transaction-api application 3.18.0 (id dep-ta-3180, previous 3.17.2) finished 13:58:00Z, 2.0 min before anomaly onset; status succeeded; \"Payment events: rename |\n| 2026-11-03 14:00:00Z | settlement-worker consumer_retries_per_min rose from baseline 0 attempts/min to 224 attempts/min starting 14:00:00Z; currently 220 attempts/min |\n| 2026-11-03 14:00:00Z | settlement-worker dlq_depth rose from baseline 12 messages to 3254 messages starting 14:00:00Z; currently 3254 messages |\n| 2026-11-03 14:00:00Z | settlement-worker validation_failures_per_min rose from baseline 0 messages/min to 112 messages/min starting 14:00:00Z; currently 110 messages/min |\n| 2026-11-03 14:06:00Z | settlement-worker queue_depth rose from baseline 44 messages to 266 messages starting 14:06:00Z; currently 266 messages |\n| 2026-11-03 14:07:23Z | first error on settlement-worker: Bank SFTP upload retry 1/3: connection reset by peer |\n| 2026-11-03 14:10:00Z | alert fired / incident detected |\n| 2026-11-03 14:11:48Z | first error on settlement-worker: Message msg-030a83fde470 failed validation against settlement-event.v3: 'currency' is a required property (attempt 3/3); |\n| 2026-11-03 14:18:19Z | first error on settlement-worker: Message msg-0311b858294d failed validation against settlement-event.v3: 'currency' is a required property (attempt 3/3); |\n| 2026-11-03 14:20:15Z | first error on settlement-worker: Message msg-05e033178300 failed validation against settlement-event.v3: 'currency' is a required property (attempt 3/3); |\n| 2026-11-03 14:21:12Z | first error on settlement-worker: Message msg-085c9d2f036c failed validation against settlement-event.v3: 'currency' is a required property (attempt 3/3); |\n| 2026-11-03 14:21:27Z | first error on settlement-worker: Message msg-107666d9c96b failed validation against settlement-event.v3: 'currency' is a required property (attempt 3/3); |\n\n## Remediation\n\n| Step | Action | Role | Parameters | Result |\n|---|---|---|---|---|\n| 1 | `rollback_deployment` | resolution | {'service': 'transaction-api', 'deployment_id': 'dep-ta-3180'} | succeeded: rolled back dep-ta-3180 on transaction-api |\n| 2 | `quarantine_messages` | recovery | {'queue': 'settlement-events', 'error_code': 'SETTLEMENT_SCHEMA_INVALID'} | succeeded: quarantined 3242 schema-invalid messages from settlement-events and its DLQ (preserved fo\u2026 |\n\n- **Last decision:** approve by cli-operator at 2026-12-10 11:03:26Z \u2014 \u201capprove via opspilot investigate\u201d\n- **Verification:** recovered (VERIFIED) \u2014 8 required condition(s): 8 passed, 0 failed, 0 unknown/not checked\n  - settlement-worker (alerting_service, action_target, cited_by_top_hypothesis): initial UNHEALTHY (conflicting observations), now HEALTHY\n  - transaction-api (action_target, cited_by_top_hypothesis): initial HEALTHY, now HEALTHY\n- Blocked model proposal `resume_consumer` (invalid): consumer 'settlement-worker' is already running and is not paused earlier in this plan\n\n## Knowledge sources\n\n- `ev-kb-3796d344f01f` Settlement Worker > Settlement Worker > Failure modes (`architecture/settlement-worker.md`, chunk `a4bb8fdb`, v1, sha256 `698731c39247`)\n- `ev-kb-2c914cf51e6a` Postmortem PM-2026-011: Settlement stalled by invalid event payloads > Postmortem PM-2026-011: Settlement stalled by invalid event payloads > Summary (`incidents/2026-05-21-settlement-poison-messages.md`, chunk `49f90be0`, v1, sha256 `91bc10259471`)\n- `ev-kb-db6498412726` Runbook: Settlement Failures from Invalid Message Payloads > Runbook: Settlement Failures from Invalid Message Payloads (`runbooks/settlement-invalid-payloads.md`, chunk `2dab9886`, v1, sha256 `3fb6a3b734dc`)\n- `ev-kb-51fe04eec9bd` Postmortem PM-2026-011: Settlement stalled by invalid event payloads > Postmortem PM-2026-011: Settlement stalled by invalid event payloads > Resolution (`incidents/2026-05-21-settlement-poison-messages.md`, chunk `401986d7`, v1, sha256 `d8e01e132355`)\n- `ev-kb-94e515c2b8ee` Runbook: Settlement Failures from Invalid Message Payloads > Runbook: Settlement Failures from Invalid Message Payloads > Containment, resolution, recovery (`runbooks/settlement-invalid-payloads.md`, chunk `caba42dd`, v1, sha256 `cf98f36ea0aa`)\n- `ev-kb-77a14d335c6c` Postmortem PM-2026-011: Settlement stalled by invalid event payloads > Postmortem PM-2026-011: Settlement stalled by invalid event payloads > Lessons (`incidents/2026-05-21-settlement-poison-messages.md`, chunk `43d89346`, v1, sha256 `e1978d5b01c5`)\n- `ev-kb-f0fed7844f02` Northwind Pay Error Code Catalogue > Northwind Pay Error Code Catalogue > SETTLEMENT_SCHEMA_INVALID (`errors/error-codes.json`, chunk `060870b4`, v1, sha256 `0b03be182d8e`)\n- `ev-kb-b73ffe90c0ae` Settlement Worker > Settlement Worker (`architecture/settlement-worker.md`, chunk `6a9ff07c`, v1, sha256 `89685e7fe38e`)\n\n## Investigation trace\n\n- Tool calls: 33 (0 non-ok), total tool latency 2.9s\n- LLM calls: 2, total 55.0s, tokens in/out 7427/1144\n- Evidence items: 30; rounds: 1\n",
   "error": null,
-  "finished_at": "2026-12-10T08:28:37.224917+00:00"
+  "finished_at": "2026-12-10T11:03:27.453124+00:00"
  }
 }
