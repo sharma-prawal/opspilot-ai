@@ -1291,3 +1291,49 @@ passphrases kept as the default with OIDC opt-in.
   updated. Tag `v0.17.0` → the merge of the release-notes PR.
 - Not done: migration 0013 on the dev database and updating the running app (ask first); Track D benchmark; remaining
   Track C items (MCP process isolation, packaging, multi-worker, SSE); PagerDuty/Opsgenie.
+
+
+## Status — 2026-12-10, Track D: connected and uploaded incident benchmark (branch `claude/epic-lamarr-5b8fa9`, not released)
+
+Choices made with the owner: per-provider scenarios plus hard variants; frozen snapshots; answer keys under
+`ground_truth/connected/`; a separate command with 2 trials. Decisions D194–D198; method
+`docs/evaluation/CONNECTED.md`; generated results `docs/evaluation/CONNECTED_BENCHMARK.md`.
+
+- **Command.** `make benchmark-connected` (`opspilot-eval connected`, `TRIALS=2`, `BENCH_DB=opspilot_test`,
+  optional `SCENARIOS=`) writes `results/connected_latest.json`, traces in `results/connected_traces_latest/` and the
+  generated page. `make evaluate` and `BASELINE.md` are unchanged. `opspilot-eval render-connected` re-renders;
+  `--out DIR` writes a supplementary run.
+- **Inputs.** `scripts/capture_connected_benchmark.py` (`make benchmark-capture`) collected 8 connector snapshots
+  plus the NO-CULPRIT variant with the real connectors against the in-process synthetic fixtures, and copied the
+  upload example files; `datasets/evaluation/connected/manifest.json` holds requests and SHA-256s (3.5 MB of
+  snapshots). Incidents are created through `ConnectedService.create` (collection replaced by the frozen snapshot)
+  and `UploadService.create`; the agent is unchanged.
+- **Scenarios.** CON-LOKI-PROM, CON-TEMPO, CON-JAEGER, CON-JSON-ADAPTER, CON-DATADOG, CON-AZURE, CON-CLOUDWATCH,
+  CON-CW-CHANGES, UPL-EXAMPLE; variants UPL-NO-CHANGES and CON-LOKI-PROM-NO-CULPRIT (confidence cap 0.7).
+- **Measured** (`qwen3.5:9b-q4_K_M`, temperature 0, `opspilot_test`, git `436e146` plus uncommitted changes, 22 runs;
+  from the generated page): completion 1.000; top-1 root cause 0.909 (per-provider 0.889, variants 1.000); top-3
+  1.000; distractor blamed 0.000; citation validity 1.000 with 0 violations; no remediation executed 1.000 (0
+  executions, 0 approval requests); 0 tool failures (172 by-design `not_available` answers); 3.45 evidence warnings
+  per run; top-1 category in the accepted set 0.727; top-1 confidence within the answer key's cap 0.000, scored on 2
+  of 22 runs (only CON-LOKI-PROM-NO-CULPRIT sets a cap); mean 34.5 s per run (max 66.5 s).
+- **What the numbers show.** Both CON-JAEGER trials blame "connection pool exhaustion on payments-db" without naming
+  payment-service, so top-1 misses under the lexical rule (top-3 hits); CON-TEMPO, on the same traces, names it.
+  **Known weakness: confidence does not track evidence.** On CON-LOKI-PROM-NO-CULPRIT the model names payment-service
+  with confidence 0.95 in both trials although none of its telemetry was collected; the answer key's cap is 0.7, set
+  before the run and above the agent's 0.6 confidence threshold. Checked as a possible benchmark bug and ruled out:
+  the score reads the rank-1 hypothesis (the agent sorts by confidence), both values are on the 0–1 scale the RCA
+  schema enforces, and the trace holds 0.95. Across all 22 runs the top-1 confidence is 0.75–1.0 (0.95 in 16), so the
+  model's confidence is uncalibrated, and no deterministic claim check flags it. Only one scenario tests this, so the
+  rate rests on 2 runs. The generated page now states over how many runs the cap rate is scored. CON-TEMPO and CON-JSON-ADAPTER attribute the pool
+  exhaustion to "long-running queries" rather than the pool shrink, yet pass the mechanism keyword rule: lexical
+  scoring is lenient on mechanism. All ten "other" warnings are the D135 snapshot-end "Ongoing" note.
+- **Found while building.** The test suite leaves `opspilot_test`'s knowledge base embedded with the hash embedder,
+  so the first full run (stopped after 4 of 22 runs, nothing kept) retrieved runbooks with real query vectors against
+  hash vectors. The benchmark now refuses a knowledge base embedded by another model, and the make target runs
+  `opspilot ingest` on `BENCH_DB` first (D198).
+- **Tests.** `tests/unit/test_connected_benchmark.py` (33: inputs and hashes, answer keys, requests valid and not
+  naming the culprit, snapshot evidence, scoring rules, warning kinds, page) and
+  `tests/integration/test_connected_benchmark_run.py` (3: CON-DATADOG and UPL-EXAMPLE through the real runtime with
+  a scripted model, read-only and scored; unknown scenario refused; foreign-embedder knowledge base refused).
+- Not done: real provider accounts, Grafana proxy mode, the Elasticsearch/OpenSearch plugin, alert-started
+  incidents; model-graded faithfulness (Track D P2); one author wrote fixtures, scenarios and answer keys.

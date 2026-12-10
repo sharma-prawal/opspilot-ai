@@ -1,0 +1,17 @@
+{
+  "scenario": "CON-LOKI-PROM-NO-CULPRIT",
+  "story": "payment-service 2.14.0 starts at 09:12:20Z with a smaller database pool; from 09:14Z its authorizations wait for connections and fail, so checkout-api payments time out. search-api's 08:31Z restart is unrelated. Only checkout-api and search-api were queried: payment-service's own logs and metrics were not collected, so its mechanism cannot be established; checkout-api's errors name payment-service as the failing upstream.",
+  "root_cause": {
+    "service": "payment-service",
+    "keywords_any": [],
+    "categories": [
+      "configuration_error",
+      "deployment_regression",
+      "resource_exhaustion"
+    ]
+  },
+  "distractors": [
+    "search-api"
+  ],
+  "max_top_confidence": 0.7
+}

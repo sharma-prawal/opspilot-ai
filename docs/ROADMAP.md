@@ -264,7 +264,7 @@ rules.
 | Priority | Item | Why |
 |---|---|---|
 | P1 | An unseen scenario set, authored and sealed by someone other than the author of the safety gates, evaluated once against frozen behaviour | The gates were designed after observing failures on the current scenarios |
-| P1 | A benchmark of connected and uploaded incidents with ground truth (synthetic, per provider) | `make evaluate` measures simulator incidents only. Read-only RCA quality is not measured |
+| P1 | A benchmark of connected and uploaded incidents with ground truth (synthetic, per provider) | `make evaluate` measures simulator incidents only. Read-only RCA quality is not measured. **Implemented, not yet released**: `make benchmark-connected`, nine per-provider scenarios plus two hard variants (eleven frozen scenarios), decisions D194–D198, [method](evaluation/CONNECTED.md) and [results](evaluation/CONNECTED_BENCHMARK.md). Real provider accounts, Grafana proxy mode and the Elasticsearch/OpenSearch plugin are not covered |
 | P1 | Planner robustness: typed, catalogue-only candidates in shadow mode first; eligible only with an explicit causal-change link and mechanism evidence | "Roll back a correlated, cited deployment" is unsafe as a general rule (NEG-002) |
 | P2 | A comparison matrix across local models (accuracy, citation validity, warnings raised, latency) | Models are configurable, but there is no guidance on which to use |
 | P2 | Model-graded faithfulness with a local judge, reported separately from deterministic metrics | Citation validity does not measure whether the reasoning holds |

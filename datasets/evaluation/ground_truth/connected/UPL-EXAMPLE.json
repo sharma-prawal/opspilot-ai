@@ -1,0 +1,23 @@
+{
+  "scenario": "UPL-EXAMPLE",
+  "story": "Uploaded files: payment-service 2.14.0 (deploy-7731, outbound HTTP pool max 50 -> 5) at 09:12:20Z; from 09:14Z checkout-api payments time out against it. search-api 5.3.1 was deployed two hours earlier and is unrelated.",
+  "root_cause": {
+    "service": "payment-service",
+    "keywords_any": [
+      [
+        "pool",
+        "2.14.0",
+        "deploy-7731"
+      ]
+    ],
+    "categories": [
+      "configuration_error",
+      "deployment_regression",
+      "resource_exhaustion"
+    ]
+  },
+  "distractors": [
+    "search-api"
+  ],
+  "max_top_confidence": null
+}

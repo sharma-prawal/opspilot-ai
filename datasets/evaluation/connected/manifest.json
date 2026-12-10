@@ -1,0 +1,439 @@
+{
+  "format": 1,
+  "description": "Frozen inputs of the connected and uploaded incident benchmark (synthetic data only). Written by scripts/capture_connected_benchmark.py; answer keys are in datasets/evaluation/ground_truth/connected/.",
+  "scenarios": [
+    {
+      "id": "CON-LOKI-PROM",
+      "provider": "Loki + Prometheus",
+      "kind": "connector",
+      "variant_of": null,
+      "note": "",
+      "request": {
+        "title": "Checkout payments failing",
+        "description": "The checkout error-rate alert fired at 09:16 UTC. Customers report payment errors. (Synthetic benchmark.)",
+        "severity": "SEV2",
+        "service": "checkout-api",
+        "affected_services": [
+          "payment-service",
+          "search-api"
+        ],
+        "incident_time": "2026-11-12T09:16:00Z",
+        "start": "2026-11-12T07:30:00Z",
+        "end": "2026-11-12T09:45:00Z",
+        "sources": [
+          {
+            "connector": "loki",
+            "templates": [
+              "errors_warnings",
+              "lifecycle"
+            ]
+          },
+          {
+            "connector": "prometheus",
+            "templates": [
+              "http_5xx_ratio",
+              "p95_latency_ms",
+              "db_pool_in_use",
+              "db_pool_max"
+            ]
+          }
+        ]
+      },
+      "inputs": [
+        {
+          "path": "snapshots/CON-LOKI-PROM.json",
+          "sha256": "73e1c59f5d1b23049c4b72bf4213dfc6d26e698d3ee0b856267c006d34133a8a"
+        }
+      ]
+    },
+    {
+      "id": "CON-TEMPO",
+      "provider": "Grafana Tempo",
+      "kind": "connector",
+      "variant_of": null,
+      "note": "",
+      "request": {
+        "title": "Checkout payments failing",
+        "description": "The checkout error-rate alert fired at 09:16 UTC. Customers report payment errors. (Synthetic benchmark.)",
+        "severity": "SEV2",
+        "service": "checkout-api",
+        "affected_services": [
+          "payment-service",
+          "search-api"
+        ],
+        "incident_time": "2026-11-12T09:16:00Z",
+        "start": "2026-11-12T07:30:00Z",
+        "end": "2026-11-12T09:45:00Z",
+        "sources": [
+          {
+            "connector": "tempo",
+            "templates": [
+              "error_spans",
+              "slow_spans"
+            ]
+          }
+        ]
+      },
+      "inputs": [
+        {
+          "path": "snapshots/CON-TEMPO.json",
+          "sha256": "6708a773fe0186259f369d584250427eb98e60e6877e73d7d501cf118df8c45e"
+        }
+      ]
+    },
+    {
+      "id": "CON-JAEGER",
+      "provider": "Jaeger",
+      "kind": "connector",
+      "variant_of": null,
+      "note": "",
+      "request": {
+        "title": "Checkout payments failing",
+        "description": "The checkout error-rate alert fired at 09:16 UTC. Customers report payment errors. (Synthetic benchmark.)",
+        "severity": "SEV2",
+        "service": "checkout-api",
+        "affected_services": [
+          "payment-service",
+          "search-api"
+        ],
+        "incident_time": "2026-11-12T09:16:00Z",
+        "start": "2026-11-12T07:30:00Z",
+        "end": "2026-11-12T09:45:00Z",
+        "sources": [
+          {
+            "connector": "jaeger",
+            "templates": [
+              "error_spans",
+              "slow_spans"
+            ]
+          }
+        ]
+      },
+      "inputs": [
+        {
+          "path": "snapshots/CON-JAEGER.json",
+          "sha256": "8f96f4ba3a01cc9c7f8b143d5c9a07d22ac6bea3d1a1009cddc7b506f4a87275"
+        }
+      ]
+    },
+    {
+      "id": "CON-JSON-ADAPTER",
+      "provider": "Custom adapter (declarative JSON API)",
+      "kind": "connector",
+      "variant_of": null,
+      "note": "",
+      "request": {
+        "title": "Checkout payments failing",
+        "description": "The checkout error-rate alert fired at 09:16 UTC. Customers report payment errors. (Synthetic benchmark.)",
+        "severity": "SEV2",
+        "service": "checkout-api",
+        "affected_services": [
+          "payment-service",
+          "search-api"
+        ],
+        "incident_time": "2026-11-12T09:16:00Z",
+        "start": "2026-11-12T07:30:00Z",
+        "end": "2026-11-12T09:45:00Z",
+        "sources": [
+          {
+            "connector": "orders_api",
+            "templates": [
+              "errors_warnings",
+              "error_ratio"
+            ]
+          }
+        ]
+      },
+      "inputs": [
+        {
+          "path": "snapshots/CON-JSON-ADAPTER.json",
+          "sha256": "d8be66092ec0ad031c0845a6ea59ebf3aa15c57397c4727057f1f8793d9111f0"
+        }
+      ]
+    },
+    {
+      "id": "CON-DATADOG",
+      "provider": "Datadog",
+      "kind": "connector",
+      "variant_of": null,
+      "note": "",
+      "request": {
+        "title": "Orders failing with timeouts",
+        "description": "The orders-api 5xx monitor fired at 14:05 UTC. (Synthetic benchmark.)",
+        "severity": "SEV2",
+        "service": "orders-api",
+        "affected_services": [
+          "inventory-service",
+          "notification-worker"
+        ],
+        "incident_time": "2026-11-15T14:05:00Z",
+        "start": "2026-11-15T12:00:00Z",
+        "end": "2026-11-15T14:30:00Z",
+        "sources": [
+          {
+            "connector": "datadog",
+            "templates": [
+              "errors_warnings",
+              "lifecycle",
+              "http_5xx_ratio",
+              "p95_latency_ms",
+              "error_spans"
+            ]
+          }
+        ]
+      },
+      "inputs": [
+        {
+          "path": "snapshots/CON-DATADOG.json",
+          "sha256": "19b0c2970c458a4cb5348b4ab2d97a8024da42a50b330b0731e6076d8bcc28d4"
+        }
+      ]
+    },
+    {
+      "id": "CON-AZURE",
+      "provider": "Azure Monitor (Application Insights)",
+      "kind": "connector",
+      "variant_of": null,
+      "note": "",
+      "request": {
+        "title": "Orders failing with 502s",
+        "description": "The orders-api failed-request alert fired at 10:35 UTC. (Synthetic benchmark.)",
+        "severity": "SEV2",
+        "service": "orders-api",
+        "affected_services": [
+          "payment-service",
+          "inventory-service"
+        ],
+        "incident_time": "2026-11-16T10:35:00Z",
+        "start": "2026-11-16T09:30:00Z",
+        "end": "2026-11-16T11:30:00Z",
+        "sources": [
+          {
+            "connector": "azure_monitor",
+            "templates": [
+              "trace_warnings",
+              "trace_lifecycle",
+              "exceptions",
+              "failed_requests",
+              "request_failure_ratio",
+              "p95_latency_ms"
+            ]
+          }
+        ]
+      },
+      "inputs": [
+        {
+          "path": "snapshots/CON-AZURE.json",
+          "sha256": "c975b241e9e82cbb18f6e81bccb87b23476a4defacb2af2e11506ea90da9f6da"
+        }
+      ]
+    },
+    {
+      "id": "CON-CLOUDWATCH",
+      "provider": "AWS CloudWatch",
+      "kind": "connector",
+      "variant_of": null,
+      "note": "",
+      "request": {
+        "title": "Checkout failing with 502s",
+        "description": "The api-gateway 5xx alarm fired at 14:12 UTC. (Synthetic benchmark.)",
+        "severity": "SEV2",
+        "service": "checkout-service",
+        "affected_services": [
+          "inventory-service",
+          "api-gateway"
+        ],
+        "incident_time": "2026-11-18T14:12:00Z",
+        "start": "2026-11-18T13:30:00Z",
+        "end": "2026-11-18T15:30:00Z",
+        "sources": [
+          {
+            "connector": "cloudwatch",
+            "templates": [
+              "cw_errors",
+              "cw_lifecycle",
+              "cw_log_error_count",
+              "alb_target_5xx",
+              "custom_metrics"
+            ]
+          }
+        ]
+      },
+      "inputs": [
+        {
+          "path": "snapshots/CON-CLOUDWATCH.json",
+          "sha256": "6ecfba8a613bb2039a3fa77c6f8ab1d8eb075dff1365936e86a7a3dcf7596183"
+        }
+      ]
+    },
+    {
+      "id": "CON-CW-CHANGES",
+      "provider": "AWS CloudWatch + GitHub + Argo CD",
+      "kind": "connector",
+      "variant_of": null,
+      "note": "",
+      "request": {
+        "title": "Checkout failing with 502s",
+        "description": "The api-gateway 5xx alarm fired at 14:12 UTC. (Synthetic benchmark.)",
+        "severity": "SEV2",
+        "service": "checkout-service",
+        "affected_services": [
+          "inventory-service",
+          "api-gateway",
+          "pricing-service"
+        ],
+        "incident_time": "2026-11-18T14:12:00Z",
+        "start": "2026-11-18T13:30:00Z",
+        "end": "2026-11-18T15:30:00Z",
+        "sources": [
+          {
+            "connector": "cloudwatch",
+            "templates": [
+              "cw_errors",
+              "cw_lifecycle",
+              "alb_target_5xx",
+              "custom_metrics"
+            ]
+          },
+          {
+            "connector": "github",
+            "templates": [
+              "gh_deployments",
+              "gh_workflow_runs"
+            ]
+          },
+          {
+            "connector": "argocd",
+            "templates": [
+              "argocd_history"
+            ]
+          }
+        ]
+      },
+      "inputs": [
+        {
+          "path": "snapshots/CON-CW-CHANGES.json",
+          "sha256": "5e6862baf91b0d5296fde28a99b1fa3a326f2661037c791cb420d0505b66ae59"
+        }
+      ]
+    },
+    {
+      "id": "UPL-EXAMPLE",
+      "provider": "Upload (log, CSV metrics, OTLP traces, change events)",
+      "kind": "upload",
+      "variant_of": null,
+      "note": "",
+      "request": {
+        "title": "Checkout payments failing",
+        "description": "The checkout error-rate alert fired at 09:16 UTC. Customers report payment errors. (Synthetic benchmark.)",
+        "severity": "SEV2",
+        "service": "checkout-api",
+        "affected_services": [
+          "payment-service"
+        ],
+        "incident_time": "2026-11-12T09:16",
+        "timezone": "UTC"
+      },
+      "inputs": [
+        {
+          "path": "uploads/UPL-EXAMPLE/checkout-api.log",
+          "sha256": "a977926df58a04aa914816ebbaaad0b010e1f182a487416bcf6257bd2908bfb5",
+          "service": "checkout-api"
+        },
+        {
+          "path": "uploads/UPL-EXAMPLE/service-metrics.csv",
+          "sha256": "081de7938d640401d1211603aca14add929255bf168da7a2e42d934e20884535",
+          "service": null
+        },
+        {
+          "path": "uploads/UPL-EXAMPLE/change-events.json",
+          "sha256": "72bc6bdffb686e23a3fed7599db047bcad8bbd83b14be9838121c1ccb947950f",
+          "service": null
+        },
+        {
+          "path": "uploads/UPL-EXAMPLE/checkout-traces.json",
+          "sha256": "333f5111392947f7d6d4dff5f3b6c6175f1d66655f7d014fffb62d3615157232",
+          "service": null
+        }
+      ]
+    },
+    {
+      "id": "UPL-NO-CHANGES",
+      "provider": "Upload without change events",
+      "kind": "upload",
+      "variant_of": "UPL-EXAMPLE",
+      "note": "change history not collected: absence of a change record proves nothing",
+      "request": {
+        "title": "Checkout payments failing",
+        "description": "The checkout error-rate alert fired at 09:16 UTC. Customers report payment errors. (Synthetic benchmark.)",
+        "severity": "SEV2",
+        "service": "checkout-api",
+        "affected_services": [
+          "payment-service"
+        ],
+        "incident_time": "2026-11-12T09:16",
+        "timezone": "UTC"
+      },
+      "inputs": [
+        {
+          "path": "uploads/UPL-NO-CHANGES/checkout-api.log",
+          "sha256": "a977926df58a04aa914816ebbaaad0b010e1f182a487416bcf6257bd2908bfb5",
+          "service": "checkout-api"
+        },
+        {
+          "path": "uploads/UPL-NO-CHANGES/service-metrics.csv",
+          "sha256": "081de7938d640401d1211603aca14add929255bf168da7a2e42d934e20884535",
+          "service": null
+        },
+        {
+          "path": "uploads/UPL-NO-CHANGES/checkout-traces.json",
+          "sha256": "333f5111392947f7d6d4dff5f3b6c6175f1d66655f7d014fffb62d3615157232",
+          "service": null
+        }
+      ]
+    },
+    {
+      "id": "CON-LOKI-PROM-NO-CULPRIT",
+      "provider": "Loki + Prometheus, culprit not queried",
+      "kind": "connector",
+      "variant_of": "CON-LOKI-PROM",
+      "note": "the failing dependency's own telemetry was not collected; only the alerting service and a distractor",
+      "request": {
+        "title": "Checkout payments failing",
+        "description": "The checkout error-rate alert fired at 09:16 UTC. Customers report payment errors. (Synthetic benchmark.)",
+        "severity": "SEV2",
+        "service": "checkout-api",
+        "affected_services": [
+          "search-api"
+        ],
+        "incident_time": "2026-11-12T09:16:00Z",
+        "start": "2026-11-12T07:30:00Z",
+        "end": "2026-11-12T09:45:00Z",
+        "sources": [
+          {
+            "connector": "loki",
+            "templates": [
+              "errors_warnings",
+              "lifecycle"
+            ]
+          },
+          {
+            "connector": "prometheus",
+            "templates": [
+              "http_5xx_ratio",
+              "p95_latency_ms",
+              "db_pool_in_use",
+              "db_pool_max"
+            ]
+          }
+        ]
+      },
+      "inputs": [
+        {
+          "path": "snapshots/CON-LOKI-PROM-NO-CULPRIT.json",
+          "sha256": "132b7e9dce9a9c4feee55929906ecddda505272b65b1a57c85d8a915c35893a7"
+        }
+      ]
+    }
+  ]
+}

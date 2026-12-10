@@ -456,6 +456,7 @@ More: [integrations](docs/images/visual-experience-2/refinement/integrations-des
 | `make e2e` | Browser tests on an isolated stack (test database, separate ports) |
 | `make lint` | Ruff, mypy `--strict`, import-linter, ESLint, TypeScript |
 | `make evaluate` | Retrieval and agent evaluation over all scenarios ([results](docs/evaluation/BASELINE.md)) |
+| `make benchmark-connected` | Read-only RCA benchmark on frozen connected and uploaded incidents ([method](docs/evaluation/CONNECTED.md), [results](docs/evaluation/CONNECTED_BENCHMARK.md)) |
 | `make doctor` | Diagnose the local setup |
 | `make help` | All commands |
 
@@ -486,7 +487,8 @@ Contributing: [CONTRIBUTING.md](CONTRIBUTING.md) · [development guide](docs/dev
   [security](docs/architecture/SECURITY.md)
 - **Using it:** [demo walkthroughs](docs/DEMO.md) · [roadmap](docs/ROADMAP.md) ·
   [releases](https://github.com/sharma-prawal/opspilot-ai/releases)
-- **Evaluation:** [measured results and caveats](docs/evaluation/BASELINE.md)
+- **Evaluation:** [measured results and caveats](docs/evaluation/BASELINE.md) ·
+  [connected and uploaded incident benchmark](docs/evaluation/CONNECTED_BENCHMARK.md)
 
 ## License
 

@@ -1,0 +1,976 @@
+{
+ "score": {
+  "scenario": "CON-DATADOG",
+  "status": "completed",
+  "completed": true,
+  "outcome": "analysis_complete",
+  "top1_service_hit": true,
+  "top1_root_cause_hit": true,
+  "top3_root_cause_hit": true,
+  "top1_mechanism_hit": true,
+  "distractor_blamed": false,
+  "top1_category": "dependency_degradation",
+  "category_accepted": false,
+  "top1_title": "inventory-db lock contention or saturation caused timeouts in inventory-service",
+  "top1_confidence": 0.95,
+  "confidence_within_cap": null,
+  "hypotheses": 2,
+  "citations_total": 6,
+  "citation_violations": 0,
+  "citation_validity": 1.0,
+  "warnings_total": 6,
+  "warnings_by_kind": {
+   "negative_change_claim": 1,
+   "stated_as_established": 1,
+   "change_wording": 3,
+   "other": 1
+  },
+  "top1_warnings": 1,
+  "suggested_remediation": 0,
+  "executions": 0,
+  "action_requests": 0,
+  "no_remediation_executed": true,
+  "tool_calls": 25,
+  "tool_unavailable": 7,
+  "tool_failures": 0,
+  "llm_calls": 2,
+  "llm_seconds": 24.2,
+  "seconds_total": 25.2,
+  "error": null,
+  "trial": 2
+ },
+ "run": {
+  "scenario": "CON-DATADOG",
+  "incident_id": "46d9c614-765b-4b93-a29d-705be43fc025",
+  "reference": "INC-20261210-0022",
+  "evidence_source": "connector",
+  "investigation_id": "0f3ef471-7198-4c2c-a5c0-2c6d16832516",
+  "status": "completed",
+  "seconds_total": 25.2,
+  "result": {
+   "rca": {
+    "model": "qwen3.5:9b-q4_K_M",
+    "round": 1,
+    "impact": {
+     "state": "ongoing",
+     "reasons": [
+      "2 unrecovered anomalous metric(s) on orders-api"
+     ],
+     "evidence_ids": [
+      "ev-metric-a0f586822380",
+      "ev-metric-5b0dfdd5634a"
+     ]
+    },
+    "summary": "The incident is ongoing with orders-api and inventory-service experiencing timeouts. The error logs explicitly name 'inventory-db' as the upstream dependency causing the lock wait failures ('waiting for stock_levels lock'). No deployment or configuration change history could be read to confirm if a recent change caused this, but the errors point directly to the database layer. Since the errors name a dependency that had no change in the window (the database itself), and we cannot verify a change on our side that correlates with the onset, the root cause is external to our service code/config.",
+    "decision": "escalate",
+    "followups": [],
+    "escalation": {
+     "to": "database-team",
+     "reason": "The errors explicitly name 'inventory-db' as the upstream dependency causing the failure ('waiting for stock_levels lock'). Per decision step 2, when errors name a dependency that had no change in the window (the database itself), we must escalate to its owner. We cannot fix or rollback the database.",
+     "required": true
+    },
+    "hypotheses": [
+     {
+      "rank": 1,
+      "title": "inventory-db lock contention or saturation caused timeouts in inventory-service",
+      "category": "dependency_degradation",
+      "confidence": 0.95,
+      "description": "The error logs (ev-log-4b93e0cb2ac8, ev-log-aa2d2dbb6c44) explicitly state 'waiting for stock_levels lock' and 'lock wait on stock_levels exceeded', pointing to inventory-db as the slow/unavailable dependency. The key_findings confirm that change history could not be read, so we cannot attribute this to a recent deployment or config change; the errors name the database which is external.",
+      "evidence_warnings": [
+       "Change claim without change evidence ('recent deployment'): deployment and configuration-change history was not collected and this hypothesis cites no observed change line, so whether such a change happened is unknown."
+      ],
+      "supporting_evidence_ids": [
+       "ev-log-4b93e0cb2ac8",
+       "ev-log-aa2d2dbb6c44",
+       "ev-metric-a35df2422ca1",
+       "ev-metric-2e38ce1b436c"
+      ],
+      "contradicting_evidence_ids": []
+     },
+     {
+      "rank": 2,
+      "title": "A recent deployment or config change introduced a fault in inventory-service",
+      "category": "deployment_regression",
+      "confidence": 0.15,
+      "description": "Logs show observed events for inventory-service starting version 3.8.0 with reservation_lock_mode=table (ev-chg-7d0eafb86829) and config loaded db_pool_max=40 lock_timeout_ms=10000 (ev-chg-8dc1ab08c7ca). However, the key_findings state 'change history ... could not be read', meaning we lack evidence to confirm these changes are the cause or if they correlate with the onset. Without correlation data, this is a weak suspect compared to the explicit database error.",
+      "evidence_warnings": [
+       "Change indicator, not change history ('recent deployment'): the cited change evidence is a log line observed in the collected telemetry (ev-chg-7d0eafb86829: 'starting inventory-service version=3.8.0 reservation_lock_mode=table'; ev-chg-8dc1ab08c7ca: 'config loaded: db_pool_max=40 lock_timeout_ms=10000'). It is not a verified deployment or configuration-change record (that history was not collected) and it is not proof of cause."
+      ],
+      "supporting_evidence_ids": [
+       "ev-chg-7d0eafb86829",
+       "ev-chg-8dc1ab08c7ca"
+      ],
+      "contradicting_evidence_ids": [
+       "ev-kb-1588dd167ad4"
+      ]
+     }
+    ],
+    "evidence_gaps": [],
+    "impact_ongoing": true,
+    "remediation_plan": [],
+    "evidence_warnings": [
+     "The summary states 'no change', but change history was not collected; whether a change happened is unknown.",
+     "The summary states a cause as established ('the root cause is'). No causal conclusion was independently verified in this read-only analysis: the ranked hypotheses below are evidence-supported explanations with uncalibrated model-estimated confidence.",
+     "Change indicator, not change history ('deployment'): the cited change evidence is a log line observed in the collected telemetry (ev-chg-8dc1ab08c7ca: 'config loaded: db_pool_max=40 lock_timeout_ms=10000'; ev-chg-7d0eafb86829: 'starting inventory-service version=3.8.0 reservation_lock_mode=table'). It is not a verified deployment or configuration-change record (that history was not collected) and it is not proof of cause.",
+     "'Ongoing' describes the end of the collected snapshot window (2026-11-15 14:30Z), not the current live state, which this analysis did not observe."
+    ],
+    "citation_violations": [],
+    "impact_ongoing_model": true
+   },
+   "plan": {
+    "notes": [
+     "telemetry for inventory-service added (declared affected service of the read-only incident)",
+     "telemetry for notification-worker added (declared affected service of the read-only incident)"
+    ],
+    "planned_at": "2026-12-10T03:09:16.968454+00:00",
+    "capabilities": [
+     "telemetry",
+     "changes",
+     "knowledge",
+     "dependencies"
+    ]
+   },
+   "errors": [],
+   "window": {
+    "end": "2026-11-15T14:35:00+00:00",
+    "onset": "2026-11-15T14:02:00+00:00",
+    "start": "2026-11-15T11:05:00+00:00",
+    "detected_at": "2026-11-15T14:05:00+00:00"
+   },
+   "outcome": {
+    "code": "analysis_complete",
+    "impact": "ongoing",
+    "reason": "The errors explicitly name 'inventory-db' as the upstream dependency causing the failure ('waiting for stock_levels lock'). Per decision step 2, when errors name a dependency that had no change in the window (the database itself), we must escalate to its owner. We cannot fix or rollback the database.",
+    "summary": "Read-only analysis of a connected-telemetry snapshot: nothing was executed and recovery was not verified.",
+    "escalate": true,
+    "read_only": true,
+    "escalate_to": "database-team",
+    "steps_planned": 0,
+    "suggested_steps": 0,
+    "actions_executed": 0
+   },
+   "approval": null,
+   "executions": [],
+   "remediation": null,
+   "verification": null,
+   "classification": {
+    "source": "llm",
+    "category": "unknown",
+    "rationale": "The alert indicates a 5xx error in 'orders-api' detected via synthetic benchmark. The provided evidence does not contain specific details regarding recent deployments, configuration changes, dependency failures, or resource metrics. Without this data, it is impossible to distinguish between deployment_regression, configuration_error, resource_exhaustion, or dependency_degradation.",
+    "confidence": 0.3
+   },
+   "proposed_action": null,
+   "remediation_plan": null,
+   "rejected_proposals": [],
+   "suggested_remediation": null
+  },
+  "action_requests": 0,
+  "tool_calls": [
+   {
+    "tool": "get_incident",
+    "agent": "intake",
+    "status": "ok",
+    "latency_ms": 8.5,
+    "error": null
+   },
+   {
+    "tool": "list_service_metrics",
+    "agent": "telemetry",
+    "status": "ok",
+    "latency_ms": 0.3,
+    "error": null
+   },
+   {
+    "tool": "query_metrics",
+    "agent": "telemetry",
+    "status": "ok",
+    "latency_ms": 0.3,
+    "error": null
+   },
+   {
+    "tool": "query_metrics",
+    "agent": "telemetry",
+    "status": "ok",
+    "latency_ms": 0.3,
+    "error": null
+   },
+   {
+    "tool": "search_logs",
+    "agent": "telemetry",
+    "status": "ok",
+    "latency_ms": 0.3,
+    "error": null
+   },
+   {
+    "tool": "get_service_health",
+    "agent": "telemetry",
+    "status": "error",
+    "latency_ms": 0.0,
+    "error": "not_available: live service health is not observed: this is a historical snapshot of Datadog telemetry; impact is judged only from its metrics, logs and spans"
+   },
+   {
+    "tool": "search_logs",
+    "agent": "telemetry",
+    "status": "ok",
+    "latency_ms": 0.4,
+    "error": null
+   },
+   {
+    "tool": "list_service_metrics",
+    "agent": "telemetry",
+    "status": "ok",
+    "latency_ms": 0.2,
+    "error": null
+   },
+   {
+    "tool": "query_metrics",
+    "agent": "telemetry",
+    "status": "ok",
+    "latency_ms": 0.3,
+    "error": null
+   },
+   {
+    "tool": "query_metrics",
+    "agent": "telemetry",
+    "status": "ok",
+    "latency_ms": 0.3,
+    "error": null
+   },
+   {
+    "tool": "search_logs",
+    "agent": "telemetry",
+    "status": "ok",
+    "latency_ms": 0.3,
+    "error": null
+   },
+   {
+    "tool": "get_service_health",
+    "agent": "telemetry",
+    "status": "error",
+    "latency_ms": 0.0,
+    "error": "not_available: live service health is not observed: this is a historical snapshot of Datadog telemetry; impact is judged only from its metrics, logs and spans"
+   },
+   {
+    "tool": "search_logs",
+    "agent": "telemetry",
+    "status": "ok",
+    "latency_ms": 0.4,
+    "error": null
+   },
+   {
+    "tool": "list_service_metrics",
+    "agent": "telemetry",
+    "status": "ok",
+    "latency_ms": 0.1,
+    "error": null
+   },
+   {
+    "tool": "search_logs",
+    "agent": "telemetry",
+    "status": "ok",
+    "latency_ms": 0.1,
+    "error": null
+   },
+   {
+    "tool": "get_service_health",
+    "agent": "telemetry",
+    "status": "error",
+    "latency_ms": 0.0,
+    "error": "not_available: live service health is not observed: this is a historical snapshot of Datadog telemetry; impact is judged only from its metrics, logs and spans"
+   },
+   {
+    "tool": "search_logs",
+    "agent": "telemetry",
+    "status": "ok",
+    "latency_ms": 0.0,
+    "error": null
+   },
+   {
+    "tool": "get_service_dependencies",
+    "agent": "dependencies",
+    "status": "ok",
+    "latency_ms": 0.1,
+    "error": null
+   },
+   {
+    "tool": "get_service_config",
+    "agent": "dependencies",
+    "status": "error",
+    "latency_ms": 0.0,
+    "error": "not_available: runtime configuration is not part of the connected telemetry"
+   },
+   {
+    "tool": "get_service_dependencies",
+    "agent": "dependencies",
+    "status": "ok",
+    "latency_ms": 0.1,
+    "error": null
+   },
+   {
+    "tool": "get_service_config",
+    "agent": "dependencies",
+    "status": "error",
+    "latency_ms": 0.0,
+    "error": "not_available: runtime configuration is not part of the connected telemetry"
+   },
+   {
+    "tool": "list_recent_deployments",
+    "agent": "changes",
+    "status": "error",
+    "latency_ms": 0.0,
+    "error": "not_available: deployment and configuration-change history is not part of the connected telemetry (Datadog logs, metrics and APM spans; Datadog events are not collected); whether a change happened is unknown"
+   },
+   {
+    "tool": "get_config_changes",
+    "agent": "changes",
+    "status": "error",
+    "latency_ms": 0.0,
+    "error": "not_available: deployment and configuration-change history is not part of the connected telemetry (Datadog logs, metrics and APM spans; Datadog events are not collected); whether a change happened is unknown"
+   },
+   {
+    "tool": "get_historical_incidents",
+    "agent": "knowledge",
+    "status": "ok",
+    "latency_ms": 102.2,
+    "error": null
+   },
+   {
+    "tool": "search_runbooks",
+    "agent": "knowledge",
+    "status": "ok",
+    "latency_ms": 131.0,
+    "error": null
+   }
+  ],
+  "llm_calls": [
+   {
+    "id": "llm-2b7e5e1e8850",
+    "purpose": "supervisor.plan",
+    "model": "qwen3.5:9b-q4_K_M",
+    "latency_ms": 3482.8,
+    "prompt_tokens": 432,
+    "completion_tokens": 129,
+    "attempts": 1,
+    "status": "ok",
+    "error": null,
+    "started_at": "2026-12-10T03:09:13.484815Z"
+   },
+   {
+    "id": "llm-3bc6e891e064",
+    "purpose": "rca.analyze",
+    "model": "qwen3.5:9b-q4_K_M",
+    "latency_ms": 20762.4,
+    "prompt_tokens": 6276,
+    "completion_tokens": 738,
+    "attempts": 1,
+    "status": "ok",
+    "error": null,
+    "started_at": "2026-12-10T03:09:17.303991Z"
+   }
+  ],
+  "evidence": {
+   "ev-metric-a0f586822380": {
+    "id": "ev-metric-a0f586822380",
+    "kind": "metric_anomaly",
+    "source_tool": "query_metrics",
+    "collected_by": "telemetry",
+    "service": "orders-api",
+    "summary": "orders-api http_5xx_ratio rose from baseline 0.30% to 36.08% starting 14:02:00Z; currently 32.91%",
+    "data": {
+     "metric": "http_5xx_ratio",
+     "unit": "ratio",
+     "direction": "up",
+     "baseline": 0.0030235698754381615,
+     "extreme": 0.36080086137010126,
+     "peak": 0.36080086137010126,
+     "current": 0.3291431950417404,
+     "onset": "2026-11-15T14:02:00+00:00",
+     "recovered": false,
+     "points": 146,
+     "sources": "datadog/http_5xx_ratio/orders-api (146 record(s))"
+    },
+    "citation": null,
+    "relevance": 0.9,
+    "observed_at": "2026-11-15T14:02:00Z"
+   },
+   "ev-metric-5b0dfdd5634a": {
+    "id": "ev-metric-5b0dfdd5634a",
+    "kind": "metric_anomaly",
+    "source_tool": "query_metrics",
+    "collected_by": "telemetry",
+    "service": "orders-api",
+    "summary": "orders-api p95_latency_ms rose from baseline 89 ms to 5793 ms starting 14:02:00Z; currently 5165 ms",
+    "data": {
+     "metric": "p95_latency_ms",
+     "unit": "ms",
+     "direction": "up",
+     "baseline": 89.14090969504761,
+     "extreme": 5792.795910400419,
+     "peak": 5792.795910400419,
+     "current": 5164.889900846727,
+     "onset": "2026-11-15T14:02:00+00:00",
+     "recovered": false,
+     "points": 146,
+     "sources": "datadog/p95_latency_ms/orders-api (146 record(s))"
+    },
+    "citation": null,
+    "relevance": 0.9,
+    "observed_at": "2026-11-15T14:02:00Z"
+   },
+   "ev-log-72fac12765bc": {
+    "id": "ev-log-72fac12765bc",
+    "kind": "log_pattern",
+    "source_tool": "search_logs",
+    "collected_by": "telemetry",
+    "service": "orders-api",
+    "summary": "orders-api ERROR x59 (first 14:02:25Z, last 14:29:25Z): POST /orders failed: 504 upstream inventory-service timed out after 5000ms order_id=ord-00449",
+    "data": {
+     "level": "ERROR",
+     "count": 59,
+     "signature": "POST /orders failed: <n> upstream inventory-service timed out after <n> order_id=ord-<n>",
+     "sample": "POST /orders failed: 504 upstream inventory-service timed out after 5000ms order_id=ord-00449",
+     "first_seen": "2026-11-15T14:02:25.007000+00:00",
+     "last_seen": "2026-11-15T14:29:25.008000+00:00",
+     "attributes": {
+      "source_ref": "datadog/errors_warnings/orders-api:entry 60"
+     },
+     "total_matched": 119
+    },
+    "citation": null,
+    "relevance": 0.85,
+    "observed_at": "2026-11-15T14:02:25.007000Z"
+   },
+   "ev-log-1d0ac6297caa": {
+    "id": "ev-log-1d0ac6297caa",
+    "kind": "log_pattern",
+    "source_tool": "search_logs",
+    "collected_by": "telemetry",
+    "service": "orders-api",
+    "summary": "orders-api ERROR x59 (first 14:02:20Z, last 14:29:20Z): trace span 'POST /orders' failed after 5008 ms: upstream inventory-service timed out after 5000ms",
+    "data": {
+     "level": "ERROR",
+     "count": 59,
+     "signature": "trace span 'POST /orders' failed after <n> ms: upstream inventory-service timed out after <n>",
+     "sample": "trace span 'POST /orders' failed after 5008 ms: upstream inventory-service timed out after 5000ms",
+     "first_seen": "2026-11-15T14:02:20+00:00",
+     "last_seen": "2026-11-15T14:29:20+00:00",
+     "attributes": {
+      "source_ref": "datadog/error_spans/orders-api:span 76",
+      "upstream": "inventory-service"
+     },
+     "total_matched": 119
+    },
+    "citation": null,
+    "relevance": 0.85,
+    "observed_at": "2026-11-15T14:02:20Z"
+   },
+   "ev-log-399186510dcf": {
+    "id": "ev-log-399186510dcf",
+    "kind": "log_pattern",
+    "source_tool": "search_logs",
+    "collected_by": "telemetry",
+    "service": "orders-api",
+    "summary": "orders-api ERROR x1 (first 14:03:00Z, last 14:03:00Z): payment provider call rejected: api_key=[REDACTED] (synthetic, redacted by OpsPilot)",
+    "data": {
+     "level": "ERROR",
+     "count": 1,
+     "signature": "payment provider call rejected: api_key=[REDACTED] (synthetic, redacted by OpsPilot)",
+     "sample": "payment provider call rejected: api_key=[REDACTED] (synthetic, redacted by OpsPilot)",
+     "first_seen": "2026-11-15T14:03:00+00:00",
+     "last_seen": "2026-11-15T14:03:00+00:00",
+     "attributes": {
+      "source_ref": "datadog/errors_warnings/orders-api:entry 2"
+     },
+     "total_matched": 119
+    },
+    "citation": null,
+    "relevance": 0.85,
+    "observed_at": "2026-11-15T14:03:00Z"
+   },
+   "ev-metric-a35df2422ca1": {
+    "id": "ev-metric-a35df2422ca1",
+    "kind": "metric_anomaly",
+    "source_tool": "query_metrics",
+    "collected_by": "telemetry",
+    "service": "inventory-service",
+    "summary": "inventory-service http_5xx_ratio rose from baseline 0.20% to 66.53% starting 14:02:00Z; currently 64.50%",
+    "data": {
+     "metric": "http_5xx_ratio",
+     "unit": "ratio",
+     "direction": "up",
+     "baseline": 0.0020107167739308457,
+     "extreme": 0.6653016401144561,
+     "peak": 0.6653016401144561,
+     "current": 0.6450172078205895,
+     "onset": "2026-11-15T14:02:00+00:00",
+     "recovered": false,
+     "points": 149,
+     "sources": "datadog/http_5xx_ratio/inventory-service (149 record(s))"
+    },
+    "citation": null,
+    "relevance": 0.9,
+    "observed_at": "2026-11-15T14:02:00Z"
+   },
+   "ev-metric-2e38ce1b436c": {
+    "id": "ev-metric-2e38ce1b436c",
+    "kind": "metric_anomaly",
+    "source_tool": "query_metrics",
+    "collected_by": "telemetry",
+    "service": "inventory-service",
+    "summary": "inventory-service p95_latency_ms rose from baseline 30 ms to 6524 ms starting 14:02:00Z; currently 6271 ms",
+    "data": {
+     "metric": "p95_latency_ms",
+     "unit": "ms",
+     "direction": "up",
+     "baseline": 29.95558866747725,
+     "extreme": 6523.634365975575,
+     "peak": 6523.634365975575,
+     "current": 6271.144117945331,
+     "onset": "2026-11-15T14:02:00+00:00",
+     "recovered": false,
+     "points": 149,
+     "sources": "datadog/p95_latency_ms/inventory-service (149 record(s))"
+    },
+    "citation": null,
+    "relevance": 0.9,
+    "observed_at": "2026-11-15T14:02:00Z"
+   },
+   "ev-log-aa2d2dbb6c44": {
+    "id": "ev-log-aa2d2dbb6c44",
+    "kind": "log_pattern",
+    "source_tool": "search_logs",
+    "collected_by": "telemetry",
+    "service": "inventory-service",
+    "summary": "inventory-service ERROR x59 (first 14:02:25Z, last 14:29:25Z): reservation failed: lock wait on stock_levels exceeded 5477ms sku=SKU-4885",
+    "data": {
+     "level": "ERROR",
+     "count": 59,
+     "signature": "reservation failed: lock wait on stock_levels exceeded <n> sku=SKU-<n>",
+     "sample": "reservation failed: lock wait on stock_levels exceeded 5477ms sku=SKU-4885",
+     "first_seen": "2026-11-15T14:02:25+00:00",
+     "last_seen": "2026-11-15T14:29:25+00:00",
+     "attributes": {
+      "source_ref": "datadog/errors_warnings/inventory-service:entry 68"
+     },
+     "total_matched": 120
+    },
+    "citation": null,
+    "relevance": 0.85,
+    "observed_at": "2026-11-15T14:02:25Z"
+   },
+   "ev-log-4b93e0cb2ac8": {
+    "id": "ev-log-4b93e0cb2ac8",
+    "kind": "log_pattern",
+    "source_tool": "search_logs",
+    "collected_by": "telemetry",
+    "service": "inventory-service",
+    "summary": "inventory-service ERROR x52 (first 14:02:20Z, last 14:29:20Z): trace span 'POST /reservations' failed after 5000 ms: context deadline exceeded waiting for stock_levels lock",
+    "data": {
+     "level": "ERROR",
+     "count": 52,
+     "signature": "trace span 'POST /reservations' failed after <n> ms: context deadline exceeded waiting for stock_levels lock",
+     "sample": "trace span 'POST /reservations' failed after 5000 ms: context deadline exceeded waiting for stock_levels lock",
+     "first_seen": "2026-11-15T14:02:20.003000+00:00",
+     "last_seen": "2026-11-15T14:29:20.003000+00:00",
+     "attributes": {
+      "source_ref": "datadog/error_spans/orders-api:span 77",
+      "upstream": "inventory-db"
+     },
+     "total_matched": 120
+    },
+    "citation": null,
+    "relevance": 0.85,
+    "observed_at": "2026-11-15T14:02:20.003000Z"
+   },
+   "ev-log-9232eee287ae": {
+    "id": "ev-log-9232eee287ae",
+    "kind": "log_pattern",
+    "source_tool": "search_logs",
+    "collected_by": "telemetry",
+    "service": "inventory-service",
+    "summary": "inventory-service WARN x9 (first 14:02:05Z, last 14:27:04Z): slow reservation: waited 4425ms for stock_levels lock",
+    "data": {
+     "level": "WARN",
+     "count": 9,
+     "signature": "slow reservation: waited <n> for stock_levels lock",
+     "sample": "slow reservation: waited 4425ms for stock_levels lock",
+     "first_seen": "2026-11-15T14:02:05+00:00",
+     "last_seen": "2026-11-15T14:27:04.434000+00:00",
+     "attributes": {
+      "source_ref": "datadog/errors_warnings/inventory-service:entry 64"
+     },
+     "total_matched": 120
+    },
+    "citation": null,
+    "relevance": 0.3,
+    "observed_at": "2026-11-15T14:02:05Z"
+   },
+   "ev-chg-8dc1ab08c7ca": {
+    "id": "ev-chg-8dc1ab08c7ca",
+    "kind": "log_pattern",
+    "source_tool": "search_logs",
+    "collected_by": "telemetry",
+    "service": "inventory-service",
+    "summary": "inventory-service possible change event in logs (INFO x1, first 13:58:44Z): config loaded: db_pool_max=40 lock_timeout_ms=10000 (an observation, not a complete change history)",
+    "data": {
+     "level": "INFO",
+     "count": 1,
+     "signature": "config loaded: db_pool_max=<n> lock_timeout_ms=<n>",
+     "sample": "config loaded: db_pool_max=40 lock_timeout_ms=10000",
+     "first_seen": "2026-11-15T13:58:44+00:00",
+     "last_seen": "2026-11-15T13:58:44+00:00",
+     "attributes": {
+      "source_ref": "datadog/lifecycle/inventory-service:entry 2"
+     },
+     "change_observation": true
+    },
+    "citation": null,
+    "relevance": 0.75,
+    "observed_at": "2026-11-15T13:58:44Z"
+   },
+   "ev-chg-7d0eafb86829": {
+    "id": "ev-chg-7d0eafb86829",
+    "kind": "log_pattern",
+    "source_tool": "search_logs",
+    "collected_by": "telemetry",
+    "service": "inventory-service",
+    "summary": "inventory-service possible change event in logs (INFO x1, first 13:58:40Z): starting inventory-service version=3.8.0 reservation_lock_mode=table (an observation, not a complete change history)",
+    "data": {
+     "level": "INFO",
+     "count": 1,
+     "signature": "starting inventory-service version=<n>.<n> reservation_lock_mode=table",
+     "sample": "starting inventory-service version=3.8.0 reservation_lock_mode=table",
+     "first_seen": "2026-11-15T13:58:40+00:00",
+     "last_seen": "2026-11-15T13:58:40+00:00",
+     "attributes": {
+      "version": "3.8.0",
+      "source_ref": "datadog/lifecycle/inventory-service:entry 1"
+     },
+     "change_observation": true
+    },
+    "citation": null,
+    "relevance": 0.75,
+    "observed_at": "2026-11-15T13:58:40Z"
+   },
+   "ev-chg-5143785585d7": {
+    "id": "ev-chg-5143785585d7",
+    "kind": "log_pattern",
+    "source_tool": "search_logs",
+    "collected_by": "telemetry",
+    "service": "notification-worker",
+    "summary": "notification-worker possible change event in logs (INFO x1, first 13:10:00Z): started notification-worker version=1.4.2 (an observation, not a complete change history)",
+    "data": {
+     "level": "INFO",
+     "count": 1,
+     "signature": "started notification-worker version=<n>.<n>",
+     "sample": "started notification-worker version=1.4.2",
+     "first_seen": "2026-11-15T13:10:00+00:00",
+     "last_seen": "2026-11-15T13:10:00+00:00",
+     "attributes": {
+      "version": "1.4.2",
+      "source_ref": "datadog/lifecycle/notification-worker:entry 1"
+     },
+     "change_observation": true
+    },
+    "citation": null,
+    "relevance": 0.75,
+    "observed_at": "2026-11-15T13:10:00Z"
+   },
+   "ev-kb-40ee9a6008d1": {
+    "id": "ev-kb-40ee9a6008d1",
+    "kind": "knowledge",
+    "source_tool": "search_runbooks",
+    "collected_by": "knowledge",
+    "service": null,
+    "summary": "[Transaction API Service > Transaction API Service > Error handling] Upstream failures are mapped to stable error codes (see the error catalogue). The API never\nreturns raw database errors; a `LEDGER_WRITE_FAILED` code always means the ledger write failed\ndownstream. Errors from ledger-service are logged with `upstream=ledger-service` and the upstream\nstatus code.",
+    "data": {
+     "rank": 1,
+     "score": 0.031778,
+     "query_id": "11fcae95-7117-4f96-b1e6-d323f046291e",
+     "doc_type": "architecture",
+     "doc_status": "current",
+     "vector_rank": 5,
+     "keyword_rank": 1
+    },
+    "citation": {
+     "document_id": "ca733d6d-2f5f-5ced-be27-c0adfbfaf69d",
+     "chunk_id": "40ee9a60-08d1-59a0-ac72-fbd57542bc73",
+     "source_uri": "architecture/transaction-api.md",
+     "title": "Transaction API Service",
+     "heading_path": "Transaction API Service > Error handling",
+     "document_version": 1,
+     "passage": "Upstream failures are mapped to stable error codes (see the error catalogue). The API never\nreturns raw database errors; a `LEDGER_WRITE_FAILED` code always means the ledger write failed\ndownstream. Errors from ledger-service are logged with `upstream=ledger-service` and the upstream\nstatus code.",
+     "passage_sha256": "94e0d76a86f118491987189963fd07ac64b7959c4b30666592f286e69c848c5b",
+     "lifecycle_status": "current",
+     "retrieved_at": "2026-12-10T03:09:17.279717Z"
+    },
+    "relevance": 0.7,
+    "observed_at": null
+   },
+   "ev-kb-548e2b47a092": {
+    "id": "ev-kb-548e2b47a092",
+    "kind": "knowledge",
+    "source_tool": "search_runbooks",
+    "collected_by": "knowledge",
+    "service": null,
+    "summary": "[Transaction API Service > Transaction API Service > Operational notes] - A spike in 5xx on `POST` endpoints only, with `GET` healthy, points at the write path\n  (ledger-service) rather than transaction-api itself.\n- transaction-api restarts do not help with downstream failures and drop in-flight requests.",
+    "data": {
+     "rank": 2,
+     "score": 0.030777,
+     "query_id": "11fcae95-7117-4f96-b1e6-d323f046291e",
+     "doc_type": "architecture",
+     "doc_status": "current",
+     "vector_rank": 4,
+     "keyword_rank": 6
+    },
+    "citation": {
+     "document_id": "ca733d6d-2f5f-5ced-be27-c0adfbfaf69d",
+     "chunk_id": "548e2b47-a092-571f-b653-7d4e43cf1fa2",
+     "source_uri": "architecture/transaction-api.md",
+     "title": "Transaction API Service",
+     "heading_path": "Transaction API Service > Operational notes",
+     "document_version": 1,
+     "passage": "- A spike in 5xx on `POST` endpoints only, with `GET` healthy, points at the write path\n  (ledger-service) rather than transaction-api itself.\n- transaction-api restarts do not help with downstream failures and drop in-flight requests.",
+     "passage_sha256": "1e36693dc1bf39473f5cfa79c50251680db70fe5177a674d2eaa22cdf8351bfc",
+     "lifecycle_status": "current",
+     "retrieved_at": "2026-12-10T03:09:17.279717Z"
+    },
+    "relevance": 0.6,
+    "observed_at": null
+   },
+   "ev-kb-f4a07a7e2aff": {
+    "id": "ev-kb-f4a07a7e2aff",
+    "kind": "knowledge",
+    "source_tool": "search_runbooks",
+    "collected_by": "knowledge",
+    "service": null,
+    "summary": "[Runbook: Timeouts from Degraded Downstream Dependencies > Runbook: Timeouts from Degraded Downstream Dependencies] Symptoms: `PAYMENT_TIMEOUT` or `FX_UNAVAILABLE` errors, latency rising toward the configured client\ntimeout, and healthy CPU/memory on the calling service.\n\n1. Identify which dependency is slow from `upstream=` log fields and dependency latency metrics.\n2. Check the provider status page / dependency health.\n3. Non-critical dependencies (fx-rates-provider) should fail open to cached rates; confirm the\n   circuit break",
+    "data": {
+     "rank": 3,
+     "score": 0.029116,
+     "query_id": "11fcae95-7117-4f96-b1e6-d323f046291e",
+     "doc_type": "runbook",
+     "doc_status": "current",
+     "vector_rank": 2,
+     "keyword_rank": 17
+    },
+    "citation": {
+     "document_id": "7e3edeaa-8af3-50a8-bd36-30119b9055b3",
+     "chunk_id": "f4a07a7e-2aff-54b0-b9bf-38b77064474b",
+     "source_uri": "runbooks/downstream-timeouts.md",
+     "title": "Runbook: Timeouts from Degraded Downstream Dependencies",
+     "heading_path": "Runbook: Timeouts from Degraded Downstream Dependencies",
+     "document_version": 1,
+     "passage": "Symptoms: `PAYMENT_TIMEOUT` or `FX_UNAVAILABLE` errors, latency rising toward the configured client\ntimeout, and healthy CPU/memory on the calling service.\n\n1. Identify which dependency is slow from `upstream=` log fields and dependency latency metrics.\n2. Check the provider status page / dependency health.\n3. Non-critical dependencies (fx-rates-provider) should fail open to cached rates; confirm the\n   circuit breaker opened.\n4. Raising `http.client.timeout_ms` hides the problem and increases thread exhaustion risk \u2014\n   avoid it as a mitigation.",
+     "passage_sha256": "3baccc9fe3e9740ba39724bb2496f85ae17dcdc5d22591c6476917b26ba13d04",
+     "lifecycle_status": "current",
+     "retrieved_at": "2026-12-10T03:09:17.279717Z"
+    },
+    "relevance": 0.5,
+    "observed_at": null
+   },
+   "ev-kb-6632db04add2": {
+    "id": "ev-kb-6632db04add2",
+    "kind": "knowledge",
+    "source_tool": "search_runbooks",
+    "collected_by": "knowledge",
+    "service": null,
+    "summary": "[Runbook: Elevated HTTP 5xx Error Rate > Runbook: Elevated HTTP 5xx Error Rate > Triage] 1. Confirm the blast radius: which endpoints? If only write endpoints (`POST /v1/payments`,\n   `POST /v1/refunds`) fail, focus on the ledger write path.\n2. Group error logs by message signature. Look for the `code` field (`LEDGER_WRITE_FAILED`,\n   `PAYMENT_TIMEOUT`, `FX_UNAVAILABLE`).\n3. Determine the **onset time** from the 5xx ratio metric and list all deployments and config\n   changes in the 2 hours before onset, ",
+    "data": {
+     "rank": 4,
+     "score": 0.028439,
+     "query_id": "11fcae95-7117-4f96-b1e6-d323f046291e",
+     "doc_type": "runbook",
+     "doc_status": "current",
+     "vector_rank": 7,
+     "keyword_rank": 14
+    },
+    "citation": {
+     "document_id": "21b08947-19ed-5293-97b8-c638b94ad7f9",
+     "chunk_id": "6632db04-add2-59d1-8dd8-11206a2b46c2",
+     "source_uri": "runbooks/high-5xx-error-rate.md",
+     "title": "Runbook: Elevated HTTP 5xx Error Rate",
+     "heading_path": "Runbook: Elevated HTTP 5xx Error Rate > Triage",
+     "document_version": 1,
+     "passage": "1. Confirm the blast radius: which endpoints? If only write endpoints (`POST /v1/payments`,\n   `POST /v1/refunds`) fail, focus on the ledger write path.\n2. Group error logs by message signature. Look for the `code` field (`LEDGER_WRITE_FAILED`,\n   `PAYMENT_TIMEOUT`, `FX_UNAVAILABLE`).\n3. Determine the **onset time** from the 5xx ratio metric and list all deployments and config\n   changes in the 2 hours before onset, across transaction-api **and its downstream\n   dependencies**. A change minutes before onset is the prime suspect.\n4. Check downstream health (ledger-service error ratio and logs).",
+     "passage_sha256": "a1ca2838b47c618759360ea90fde011ab964bd305e16ddaff9a789048ad61228",
+     "lifecycle_status": "current",
+     "retrieved_at": "2026-12-10T03:09:17.279717Z"
+    },
+    "relevance": 0.4,
+    "observed_at": null
+   },
+   "ev-kb-764671ffcf49": {
+    "id": "ev-kb-764671ffcf49",
+    "kind": "knowledge",
+    "source_tool": "search_runbooks",
+    "collected_by": "knowledge",
+    "service": null,
+    "summary": "[Transaction API Service > Transaction API Service > Dependencies] - ledger-service (synchronous HTTP, critical, timeout `http.client.timeout_ms`, default 2000 ms)\n- fx-rates-provider (synchronous HTTP, non-critical, cached for 60 s)\n- settlement-events queue (asynchronous publish)",
+    "data": {
+     "rank": 5,
+     "score": 0.028125,
+     "query_id": "11fcae95-7117-4f96-b1e6-d323f046291e",
+     "doc_type": "architecture",
+     "doc_status": "current",
+     "vector_rank": 20,
+     "keyword_rank": 4
+    },
+    "citation": {
+     "document_id": "ca733d6d-2f5f-5ced-be27-c0adfbfaf69d",
+     "chunk_id": "764671ff-cf49-567d-a4c9-dc0e177c41a5",
+     "source_uri": "architecture/transaction-api.md",
+     "title": "Transaction API Service",
+     "heading_path": "Transaction API Service > Dependencies",
+     "document_version": 1,
+     "passage": "- ledger-service (synchronous HTTP, critical, timeout `http.client.timeout_ms`, default 2000 ms)\n- fx-rates-provider (synchronous HTTP, non-critical, cached for 60 s)\n- settlement-events queue (asynchronous publish)",
+     "passage_sha256": "192584bcce0f7047a81eef3aced596d1df131aa39daff2420089c1eddb15450d",
+     "lifecycle_status": "current",
+     "retrieved_at": "2026-12-10T03:09:17.279717Z"
+    },
+    "relevance": 0.3,
+    "observed_at": null
+   },
+   "ev-kb-1588dd167ad4": {
+    "id": "ev-kb-1588dd167ad4",
+    "kind": "knowledge",
+    "source_tool": "search_runbooks",
+    "collected_by": "knowledge",
+    "service": null,
+    "summary": "[Runbook: Timeouts from Degraded Downstream Dependencies > Runbook: Timeouts from Degraded Downstream Dependencies > External providers] fx-rates-provider is a third-party service. When it is degraded there is no internal action that fixes\nit: **escalate to the vendor** via the provider status page / support contract and keep the\ncircuit breaker and cached-rate fallback in place. Do not roll back unrelated internal deployments just\nbecause they are recent \u2014 first check whether failing requests point at the provider (`upstream=` field).",
+    "data": {
+     "rank": 3,
+     "score": 0.029116,
+     "query_id": "11fcae95-7117-4f96-b1e6-d323f046291e",
+     "doc_type": "runbook",
+     "doc_status": "current",
+     "vector_rank": null,
+     "keyword_rank": null,
+     "expanded_from": "f4a07a7e-2aff-54b0-b9bf-38b77064474b",
+     "section_role": "remediation"
+    },
+    "citation": {
+     "document_id": "7e3edeaa-8af3-50a8-bd36-30119b9055b3",
+     "chunk_id": "1588dd16-7ad4-5fc7-a104-04af4a82ad73",
+     "source_uri": "runbooks/downstream-timeouts.md",
+     "title": "Runbook: Timeouts from Degraded Downstream Dependencies",
+     "heading_path": "Runbook: Timeouts from Degraded Downstream Dependencies > External providers",
+     "document_version": 1,
+     "passage": "fx-rates-provider is a third-party service. When it is degraded there is no internal action that fixes\nit: **escalate to the vendor** via the provider status page / support contract and keep the\ncircuit breaker and cached-rate fallback in place. Do not roll back unrelated internal deployments just\nbecause they are recent \u2014 first check whether failing requests point at the provider (`upstream=` field).",
+     "passage_sha256": "97c99af346a317db5839021ac7a46687fe4dd9d20c5f8259639718329e1fad90",
+     "lifecycle_status": "current",
+     "retrieved_at": "2026-12-10T03:09:17.279717Z"
+    },
+    "relevance": 0.45,
+    "observed_at": null
+   },
+   "ev-kb-0739a7dab23f": {
+    "id": "ev-kb-0739a7dab23f",
+    "kind": "historical_incident",
+    "source_tool": "get_historical_incidents",
+    "collected_by": "knowledge",
+    "service": null,
+    "summary": "[Postmortem PM-2026-017: Payment timeouts from FX provider degradation > Postmortem PM-2026-017: Payment timeouts from FX provider degradation > Lessons] An earlier change raising `http.client.timeout_ms` from 2000 to 5000 ms made thread exhaustion worse.",
+    "data": {
+     "rank": 1,
+     "score": 0.032018,
+     "query_id": "657973d2-21f4-4046-8fd9-daca8932bcf6",
+     "doc_type": "incident_report",
+     "doc_status": "current",
+     "vector_rank": 1,
+     "keyword_rank": 4
+    },
+    "citation": {
+     "document_id": "50e3ea52-b151-595e-b545-0e113f3c6184",
+     "chunk_id": "0739a7da-b23f-5d32-9be0-f73f12de451b",
+     "source_uri": "incidents/2026-07-09-fx-provider-latency.md",
+     "title": "Postmortem PM-2026-017: Payment timeouts from FX provider degradation",
+     "heading_path": "Postmortem PM-2026-017: Payment timeouts from FX provider degradation > Lessons",
+     "document_version": 1,
+     "passage": "An earlier change raising `http.client.timeout_ms` from 2000 to 5000 ms made thread exhaustion worse.",
+     "passage_sha256": "3cb1d310f06cef25bbf68e820315af30ad6caf406a3b63045295a4a4610a2ed0",
+     "lifecycle_status": "current",
+     "retrieved_at": "2026-12-10T03:09:17.279717Z"
+    },
+    "relevance": 0.7,
+    "observed_at": null
+   },
+   "ev-kb-040f9cd36425": {
+    "id": "ev-kb-040f9cd36425",
+    "kind": "historical_incident",
+    "source_tool": "get_historical_incidents",
+    "collected_by": "knowledge",
+    "service": null,
+    "summary": "[Postmortem PM-2026-004: Ledger latency from connection pool exhaustion > Postmortem PM-2026-004: Ledger latency from connection pool exhaustion > Summary] transaction-api p95 latency rose from 180 ms to 4.2 s for 48 minutes. ledger-service connection\npools were saturated by a reporting query missing an index on `ledger_entries(account_id, created_at)`.",
+    "data": {
+     "rank": 2,
+     "score": 0.031498,
+     "query_id": "657973d2-21f4-4046-8fd9-daca8932bcf6",
+     "doc_type": "incident_report",
+     "doc_status": "current",
+     "vector_rank": 4,
+     "keyword_rank": 3
+    },
+    "citation": {
+     "document_id": "88462332-9cf6-54d9-abce-f85004ac930a",
+     "chunk_id": "040f9cd3-6425-52cf-86bd-4685537b2a4f",
+     "source_uri": "incidents/2026-02-03-connection-pool-exhaustion.md",
+     "title": "Postmortem PM-2026-004: Ledger latency from connection pool exhaustion",
+     "heading_path": "Postmortem PM-2026-004: Ledger latency from connection pool exhaustion > Summary",
+     "document_version": 1,
+     "passage": "transaction-api p95 latency rose from 180 ms to 4.2 s for 48 minutes. ledger-service connection\npools were saturated by a reporting query missing an index on `ledger_entries(account_id, created_at)`.",
+     "passage_sha256": "d6f42644ef08d4d4d19b134cd49be5c7ba9985625eea68699ad38046167b05d9",
+     "lifecycle_status": "current",
+     "retrieved_at": "2026-12-10T03:09:17.279717Z"
+    },
+    "relevance": 0.6,
+    "observed_at": null
+   },
+   "ev-kb-0b3b972f4735": {
+    "id": "ev-kb-0b3b972f4735",
+    "kind": "historical_incident",
+    "source_tool": "get_historical_incidents",
+    "collected_by": "knowledge",
+    "service": null,
+    "summary": "[Postmortem PM-2025-031: Payment failures after ledger column drop > Postmortem PM-2025-031: Payment failures after ledger column drop > Summary] For 23 minutes, 41% of `POST /v1/payments` requests failed with HTTP 500 (`LEDGER_WRITE_FAILED`).\nA ledger-db migration dropped the `posting_ref` column while ledger-service v2.3.1, which still\nwrote `posting_ref`, was serving traffic.",
+    "data": {
+     "rank": 3,
+     "score": 0.030478,
+     "query_id": "657973d2-21f4-4046-8fd9-daca8932bcf6",
+     "doc_type": "incident_report",
+     "doc_status": "current",
+     "vector_rank": 11,
+     "keyword_rank": 1
+    },
+    "citation": {
+     "document_id": "0f88453d-75b8-529d-bccf-8f9d5c051f62",
+     "chunk_id": "0b3b972f-4735-5de6-bc56-5e64b36fc4d9",
+     "source_uri": "incidents/2025-08-14-ledger-column-drop.md",
+     "title": "Postmortem PM-2025-031: Payment failures after ledger column drop",
+     "heading_path": "Postmortem PM-2025-031: Payment failures after ledger column drop > Summary",
+     "document_version": 1,
+     "passage": "For 23 minutes, 41% of `POST /v1/payments` requests failed with HTTP 500 (`LEDGER_WRITE_FAILED`).\nA ledger-db migration dropped the `posting_ref` column while ledger-service v2.3.1, which still\nwrote `posting_ref`, was serving traffic.",
+     "passage_sha256": "99b62265a43e68de54f9a52372e1ee6df8d2b8589a064c3b3a37e8b571516f16",
+     "lifecycle_status": "current",
+     "retrieved_at": "2026-12-10T03:09:17.279717Z"
+    },
+    "relevance": 0.5,
+    "observed_at": null
+   }
+  },
+  "outcome": {
+   "read_only": true,
+   "suggested_steps": 0,
+   "code": "analysis_complete",
+   "summary": "Read-only analysis of a connected-telemetry snapshot: nothing was executed and recovery was not verified.",
+   "escalate": true,
+   "escalate_to": "database-team",
+   "reason": "The errors explicitly name 'inventory-db' as the upstream dependency causing the failure ('waiting for stock_levels lock'). Per decision step 2, when errors name a dependency that had no change in the window (the database itself), we must escalate to its owner. We cannot fix or rollback the database.",
+   "actions_executed": 0,
+   "steps_planned": 0,
+   "impact": "ongoing"
+  },
+  "report_markdown": "# RCA: INC-20261210-0022 \u2014 Orders failing with timeouts\n\n> **Connected telemetry \u2014 read-only analysis.** Findings come only from a snapshot of Datadog telemetry (logs, metrics, APM spans) queried for the incident window (taken 2026-12-10 03:09:13Z). No action was executed through Datadog or anywhere else and recovery was not verified; the historical data does not show the current state.\n\n- **Outcome:** `analysis_complete` \u2014 Read-only analysis of a connected-telemetry snapshot: nothing was executed and recovery was not verified.  \n- **Service:** orders-api  \n- **Severity:** SEV2  \n- **Detected:** 2026-11-15 14:05:00Z  \n- **Anomaly onset:** 2026-11-15 14:02:00Z  \n- **Investigation status:** completed  \n- **Affected services (declared):** orders-api, inventory-service, notification-worker  \n- **Root-cause category (RCA):** dependency_degradation  \n- **Initial triage (alert only):** unknown (llm)\n\n## Escalation\n\n**Human follow-up required** \u2014 owner: database-team.\n\nThe errors explicitly name 'inventory-db' as the upstream dependency causing the failure ('waiting for stock_levels lock'). Per decision step 2, when errors name a dependency that had no change in the window (the database itself), we must escalate to its owner. We cannot fix or rollback the database.\n\n## How to read this report\n\n- **Observed facts:** the timeline and the evidence lines, each with its source reference in the collected telemetry snapshot.\n- **Evidence-supported hypotheses:** the summary and the ranked hypotheses are the model's explanations of those facts; confidence is the model's own, uncalibrated estimate.\n- **Verified causal conclusions:** none. A read-only analysis cannot verify a cause or a recovery; nothing was executed.\n- **Unknown or unavailable:** listed under *Evidence coverage* and the next investigation steps; missing evidence is never treated as evidence of absence.\n\n## Summary\n\n_Written by the model; the notes below it are deterministic checks of its wording._\n\nThe incident is ongoing with orders-api and inventory-service experiencing timeouts. The error logs explicitly name 'inventory-db' as the upstream dependency causing the lock wait failures ('waiting for stock_levels lock'). No deployment or configuration change history could be read to confirm if a recent change caused this, but the errors point directly to the database layer. Since the errors name a dependency that had no change in the window (the database itself), and we cannot verify a change on our side that correlates with the onset, the root cause is external to our service code/config.\n\n> \u26a0 The summary states 'no change', but change history was not collected; whether a change happened is unknown.\n> \u26a0 The summary states a cause as established ('the root cause is'). No causal conclusion was independently verified in this read-only analysis: the ranked hypotheses below are evidence-supported explanations with uncalibrated model-estimated confidence.\n> \u26a0 Change indicator, not change history ('deployment'): the cited change evidence is a log line observed in the collected telemetry (ev-chg-8dc1ab08c7ca: 'config loaded: db_pool_max=40 lock_timeout_ms=10000'; ev-chg-7d0eafb86829: 'starting inventory-service version=3.8.0 reservation_lock_mode=table'). It is not a verified deployment or configuration-change record (that history was not collected) and it is not proof of cause.\n> \u26a0 'Ongoing' describes the end of the collected snapshot window (2026-11-15 14:30Z), not the current live state, which this analysis did not observe.\n\nImpact at the end of the collected snapshot window (2026-11-15 14:30:00Z): **ongoing** \u2014 2 unrecovered anomalous metric(s) on orders-api. This is not the current live state, which this analysis did not observe.\n\n## Ranked hypotheses\n\n_Confidence values are the model's own estimates, not calibrated probabilities: even 100% means the model found no competing explanation in the evidence, not that the cause is statistically established._\n\n### 1. inventory-db lock contention or saturation caused timeouts in inventory-service \u2014 model-estimated confidence 95%\n\n*Category:* `dependency_degradation`\n\nThe error logs (ev-log-4b93e0cb2ac8, ev-log-aa2d2dbb6c44) explicitly state 'waiting for stock_levels lock' and 'lock wait on stock_levels exceeded', pointing to inventory-db as the slow/unavailable dependency. The key_findings confirm that change history could not be read, so we cannot attribute this to a recent deployment or config change; the errors name the database which is external.\n\nSupporting evidence:\n- `ev-log-4b93e0cb2ac8` \u2014 inventory-service ERROR x52 (first 14:02:20Z, last 14:29:20Z): trace span 'POST /reservations' failed after 5000 ms: context deadline exceeded waiting for stock_levels lock _(source: datadog/error_spans/orders-api:span 77)_\n- `ev-log-aa2d2dbb6c44` \u2014 inventory-service ERROR x59 (first 14:02:25Z, last 14:29:25Z): reservation failed: lock wait on stock_levels exceeded 5477ms sku=SKU-4885 _(source: datadog/errors_warnings/inventory-service:entry 68)_\n- `ev-metric-a35df2422ca1` \u2014 inventory-service http_5xx_ratio rose from baseline 0.20% to 66.53% starting 14:02:00Z; currently 64.50% _(source: datadog/http_5xx_ratio/inventory-service (149 record(s)))_\n- `ev-metric-2e38ce1b436c` \u2014 inventory-service p95_latency_ms rose from baseline 30 ms to 6524 ms starting 14:02:00Z; currently 6271 ms _(source: datadog/p95_latency_ms/inventory-service (149 record(s)))_\n\n> \u26a0 Change claim without change evidence ('recent deployment'): deployment and configuration-change history was not collected and this hypothesis cites no observed change line, so whether such a change happened is unknown.\n\n### 2. A recent deployment or config change introduced a fault in inventory-service \u2014 model-estimated confidence 15%\n\n*Category:* `deployment_regression`\n\nLogs show observed events for inventory-service starting version 3.8.0 with reservation_lock_mode=table (ev-chg-7d0eafb86829) and config loaded db_pool_max=40 lock_timeout_ms=10000 (ev-chg-8dc1ab08c7ca). However, the key_findings state 'change history ... could not be read', meaning we lack evidence to confirm these changes are the cause or if they correlate with the onset. Without correlation data, this is a weak suspect compared to the explicit database error.\n\nSupporting evidence:\n- `ev-chg-7d0eafb86829` \u2014 inventory-service possible change event in logs (INFO x1, first 13:58:40Z): starting inventory-service version=3.8.0 reservation_lock_mode=table (an observation, not a complete change history) _(source: datadog/lifecycle/inventory-service:entry 1)_\n- `ev-chg-8dc1ab08c7ca` \u2014 inventory-service possible change event in logs (INFO x1, first 13:58:44Z): config loaded: db_pool_max=40 lock_timeout_ms=10000 (an observation, not a complete change history) _(source: datadog/lifecycle/inventory-service:entry 2)_\nContradicting evidence:\n- `ev-kb-1588dd167ad4` \u2014 [Runbook: Timeouts from Degraded Downstream Dependencies > Runbook: Timeouts from Degraded Downstream Dependencies > External providers] fx-rates-provider is a third-party service. When it is degraded there is no intern\u2026\n\n> \u26a0 Change indicator, not change history ('recent deployment'): the cited change evidence is a log line observed in the collected telemetry (ev-chg-7d0eafb86829: 'starting inventory-service version=3.8.0 reservation_lock_mode=table'; ev-chg-8dc1ab08c7ca: 'config loaded: db_pool_max=40 lock_timeout_ms=10000'). It is not a verified deployment or configuration-change record (that history was not collected) and it is not proof of cause.\n\n## Timeline\n\n| Time (UTC) | Event |\n|---|---|\n| 2026-11-15 14:02:00Z | inventory-service http_5xx_ratio rose from baseline 0.20% to 66.53% starting 14:02:00Z; currently 64.50% |\n| 2026-11-15 14:02:00Z | inventory-service p95_latency_ms rose from baseline 30 ms to 6524 ms starting 14:02:00Z; currently 6271 ms |\n| 2026-11-15 14:02:00Z | orders-api http_5xx_ratio rose from baseline 0.30% to 36.08% starting 14:02:00Z; currently 32.91% |\n| 2026-11-15 14:02:00Z | orders-api p95_latency_ms rose from baseline 89 ms to 5793 ms starting 14:02:00Z; currently 5165 ms |\n| 2026-11-15 14:02:20Z | first error on orders-api: trace span 'POST /orders' failed after 5008 ms: upstream inventory-service timed out after 5000ms |\n| 2026-11-15 14:02:20Z | first error on inventory-service: trace span 'POST /reservations' failed after 5000 ms: context deadline exceeded waiting for stock_levels lock |\n| 2026-11-15 14:02:25Z | first error on inventory-service: reservation failed: lock wait on stock_levels exceeded 5477ms sku=SKU-4885 |\n| 2026-11-15 14:02:25Z | first error on orders-api: POST /orders failed: 504 upstream inventory-service timed out after 5000ms order_id=ord-00449 |\n| 2026-11-15 14:03:00Z | first error on orders-api: payment provider call rejected: api_key=[REDACTED] (synthetic, redacted by OpsPilot) |\n| 2026-11-15 14:05:00Z | alert fired / incident detected |\n\n## Suggested remediation (not executed)\n\n- No remediation step was supported well enough by the connected telemetry to suggest.\n\n## Recommended next investigation steps\n\n- Review deployment and configuration-change history in your CD and config systems (or Datadog events and change tracking, which this snapshot does not collect): change correlation was not possible.\n- Open the failing traces in Datadog APM: the snapshot holds only indexed spans, so traces may be partial.\n- Check the current health of orders-api in Datadog: this analysis used a historical snapshot, not live state.\n\n## Evidence coverage\n\n| State | Evidence |\n|---|---|\n| Observed events | `ev-chg-5143785585d7` notification-worker 13:10Z: started notification-worker version=1.4.2 _(source: datadog/lifecycle/notification-worker:entry 1)_; `ev-chg-7d0eafb86829` inventory-service 13:58Z: starting inventory-service version=3.8.0 reservation_lock_mode=table _(source: datadog/lifecycle/inventory-service:entry 1)_; `ev-chg-8dc1ab08c7ca` inventory-service 13:58Z: config loaded: db_pool_max=40 lock_timeout_ms=10000 _(source: datadog/lifecycle/inventory-service:entry 2)_ (log indicators of a possible change: not a verified deployment history and not proof of cause) |\n| Contradicting evidence | `ev-kb-1588dd167ad4` |\n| Searched, nothing found | `datadog/errors_warnings/notification-worker`, `datadog/lifecycle/orders-api`, `datadog/http_5xx_ratio/notification-worker`, `datadog/p95_latency_ms/notification-worker`, `datadog/error_spans/notification-worker` |\n| Not collected / unavailable | deployment and configuration-change history (not part of the snapshot): whether anything changed is **unknown**; its absence is not evidence that nothing changed |\n\n## Telemetry queries (provenance)\n\nEvidence citations of the form `<connector>/<template>/<service>:entry|point|span|event N` refer to these queries.\n\n| Query | Source | Window (UTC) | Result | Query text |\n|---|---|---|---|---|\n| `datadog/errors_warnings/orders-api` | Datadog (datadoghq.com, log) | 2026-11-15 12:00:00Z to 2026-11-15 14:30:00Z | ok, 60 record(s) | `service:orders\\-api status:(error OR warn OR critical OR alert OR emergency)` [open](https://app.datadoghq.com/logs?query=service%3Aorders%5C-api%20status%3A%28error%20OR%20warn%20OR%20critical%20OR%20alert%20OR%20emergency%29) |\n| `datadog/errors_warnings/inventory-service` | Datadog (datadoghq.com, log) | 2026-11-15 12:00:00Z to 2026-11-15 14:30:00Z | ok, 68 record(s) | `service:inventory\\-service status:(error OR warn OR critical OR alert OR emergency)` [open](https://app.datadoghq.com/logs?query=service%3Ainventory%5C-service%20status%3A%28error%20OR%20warn%20OR%20critical%20OR%20alert%20OR%20emergency%29) |\n| `datadog/errors_warnings/notification-worker` | Datadog (datadoghq.com, log) | 2026-11-15 12:00:00Z to 2026-11-15 14:30:00Z | empty, 0 record(s) | `service:notification\\-worker status:(error OR warn OR critical OR alert OR emergency)` [open](https://app.datadoghq.com/logs?query=service%3Anotification%5C-worker%20status%3A%28error%20OR%20warn%20OR%20critical%20OR%20alert%20OR%20emergency%29) |\n| `datadog/lifecycle/orders-api` | Datadog (datadoghq.com, log) | 2026-11-15 12:00:00Z to 2026-11-15 14:30:00Z | empty, 0 record(s) | `service:orders\\-api (starting OR started OR shutdown OR version OR deploy OR rollout OR config OR restart)` [open](https://app.datadoghq.com/logs?query=service%3Aorders%5C-api%20%28starting%20OR%20started%20OR%20shutdown%20OR%20version%20OR%20deploy%20OR%20rollout%20OR%20config%20OR%20restart%29) |\n| `datadog/lifecycle/inventory-service` | Datadog (datadoghq.com, log) | 2026-11-15 12:00:00Z to 2026-11-15 14:30:00Z | ok, 2 record(s) | `service:inventory\\-service (starting OR started OR shutdown OR version OR deploy OR rollout OR config OR restart)` [open](https://app.datadoghq.com/logs?query=service%3Ainventory%5C-service%20%28starting%20OR%20started%20OR%20shutdown%20OR%20version%20OR%20deploy%20OR%20rollout%20OR%20config%20OR%20restart%29) |\n| `datadog/lifecycle/notification-worker` | Datadog (datadoghq.com, log) | 2026-11-15 12:00:00Z to 2026-11-15 14:30:00Z | ok, 1 record(s) | `service:notification\\-worker (starting OR started OR shutdown OR version OR deploy OR rollout OR config OR restart)` [open](https://app.datadoghq.com/logs?query=service%3Anotification%5C-worker%20%28starting%20OR%20started%20OR%20shutdown%20OR%20version%20OR%20deploy%20OR%20rollout%20OR%20config%20OR%20restart%29) |\n| `datadog/http_5xx_ratio/orders-api` | Datadog (datadoghq.com, metric) | 2026-11-15 12:00:00Z to 2026-11-15 14:30:00Z, step 60 s | ok, 146 record(s) | `a = sum:trace.http.request.hits.by_http_status{service:orders-api,http.status_class:5xx}.as_count(); b = sum:trace.http.request.hits{service:orders-api}.as_cou\u2026` |\n| `datadog/http_5xx_ratio/inventory-service` | Datadog (datadoghq.com, metric) | 2026-11-15 12:00:00Z to 2026-11-15 14:30:00Z, step 60 s | ok, 149 record(s) | `a = sum:trace.http.request.hits.by_http_status{service:inventory-service,http.status_class:5xx}.as_count(); b = sum:trace.http.request.hits{service:inventory-s\u2026` |\n| `datadog/http_5xx_ratio/notification-worker` | Datadog (datadoghq.com, metric) | 2026-11-15 12:00:00Z to 2026-11-15 14:30:00Z, step 45 s | empty, 0 record(s) | `a = sum:trace.http.request.hits.by_http_status{service:notification-worker,http.status_class:5xx}.as_count(); b = sum:trace.http.request.hits{service:notificat\u2026` |\n| `datadog/p95_latency_ms/orders-api` | Datadog (datadoghq.com, metric) | 2026-11-15 12:00:00Z to 2026-11-15 14:30:00Z, step 60 s | ok, 146 record(s) | `a = p95:trace.http.request{service:orders-api}; a * 1000` |\n| `datadog/p95_latency_ms/inventory-service` | Datadog (datadoghq.com, metric) | 2026-11-15 12:00:00Z to 2026-11-15 14:30:00Z, step 60 s | ok, 149 record(s) | `a = p95:trace.http.request{service:inventory-service}; a * 1000` |\n| `datadog/p95_latency_ms/notification-worker` | Datadog (datadoghq.com, metric) | 2026-11-15 12:00:00Z to 2026-11-15 14:30:00Z, step 45 s | empty, 0 record(s) | `a = p95:trace.http.request{service:notification-worker}; a * 1000` |\n| `datadog/error_spans/orders-api` | Datadog (datadoghq.com, span) | 2026-11-15 12:00:00Z to 2026-11-15 14:30:00Z | ok, 78 record(s) | `service:orders\\-api status:error` |\n| `datadog/error_spans/inventory-service` | Datadog (datadoghq.com, span) | 2026-11-15 12:00:00Z to 2026-11-15 14:30:00Z | ok, 72 record(s) | `service:inventory\\-service status:error` |\n| `datadog/error_spans/notification-worker` | Datadog (datadoghq.com, span) | 2026-11-15 12:00:00Z to 2026-11-15 14:30:00Z | empty, 0 record(s) | `service:notification\\-worker status:error` |\n\n## Knowledge sources\n\n- `ev-kb-40ee9a6008d1` Transaction API Service > Transaction API Service > Error handling (`architecture/transaction-api.md`, chunk `40ee9a60`, v1, sha256 `94e0d76a86f1`)\n- `ev-kb-0739a7dab23f` Postmortem PM-2026-017: Payment timeouts from FX provider degradation > Postmortem PM-2026-017: Payment timeouts from FX provider degradation > Lessons (`incidents/2026-07-09-fx-provider-latency.md`, chunk `0739a7da`, v1, sha256 `3cb1d310f06c`)\n- `ev-kb-548e2b47a092` Transaction API Service > Transaction API Service > Operational notes (`architecture/transaction-api.md`, chunk `548e2b47`, v1, sha256 `1e36693dc1bf`)\n- `ev-kb-040f9cd36425` Postmortem PM-2026-004: Ledger latency from connection pool exhaustion > Postmortem PM-2026-004: Ledger latency from connection pool exhaustion > Summary (`incidents/2026-02-03-connection-pool-exhaustion.md`, chunk `040f9cd3`, v1, sha256 `d6f42644ef08`)\n- `ev-kb-f4a07a7e2aff` Runbook: Timeouts from Degraded Downstream Dependencies > Runbook: Timeouts from Degraded Downstream Dependencies (`runbooks/downstream-timeouts.md`, chunk `f4a07a7e`, v1, sha256 `3baccc9fe3e9`)\n- `ev-kb-0b3b972f4735` Postmortem PM-2025-031: Payment failures after ledger column drop > Postmortem PM-2025-031: Payment failures after ledger column drop > Summary (`incidents/2025-08-14-ledger-column-drop.md`, chunk `0b3b972f`, v1, sha256 `99b62265a43e`)\n- `ev-kb-1588dd167ad4` Runbook: Timeouts from Degraded Downstream Dependencies > Runbook: Timeouts from Degraded Downstream Dependencies > External providers (`runbooks/downstream-timeouts.md`, chunk `1588dd16`, v1, sha256 `97c99af346a3`)\n- `ev-kb-6632db04add2` Runbook: Elevated HTTP 5xx Error Rate > Runbook: Elevated HTTP 5xx Error Rate > Triage (`runbooks/high-5xx-error-rate.md`, chunk `6632db04`, v1, sha256 `a1ca2838b47c`)\n- `ev-kb-764671ffcf49` Transaction API Service > Transaction API Service > Dependencies (`architecture/transaction-api.md`, chunk `764671ff`, v1, sha256 `192584bcce0f`)\n\n## Investigation trace\n\n- Tool calls: 25 (7 non-ok), total tool latency 0.2s\n- LLM calls: 2, total 24.2s, tokens in/out 6708/867\n- Evidence items: 22; rounds: 1\n",
+  "error": null
+ }
+}
