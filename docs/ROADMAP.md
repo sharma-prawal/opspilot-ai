@@ -258,7 +258,7 @@ rules.
 | P1 | Background worker for investigations, outside the API process, with a DB-backed queue | Needed for hosted pagers and high alert volume (v0.16 Alertmanager intake runs in the API's maintenance sweep). Checkpoints already make runs portable. **Released in v0.17.0**: opt-in `EXECUTION_MODE=worker`, one worker per database, decisions D185–D188 |
 | P1 | OIDC sign-in, per-user approval audit, approver different from requester | Replaces the shared role passphrases. Needed before any network exposure. **Released in v0.17.0**: opt-in, the API verifies tokens, tested with Keycloak only, decisions D189–D193 |
 | P1 | Multi-worker readiness: DB-enforced admission budget, fencing through the checkpointer, stale-owner takeover tests | Today there is one execution owner per database |
-| P1 | Per-server OS users or containers for the MCP servers | A compromised child process can still read `.env` as the same OS user |
+| P1 | Per-server OS users or containers for the MCP servers | A compromised child process can still read `.env` as the same OS user. **Released in v0.22.0**: opt-in `MCP_ISOLATION=container`, one hardened container per server, decisions D208–D212; network egress not restricted |
 | P2 | Server-sent events instead of polling | Responsiveness and load |
 | P2 | Packaging: one-command Docker Compose for the full stack, then a Helm chart | Local setup has several moving parts |
 | P2 | Retention and cleanup for snapshots, terminal runs and checkpoints | Rows accumulate |

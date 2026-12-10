@@ -98,6 +98,9 @@ dev: ## Start API + web in the background (skips anything already running)
 stop: ## Stop API + web started by `make dev`
 	./scripts/stop.sh
 
+mcp-image: ## Build the MCP server container image for MCP_ISOLATION=container (local only, labelled with a source digest)
+	uv run opspilot-mcp build-image
+
 test: ## Deterministic tests: Python (unit/integration/security) + web unit tests
 	uv run pytest
 	cd apps/web && pnpm test
@@ -135,4 +138,4 @@ benchmark-capture: ## Re-capture the benchmark's frozen snapshots from the synth
 build-web: ## Production build of the web app
 	cd apps/web && pnpm build
 
-.PHONY: help bootstrap models doctor infra-up infra-down db-roles migrate ingest simulate investigate dev stop worker test test-live e2e lint format evaluate benchmark-connected benchmark-capture build-web uploads-purge telemetry-up telemetry-down oidc-up oidc-down search-up search-down alerts-up alerts-down alerts-send datadog-fixture azure-fixture cloudwatch-fixture change-fixture k8s-fixture trace-fixture json-api-fixture
+.PHONY: help bootstrap models doctor infra-up infra-down db-roles migrate ingest simulate investigate dev stop worker test test-live e2e lint format evaluate benchmark-connected benchmark-capture build-web uploads-purge telemetry-up telemetry-down oidc-up oidc-down search-up search-down alerts-up alerts-down alerts-send datadog-fixture azure-fixture cloudwatch-fixture change-fixture k8s-fixture trace-fixture json-api-fixture mcp-image

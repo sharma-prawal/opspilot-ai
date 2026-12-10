@@ -1460,3 +1460,27 @@ Choices made with the owner: per-provider scenarios plus hard variants; frozen s
 - Reproducible knowledge evidence IDs merged as PR #25 (CI `python` and `web` passed). Release notes:
   `docs/releases/V0.21.1_NOTES.md`; README and ROADMAP updated. Tag `v0.21.1` → the merge of the release-notes PR.
   No migration; the running app moves to the tag.
+
+## Status — 2026-12-10, v0.22 work: MCP servers in containers (D208–D212)
+
+- Opt-in `MCP_ISOLATION=container`: the API starts each stdio MCP server with `docker run -i` from a local image
+  (`make mcp-image`, `opspilot-mcp build-image|check-image`; `infra/mcp/Dockerfile` with an allowlisted build
+  context). No mounts, read-only root, `noexec` `/tmp`, UID 10001, no capabilities, `no-new-privileges`, memory and
+  PID limits, `--pull never`, environment passed by name only. A missing image or one built from other sources is
+  refused; `scripts/start.sh` rebuilds it. Loopback `DB_HOST`/`OLLAMA_BASE_URL`/OTLP are rewritten to
+  `MCP_CONTAINER_HOST` (`host.docker.internal`, host-gateway). Code: `packages/mcp/opspilot_mcp/container.py`.
+- Tests: `tests/unit/test_mcp_container.py` (10, no runtime needed) and
+  `tests/security/test_mcp_container_isolation.py` (4: a probe inside the real image checks user, capabilities,
+  writable paths, mounts, no checkout/`.env`/evaluation data, environment; plus a database round trip from the
+  containerized read server). CI builds the image before `pytest`; locally the security tests skip when the image is
+  missing or stale.
+- Verified: `make lint`, `make test` (1061 passed, 3 skipped live; 132 web). Supplementary simulator evaluation with
+  `MCP_ISOLATION=container` (`opspilot-eval agent --trials 2 --out …`, not the official results): 13/13 runs with
+  prompt token counts identical to the official v0.21.1 traces; every accuracy and safety metric identical. MCP tool
+  latency median 94 ms vs 34 ms (p90 227 vs 117 ms) — Postgres is reached container → host → Colima VM; about 1.6 s
+  per run. Total run time was higher mostly from model time (machine shared with the running app).
+- Method note: the integration tests re-index `opspilot_test`'s knowledge base with the hash embedder; an evaluation
+  run straight after `make test` must re-ingest first (`make evaluate` does). A first supplementary run that skipped
+  this differed in both isolation modes alike and was discarded.
+- Not done: egress restriction for the containers; API/worker processes are still not containerized; tested on
+  Colima (vz) locally and Docker Engine in CI only.

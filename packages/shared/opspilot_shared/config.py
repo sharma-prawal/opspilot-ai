@@ -213,6 +213,17 @@ class Settings(BaseSettings):
     mcp_transport: Literal["stdio", "streamable-http"] = "stdio"
     mcp_http_host: str = "127.0.0.1"
     mcp_http_port: int = 8765
+    # v0.22 (D208): ``container`` runs each stdio MCP server in its own locally built container (``make mcp-image``)
+    # with no mounts, a read-only root filesystem, no capabilities and only its own secrets. ``process`` (default)
+    # keeps them as child processes of the API.
+    mcp_isolation: Literal["process", "container"] = "process"
+    mcp_container_image: str = "opspilot-mcp:local"
+    mcp_container_runtime: str = "docker"
+    # The name the containers use for this machine: loopback DB_HOST / OLLAMA_BASE_URL are rewritten to it.
+    mcp_container_host: str = "host.docker.internal"
+    # Optional Docker network to attach to instead (then DB_HOST etc. should be names on that network).
+    mcp_container_network: str = ""
+    mcp_container_memory: str = "768m"
 
     # API / security
     api_host: str = "127.0.0.1"

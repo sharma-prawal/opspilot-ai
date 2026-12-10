@@ -5,7 +5,7 @@ flowchart TB
   subgraph mac["macOS host (Apple Silicon, 24 GB)"]
     ollama["Ollama (native, Metal)<br/>127.0.0.1:11434<br/>LLM_MODEL (default qwen3.5:9b-q4_K_M ≈6.6 GB;<br/>fallback qwen3:8b ≈5.2 GB), qwen3-embedding:0.6b ≈0.6 GB"]
     apiproc["uvicorn opspilot_api<br/>127.0.0.1:8000"]
-    mcpchild["MCP read/action servers<br/>(stdio children of API)"]
+    mcpchild["MCP read/action servers<br/>(stdio children of API, or one container each<br/>with MCP_ISOLATION=container)"]
     webproc["next dev<br/>127.0.0.1:3000"]
     subgraph colima["Colima VM (vz, 4 CPU / 4 GiB / 30 GiB)"]
       pg["postgres: pgvector/pgvector:0.8.7-pg17<br/>published 127.0.0.1:5433 → 5432<br/>volume: opspilot_pgdata<br/>mem_limit 1g"]
@@ -18,6 +18,22 @@ flowchart TB
     webproc --> apiproc
   end
 ```
+
+## MCP server isolation (v0.22)
+
+`MCP_ISOLATION=process` (default) starts the read and action servers as child processes of the API.
+`MCP_ISOLATION=container` starts each in its own container (security properties in
+[SECURITY.md](SECURITY.md#mcp-server-containers-v022-opt-in), decisions D208–D212):
+
+1. `make mcp-image` builds `opspilot-mcp:local` (about 115 MB; `scripts/start.sh` does it when the image is missing or
+   was built from other sources).
+2. Set `MCP_ISOLATION=container` and restart. Loopback `DB_HOST` / `OLLAMA_BASE_URL` are reached through
+   `MCP_CONTAINER_HOST` (default `host.docker.internal`). On Linux, Ollama must listen on an address the Docker bridge
+   can reach (`OLLAMA_HOST=0.0.0.0` or the bridge address); Colima and Docker Desktop forward to the host loopback.
+3. `/health/ready` reports `mcp_read` / `mcp_actions` as before; `opspilot-mcp check-image` says whether the image
+   matches the checkout.
+
+A containerized server was ready in 1.0–1.5 s in testing. Memory per server is capped at `MCP_CONTAINER_MEMORY` (768 MB).
 
 ## Single execution owner per database (C0-G4)
 

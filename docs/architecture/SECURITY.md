@@ -13,7 +13,7 @@ Phase C0 hardened this model against the Codex audit of `9ec857c`; per-finding e
 | Execution vs. cancellation | Executing an action after the operator cancelled (C0 H); background work resurrecting a cancelled workflow (C0-G2) | The action server claims `approved → executing` under a row lock before any effect; cancel takes the same lock, revokes `pending`/`approved` and undelivered decision commands in one transaction, and is refused once claimed. Investigation status changes only through one locked compare-and-set against a transition policy (`completed`/`cancelled` absorbing; `failed` reopened only by an operator resume); a database trigger refuses any UPDATE leaving `completed`/`cancelled`; a terminal investigation never gets a new approval request |
 | Credentials in records | Approval tokens or secrets in tool-call history, events, logs, API responses (C0 E) | Central key-based redaction at the gateway record, persistence, REST DTOs, structured logs and the BFF relay; spent tokens cleared from workflow state; `opspilot sanitize-secrets` for legacy rows (dry-run by default) |
 | Web server process | Backend credentials readable by the Next.js process or its children (dependency, build plugin, SSR code) | `make dev` / `scripts/start.sh` start the web server with an allowlisted environment (`opspilot_shared.web_env`): BFF settings and basic process variables only; database/MCP passwords, `ACTION_SIGNING_KEY`, model and connector settings are excluded (D116) |
-| MCP server processes | A compromised server process using broader rights than its tools (C0 O) | Minimal child environment (no `.env`, no operator token, no web secrets; signing key only for the action server); separate DB roles: `opspilot_mcp_read` (read + retrieval traces) and `opspilot_mcp_actions` (sandbox writes + the status claim only) |
+| MCP server processes | A compromised server process using broader rights than its tools (C0 O) | Minimal child environment (no `.env`, no operator token, no web secrets; signing key only for the action server); separate DB roles: `opspilot_mcp_read` (read + retrieval traces) and `opspilot_mcp_actions` (sandbox writes + the status claim only). v0.22, opt-in `MCP_ISOLATION=container`: each server in its own container with no mounts, so it cannot read `.env` or other files of the API's OS user (see *MCP server containers*) |
 | Concurrency | Duplicate investigations / parallel execution of one workflow (C0 G, C0-F2); a second API worker or CLI/evaluation runtime on the same database (C0-G4) | Partial unique index (one active investigation per incident); incident row lock; DB execution-ownership lease with heartbeat; lease loss stops the segment and every runner write is fenced on ownership and terminal status. **Single execution owner per database:** every runtime takes a PostgreSQL session-level advisory lock first; a second one fails at start-up; loss of the lock (connection failure) suspends all execution (503) and the served API exits; launchers pin `--workers 1` and a `WEB_CONCURRENCY>1` start is refused |
 | Stale execution owner | A process that lost ownership (or never had it) executing, checkpointing or remediating (C0-H2) | Runtime lifecycle: only READY works, loss is sticky and synchronous, start-up fails on loss before READY; database fence `(epoch, lock pid)` on every checkpoint write (trigger), runner state write and execution claim (approval tokens carry the minting owner's epoch; unbound tokens refused) |
 | Mixed document revisions | Guidance assembled from two contents labelled as one version (C0-H1) | Serialized per-document publication assigning the revision under a lock; DB-enforced one-content-per-version and chunks-on-current-revision; retrieval pins version + document hash and fails closed |
@@ -348,7 +348,31 @@ Full detail: [ALERTS.md](../integrations/ALERTS.md). Decisions D176–D184.
 - **Wake-ups carry no authority.** `NOTIFY opspilot_worker` payloads only say "look now"; the worker re-reads the
   database. Anyone able to `NOTIFY` on the database could at most make the worker poll early.
 - **Same environment.** The worker reads the same `.env` and runs the same MCP children; it is not a privilege
-  boundary. Separate OS users or containers per process remain a Track C item.
+  boundary. The MCP servers can run in containers (v0.22, below); the API and worker processes still share an OS
+  user.
+
+## MCP server containers (v0.22, opt-in)
+
+With `MCP_ISOLATION=container` (D208–D212) the API starts each stdio MCP server with `docker run -i` instead of as a
+local child process.
+
+- **Nothing of the host is inside.** The image holds the installed Python packages only. It is built from an
+  allowlisted context (sources and lock file; never `.env*`, `var/` or datasets) and nothing is mounted at run time,
+  so a compromised server cannot read `.env`, `var/app-connectors.env`, uploads or the checkout.
+- **No privileges.** UID 10001, every capability dropped, `no-new-privileges`, read-only root filesystem, a small
+  `noexec` `/tmp`, memory and process-count limits.
+- **Only its own secrets.** The environment is the per-profile `child_env` set: the server's own database role and,
+  for the action server only, the approval-token verification key. Values are passed by name (`-e NAME`), never on
+  the command line.
+- **No foreign images.** `--pull never`; the image must carry the source digest of the running checkout, otherwise
+  the API refuses to start the server.
+- **Verified from inside.** `tests/security/test_mcp_container_isolation.py` runs a probe in the real image with the
+  exact launch options and checks user, capabilities, writable paths, mounts, absence of checkout and `.env` files,
+  and the environment; CI builds the image and runs it.
+- **Residual risk.** Network egress is not restricted: a compromised server can reach the network, including
+  Postgres and Ollama with its own role. Its database role still bounds what it can do there. The container runtime
+  itself (Docker daemon, Colima VM) is trusted. The API and worker processes are not containerized and still read
+  `.env`. The default remains `process` isolation.
 
 ## Single sign-on and per-user approvals (v0.17)
 
@@ -394,8 +418,9 @@ escalation request, competing hypotheses with disjoint evidence, or an exhausted
   OIDC mode (v0.17) gives per-user identity and approver ≠ requester. The sign-in throttle is per process.
 - In token mode, backend GET endpoints are unauthenticated on localhost; all mutations require the bearer token.
   In OIDC mode every `/api/v1` request needs a user's token.
-- MCP children run as the same OS user, so a compromised child could read `.env` from disk. The DB roles limit
-  what its *connection* can do; per-server OS users or containers are needed before real adapters.
+- With the default `MCP_ISOLATION=process`, MCP children run as the same OS user, so a compromised child could read
+  `.env` from disk; the DB roles limit only what its *connection* can do. `MCP_ISOLATION=container` (v0.22) removes
+  that; container egress is not restricted.
 - LangGraph checkpoint history retains the resume value of past approval steps, including their short-lived,
   action-bound token. It is counted by `sanitize-secrets` but not rewritten, to avoid corrupting resumable runs.
 - Redaction is key-based; a secret embedded in free text (for example an exception message) is not detected.

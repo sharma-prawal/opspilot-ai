@@ -1,0 +1,16 @@
+# Build context allowlist for infra/mcp/Dockerfile: only what the image is built from. Secrets (.env*, var/, .run/),
+# datasets and node_modules never enter the context.
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!apps/api/
+!packages/
+!services/simulator/
+!plugins/opspilot-elasticsearch/
+!infra/mcp/
+**/__pycache__
+**/*.pyc
+**/.env*
+**/.venv
+**/node_modules

@@ -341,6 +341,8 @@ Restart the API after changing settings, then use **Test connection** on **Integ
 - **No free-form access.** Tools accept no shell commands, SQL or file paths. Connectors run only approved query
   templates within time, row and size limits. Credentials stay on the API server and are scrubbed from errors.
 - **Evidence is treated as data.** Text in logs, files and documents is never followed as instructions.
+- **Tool servers can run in containers.** With `MCP_ISOLATION=container` (v0.22, needs Docker) each MCP tool server
+  runs in its own locked-down container that holds none of your files or credentials except its own database login.
 - **Your data can be deleted.** Uploaded or connected incidents can be deleted from the UI.
   `make uploads-purge` removes old ones.
 
