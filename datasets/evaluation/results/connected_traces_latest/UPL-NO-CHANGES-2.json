@@ -31,19 +31,19 @@
   "tool_unavailable": 4,
   "tool_failures": 0,
   "llm_calls": 2,
-  "llm_seconds": 21.5,
-  "seconds_total": 22.3,
+  "llm_seconds": 24.5,
+  "seconds_total": 25.3,
   "error": null,
   "trial": 2
  },
  "run": {
   "scenario": "UPL-NO-CHANGES",
-  "incident_id": "7ca05022-19b1-4d3d-9af4-395928b76b7f",
-  "reference": "INC-20261210-0032",
+  "incident_id": "02bc3ef9-af44-478e-9f79-7dcaa2d021c2",
+  "reference": "INC-20261210-0121",
   "evidence_source": "upload",
-  "investigation_id": "e7e4fb1d-a91b-4830-bc81-588321f3b09a",
+  "investigation_id": "9d8c7426-5753-4e8a-ab67-aa0cb56f3a73",
   "status": "completed",
-  "seconds_total": 22.3,
+  "seconds_total": 25.3,
   "result": {
    "rca": {
     "model": "qwen3.5:9b-q4_K_M",
@@ -107,7 +107,7 @@
     "notes": [
      "telemetry for payment-service added (declared affected service of the read-only incident)"
     ],
-    "planned_at": "2026-12-10T03:14:52.969109+00:00",
+    "planned_at": "2026-12-10T07:13:21.393081+00:00",
     "capabilities": [
      "telemetry",
      "changes",
@@ -155,21 +155,21 @@
     "tool": "get_incident",
     "agent": "intake",
     "status": "ok",
-    "latency_ms": 9.2,
+    "latency_ms": 9.4,
     "error": null
    },
    {
     "tool": "list_service_metrics",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 0.4,
+    "latency_ms": 0.3,
     "error": null
    },
    {
     "tool": "query_metrics",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 0.4,
+    "latency_ms": 0.3,
     "error": null
    },
    {
@@ -190,7 +190,7 @@
     "tool": "search_logs",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 0.3,
+    "latency_ms": 0.2,
     "error": null
    },
    {
@@ -204,14 +204,7 @@
     "tool": "list_service_metrics",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 0.2,
-    "error": null
-   },
-   {
-    "tool": "query_metrics",
-    "agent": "telemetry",
-    "status": "ok",
-    "latency_ms": 0.3,
+    "latency_ms": 0.1,
     "error": null
    },
    {
@@ -226,6 +219,13 @@
     "agent": "telemetry",
     "status": "ok",
     "latency_ms": 0.2,
+    "error": null
+   },
+   {
+    "tool": "query_metrics",
+    "agent": "telemetry",
+    "status": "ok",
+    "latency_ms": 0.1,
     "error": null
    },
    {
@@ -274,7 +274,7 @@
     "tool": "list_recent_deployments",
     "agent": "changes",
     "status": "ok",
-    "latency_ms": 0.1,
+    "latency_ms": 0.0,
     "error": null
    },
    {
@@ -288,41 +288,41 @@
     "tool": "get_historical_incidents",
     "agent": "knowledge",
     "status": "ok",
-    "latency_ms": 152.5,
+    "latency_ms": 163.1,
     "error": null
    },
    {
     "tool": "search_runbooks",
     "agent": "knowledge",
     "status": "ok",
-    "latency_ms": 180.4,
+    "latency_ms": 190.3,
     "error": null
    }
   ],
   "llm_calls": [
    {
-    "id": "llm-5d1b74b5f198",
+    "id": "llm-3a66fb45b68b",
     "purpose": "supervisor.plan",
     "model": "qwen3.5:9b-q4_K_M",
-    "latency_ms": 3032.4,
+    "latency_ms": 3258.1,
     "prompt_tokens": 434,
     "completion_tokens": 108,
     "attempts": 1,
     "status": "ok",
     "error": null,
-    "started_at": "2026-12-10T03:14:49.936313Z"
+    "started_at": "2026-12-10T07:13:18.133753Z"
    },
    {
-    "id": "llm-509fd5d76c47",
+    "id": "llm-7b6ad15accad",
     "purpose": "rca.analyze",
     "model": "qwen3.5:9b-q4_K_M",
-    "latency_ms": 18424.6,
+    "latency_ms": 21218.6,
     "prompt_tokens": 5296,
     "completion_tokens": 627,
     "attempts": 1,
     "status": "ok",
     "error": null,
-    "started_at": "2026-12-10T03:14:53.556541Z"
+    "started_at": "2026-12-10T07:13:21.862756Z"
    }
   ],
   "evidence": {
@@ -577,7 +577,7 @@
     "data": {
      "rank": 1,
      "score": 0.032258,
-     "query_id": "1e9766b1-1d8f-40eb-a870-f7bb0b83daaa",
+     "query_id": "dfe96064-5267-47d8-a1df-5a479697e24e",
      "doc_type": "runbook",
      "doc_status": "current",
      "vector_rank": 2,
@@ -593,7 +593,7 @@
      "passage": "Symptoms: `PAYMENT_TIMEOUT` or `FX_UNAVAILABLE` errors, latency rising toward the configured client\ntimeout, and healthy CPU/memory on the calling service.\n\n1. Identify which dependency is slow from `upstream=` log fields and dependency latency metrics.\n2. Check the provider status page / dependency health.\n3. Non-critical dependencies (fx-rates-provider) should fail open to cached rates; confirm the\n   circuit breaker opened.\n4. Raising `http.client.timeout_ms` hides the problem and increases thread exhaustion risk \u2014\n   avoid it as a mitigation.",
      "passage_sha256": "3baccc9fe3e9740ba39724bb2496f85ae17dcdc5d22591c6476917b26ba13d04",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T03:14:53.489055Z"
+     "retrieved_at": "2026-12-10T07:13:21.811167Z"
     },
     "relevance": 0.7,
     "observed_at": null
@@ -608,7 +608,7 @@
     "data": {
      "rank": 2,
      "score": 0.031025,
-     "query_id": "1e9766b1-1d8f-40eb-a870-f7bb0b83daaa",
+     "query_id": "dfe96064-5267-47d8-a1df-5a479697e24e",
      "doc_type": "architecture",
      "doc_status": "current",
      "vector_rank": 3,
@@ -624,7 +624,7 @@
      "passage": "Because the ledger write is synchronous, any ledger-service failure surfaces as HTTP 5xx on\ntransaction-api with error code `LEDGER_WRITE_FAILED`. Read endpoints (`GET /v1/payments/{id}`)\nare served from a replica and usually keep working when writes fail \u2014 a useful discriminator.",
      "passage_sha256": "8ed6ff94214882417e2456ecd5dd48b1aeeab8e6e7fef57d28e0f40fcca02b38",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T03:14:53.489055Z"
+     "retrieved_at": "2026-12-10T07:13:21.811167Z"
     },
     "relevance": 0.6,
     "observed_at": null
@@ -639,7 +639,7 @@
     "data": {
      "rank": 3,
      "score": 0.030478,
-     "query_id": "1e9766b1-1d8f-40eb-a870-f7bb0b83daaa",
+     "query_id": "dfe96064-5267-47d8-a1df-5a479697e24e",
      "doc_type": "architecture",
      "doc_status": "current",
      "vector_rank": 11,
@@ -655,7 +655,7 @@
      "passage": "Upstream failures are mapped to stable error codes (see the error catalogue). The API never\nreturns raw database errors; a `LEDGER_WRITE_FAILED` code always means the ledger write failed\ndownstream. Errors from ledger-service are logged with `upstream=ledger-service` and the upstream\nstatus code.",
      "passage_sha256": "94e0d76a86f118491987189963fd07ac64b7959c4b30666592f286e69c848c5b",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T03:14:53.489055Z"
+     "retrieved_at": "2026-12-10T07:13:21.811167Z"
     },
     "relevance": 0.5,
     "observed_at": null
@@ -670,7 +670,7 @@
     "data": {
      "rank": 4,
      "score": 0.02971,
-     "query_id": "1e9766b1-1d8f-40eb-a870-f7bb0b83daaa",
+     "query_id": "dfe96064-5267-47d8-a1df-5a479697e24e",
      "doc_type": "architecture",
      "doc_status": "current",
      "vector_rank": 4,
@@ -686,7 +686,7 @@
      "passage": "1. Clients call **transaction-api** `POST /v1/payments`. The API validates the request, performs\n   idempotency checks on the `Idempotency-Key` header, and authorises the payment.\n2. transaction-api synchronously calls **ledger-service** `POST /v1/entries` to record a double-entry\n   ledger posting. A payment is only acknowledged (`201`) once the ledger write succeeds.\n3. transaction-api publishes a `payment.authorized` event to the `settlement-events` queue.\n4. **settlement-worker** consumes `settlement-events`, batches payments per merchant and submits\n   settlement files to the acquiring bank.",
      "passage_sha256": "3d17ece010b99c6fd2db1f4d787ae66990b0d7f04809916b7d57b59ef6531e5e",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T03:14:53.489055Z"
+     "retrieved_at": "2026-12-10T07:13:21.811167Z"
     },
     "relevance": 0.4,
     "observed_at": null
@@ -701,7 +701,7 @@
     "data": {
      "rank": 5,
      "score": 0.029551,
-     "query_id": "1e9766b1-1d8f-40eb-a870-f7bb0b83daaa",
+     "query_id": "dfe96064-5267-47d8-a1df-5a479697e24e",
      "doc_type": "error_catalog",
      "doc_status": "current",
      "vector_rank": 1,
@@ -717,7 +717,7 @@
      "passage": "- http status: 504\n- service: transaction-api\n- meaning: A downstream call exceeded http.client.timeout_ms.\n- first steps: Identify the slow dependency from upstream= log fields.",
      "passage_sha256": "85402128444bcd4ed8603c99c94c26d0605c2361715f14399430319f8d96700b",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T03:14:53.489055Z"
+     "retrieved_at": "2026-12-10T07:13:21.811167Z"
     },
     "relevance": 0.3,
     "observed_at": null
@@ -732,7 +732,7 @@
     "data": {
      "rank": 1,
      "score": 0.032258,
-     "query_id": "1e9766b1-1d8f-40eb-a870-f7bb0b83daaa",
+     "query_id": "dfe96064-5267-47d8-a1df-5a479697e24e",
      "doc_type": "runbook",
      "doc_status": "current",
      "vector_rank": null,
@@ -750,7 +750,7 @@
      "passage": "fx-rates-provider is a third-party service. When it is degraded there is no internal action that fixes\nit: **escalate to the vendor** via the provider status page / support contract and keep the\ncircuit breaker and cached-rate fallback in place. Do not roll back unrelated internal deployments just\nbecause they are recent \u2014 first check whether failing requests point at the provider (`upstream=` field).",
      "passage_sha256": "97c99af346a317db5839021ac7a46687fe4dd9d20c5f8259639718329e1fad90",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T03:14:53.489055Z"
+     "retrieved_at": "2026-12-10T07:13:21.811167Z"
     },
     "relevance": 0.65,
     "observed_at": null
@@ -765,7 +765,7 @@
     "data": {
      "rank": 1,
      "score": 0.032522,
-     "query_id": "bd46bf11-13a1-423e-9601-77b5f38a9c94",
+     "query_id": "a9e3b0e5-a375-4aae-8ac2-cc4095f21302",
      "doc_type": "incident_report",
      "doc_status": "current",
      "vector_rank": 1,
@@ -781,7 +781,7 @@
      "passage": "An earlier change raising `http.client.timeout_ms` from 2000 to 5000 ms made thread exhaustion worse.",
      "passage_sha256": "3cb1d310f06cef25bbf68e820315af30ad6caf406a3b63045295a4a4610a2ed0",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T03:14:53.489055Z"
+     "retrieved_at": "2026-12-10T07:13:21.811167Z"
     },
     "relevance": 0.7,
     "observed_at": null
@@ -796,7 +796,7 @@
     "data": {
      "rank": 2,
      "score": 0.032266,
-     "query_id": "bd46bf11-13a1-423e-9601-77b5f38a9c94",
+     "query_id": "a9e3b0e5-a375-4aae-8ac2-cc4095f21302",
      "doc_type": "incident_report",
      "doc_status": "current",
      "vector_rank": 3,
@@ -812,7 +812,7 @@
      "passage": "fx-rates-provider latency rose to 6 s. Cross-currency payments failed with `PAYMENT_TIMEOUT`\nbecause the circuit breaker threshold was misconfigured. Single-currency payments were unaffected.",
      "passage_sha256": "7895a037f1b96111532eade69f2225ad61b7c2b33fa8d255007dbc58e8ac447c",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T03:14:53.489055Z"
+     "retrieved_at": "2026-12-10T07:13:21.811167Z"
     },
     "relevance": 0.6,
     "observed_at": null
@@ -827,7 +827,7 @@
     "data": {
      "rank": 3,
      "score": 0.032002,
-     "query_id": "bd46bf11-13a1-423e-9601-77b5f38a9c94",
+     "query_id": "a9e3b0e5-a375-4aae-8ac2-cc4095f21302",
      "doc_type": "incident_report",
      "doc_status": "current",
      "vector_rank": 2,
@@ -843,7 +843,7 @@
      "passage": "Circuit breaker corrected to open after 20% failures; payments fell back to cached rates.",
      "passage_sha256": "0d3d77377b6c576bdcd4986bbaa9adb19e068f608b7e94a00cdf6bef60a67e9b",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T03:14:53.489055Z"
+     "retrieved_at": "2026-12-10T07:13:21.811167Z"
     },
     "relevance": 0.5,
     "observed_at": null
@@ -861,7 +861,7 @@
    "steps_planned": 0,
    "impact": "ongoing"
   },
-  "report_markdown": "# RCA: INC-20261210-0032 \u2014 Checkout payments failing\n\n> **Uploaded evidence \u2014 read-only analysis.** Findings come only from the files the user uploaded. No action was executed and recovery was not verified; live state was not observed.\n\n- **Outcome:** `analysis_complete` \u2014 Read-only analysis of uploaded evidence: nothing was executed and recovery was not verified.  \n- **Service:** checkout-api  \n- **Severity:** SEV2  \n- **Detected:** 2026-11-12 09:16:00Z  \n- **Anomaly onset:** 2026-11-12 09:15:00Z  \n- **Investigation status:** completed  \n- **Affected services (declared):** checkout-api, payment-service  \n- **Root-cause category (RCA):** dependency_degradation  \n- **Initial triage (alert only):** unknown (llm)\n\n## Escalation\n\n**Human follow-up required** \u2014 owner: payment-service-owner.\n\nThe errors name 'payment-service' as the upstream dependency. The investigation found no changes in the window (changes_by_correlation is empty). According to decision step 2, if a key finding says the errors name a dependency that 'had no change', we escalate to its owner. We cannot fix internal resource exhaustion on payment-service without access to its runtime state or deployment controls, and there are no changes to revert.\n\n## How to read this report\n\n- **Observed facts:** the timeline and the evidence lines, each with its source reference in the uploaded files.\n- **Evidence-supported hypotheses:** the summary and the ranked hypotheses are the model's explanations of those facts; confidence is the model's own, uncalibrated estimate.\n- **Verified causal conclusions:** none. A read-only analysis cannot verify a cause or a recovery; nothing was executed.\n- **Unknown or unavailable:** listed under the next investigation steps; missing evidence is never treated as evidence of absence.\n\n## Summary\n\n_Written by the model; the notes below it are deterministic checks of its wording._\n\nThe incident is ongoing with no changes in the window and no evidence pointing to a specific internal change or configuration error. The errors consistently name 'payment-service' as the upstream dependency that timed out (status 504) and exhausted its connection pool. Since there are no changes to blame, this fits the pattern of an external dependency degradation.\n\n> \u26a0 'Ongoing' describes the end of the uploaded evidence (2026-11-12 09:46Z), not the current live state, which this analysis did not observe.\n\nImpact at the end of the uploaded evidence (2026-11-12 09:46:00Z): **ongoing** \u2014 2 unrecovered anomalous metric(s) on checkout-api. This is not the current live state, which this analysis did not observe.\n\n## Ranked hypotheses\n\n_Confidence values are the model's own estimates, not calibrated probabilities: even 100% means the model found no competing explanation in the evidence, not that the cause is statistically established._\n\n### 1. payment-service degraded due to internal resource exhaustion (connection pool exhausted), causing timeouts for checkout-api \u2014 model-estimated confidence 95%\n\n*Category:* `dependency_degradation`\n\nThe payment-service is unable to handle requests because its connection pool to 'card-vault' is exhausted, leading to 504 timeouts observed by checkout-api. This is supported by logs ev-log-04dddbf64dd5 (connection pool exhausted) and ev-log-a0be35e0fc68 (upstream=payment-service status=504).\n\nSupporting evidence:\n- `ev-log-04dddbf64dd5` \u2014 payment-service ERROR x5 (first 09:15:00Z, last 09:27:00Z): trace span 'POST /v1/charges' failed after 2040 ms: card-vault client: connection pool exhausted (max 5) _(source: checkout-traces.json:span 24)_\n- `ev-log-a0be35e0fc68` \u2014 checkout-api ERROR x5 (first 09:15:00Z, last 09:27:00Z): trace span 'POST payment-service /v1/charges' failed after 2050 ms: 504 Gateway Timeout _(source: checkout-traces.json:span 16)_\n- `ev-log-f431fac35f36` \u2014 checkout-api ERROR x30 (first 09:14:05Z, last 09:43:32Z): [http-nio-8080-exec-8] PaymentClient - payment authorization failed: upstream=payment-service status=504 timeout after 2056 ms order_id=ord-98873 trace_id=10a15a\u2026 _(source: checkout-api.log:line 159)_\n- `ev-log-276966c186e2` \u2014 checkout-api ERROR x11 (first 09:15:25Z, last 09:42:38Z): [http-nio-8080-exec-9] PaymentClient - payment authorization failed: upstream=payment-service status=504 timeout after 2003 ms order_id=ord-15851 trace_id=4faf48\u2026 _(source: checkout-api.log:line 154)_\n\n### 2. No internal changes or configuration errors caused the fault; the root cause lies outside our control. \u2014 model-estimated confidence 85%\n\n*Category:* `unknown`\n\nThe investigation found '0 change(s) in window' (ev-metric-...). The error attribution points to payment-service, which had no change. This aligns with decision step 2: escalate to owner if errors name a dependency that had no change.\n\nSupporting evidence:\n- `ev-metric-028b3e18b7cf` \u2014 checkout-api http_5xx_ratio rose from baseline 0.28% to 18.97% starting 09:15:00Z; currently 17.70% _(source: service-metrics.csv (76 record(s)))_\n- `ev-metric-c11220330bf6` \u2014 payment-service http_5xx_ratio rose from baseline 0.14% to 14.02% starting 09:15:00Z; currently 13.38% _(source: service-metrics.csv (76 record(s)))_\n\n## Timeline\n\n| Time (UTC) | Event |\n|---|---|\n| 2026-11-12 09:14:05Z | first error on checkout-api: [http-nio-8080-exec-8] PaymentClient - payment authorization failed: upstream=payment-service status=504 timeout after 2 |\n| 2026-11-12 09:15:00Z | checkout-api http_5xx_ratio rose from baseline 0.28% to 18.97% starting 09:15:00Z; currently 17.70% |\n| 2026-11-12 09:15:00Z | checkout-api p95_latency_ms rose from baseline 178 ms to 2151 ms starting 09:15:00Z; currently 2065 ms |\n| 2026-11-12 09:15:00Z | first error on checkout-api: trace span 'POST /api/checkout' failed after 2065 ms: payment authorization failed |\n| 2026-11-12 09:15:00Z | payment-service http_5xx_ratio rose from baseline 0.14% to 14.02% starting 09:15:00Z; currently 13.38% |\n| 2026-11-12 09:15:00Z | payment-service p95_latency_ms rose from baseline 96 ms to 2473 ms starting 09:15:00Z; currently 2382 ms |\n| 2026-11-12 09:15:00Z | first error on checkout-api: trace span 'POST payment-service /v1/charges' failed after 2050 ms: 504 Gateway Timeout |\n| 2026-11-12 09:15:00Z | first error on payment-service: trace span 'POST /v1/charges' failed after 2040 ms: card-vault client: connection pool exhausted (max 5) |\n| 2026-11-12 09:15:25Z | first error on checkout-api: [http-nio-8080-exec-9] PaymentClient - payment authorization failed: upstream=payment-service status=504 timeout after 2 |\n| 2026-11-12 09:16:00Z | alert fired / incident detected |\n\n## Suggested remediation (not executed)\n\n- No remediation step was supported well enough by the uploaded evidence to suggest.\n\n## Recommended next investigation steps\n\n- Upload the deployment and configuration-change history for the window (JSON or CSV events with timestamp, service and type); change correlation was not possible without it.\n- Check the current health of checkout-api in your own monitoring: this analysis saw only the uploaded files, not live state.\n\n## Knowledge sources\n\n- `ev-kb-f4a07a7e2aff` Runbook: Timeouts from Degraded Downstream Dependencies > Runbook: Timeouts from Degraded Downstream Dependencies (`runbooks/downstream-timeouts.md`, chunk `f4a07a7e`, v1, sha256 `3baccc9fe3e9`)\n- `ev-kb-0739a7dab23f` Postmortem PM-2026-017: Payment timeouts from FX provider degradation > Postmortem PM-2026-017: Payment timeouts from FX provider degradation > Lessons (`incidents/2026-07-09-fx-provider-latency.md`, chunk `0739a7da`, v1, sha256 `3cb1d310f06c`)\n- `ev-kb-1588dd167ad4` Runbook: Timeouts from Degraded Downstream Dependencies > Runbook: Timeouts from Degraded Downstream Dependencies > External providers (`runbooks/downstream-timeouts.md`, chunk `1588dd16`, v1, sha256 `97c99af346a3`)\n- `ev-kb-75cb4aa27768` Payment Platform Architecture Overview > Payment Platform Architecture Overview > Failure propagation (`architecture/payment-platform-overview.md`, chunk `75cb4aa2`, v1, sha256 `8ed6ff942148`)\n- `ev-kb-6b2d1d1ff5ab` Postmortem PM-2026-017: Payment timeouts from FX provider degradation > Postmortem PM-2026-017: Payment timeouts from FX provider degradation > Summary (`incidents/2026-07-09-fx-provider-latency.md`, chunk `6b2d1d1f`, v1, sha256 `7895a037f1b9`)\n- `ev-kb-40ee9a6008d1` Transaction API Service > Transaction API Service > Error handling (`architecture/transaction-api.md`, chunk `40ee9a60`, v1, sha256 `94e0d76a86f1`)\n- `ev-kb-d0d8b2bc0f58` Postmortem PM-2026-017: Payment timeouts from FX provider degradation > Postmortem PM-2026-017: Payment timeouts from FX provider degradation > Resolution (`incidents/2026-07-09-fx-provider-latency.md`, chunk `d0d8b2bc`, v1, sha256 `0d3d77377b6c`)\n- `ev-kb-f467b5c4cd71` Payment Platform Architecture Overview > Payment Platform Architecture Overview > Request path (`architecture/payment-platform-overview.md`, chunk `f467b5c4`, v1, sha256 `3d17ece010b9`)\n- `ev-kb-c6db531dd6c9` Northwind Pay Error Code Catalogue > Northwind Pay Error Code Catalogue > PAYMENT_TIMEOUT (`errors/error-codes.json`, chunk `c6db531d`, v1, sha256 `85402128444b`)\n\n## Investigation trace\n\n- Tool calls: 21 (4 non-ok), total tool latency 0.3s\n- LLM calls: 2, total 21.5s, tokens in/out 5730/735\n- Evidence items: 19; rounds: 1\n",
+  "report_markdown": "# RCA: INC-20261210-0121 \u2014 Checkout payments failing\n\n> **Uploaded evidence \u2014 read-only analysis.** Findings come only from the files the user uploaded. No action was executed and recovery was not verified; live state was not observed.\n\n- **Outcome:** `analysis_complete` \u2014 Read-only analysis of uploaded evidence: nothing was executed and recovery was not verified.  \n- **Service:** checkout-api  \n- **Severity:** SEV2  \n- **Detected:** 2026-11-12 09:16:00Z  \n- **Anomaly onset:** 2026-11-12 09:15:00Z  \n- **Investigation status:** completed  \n- **Affected services (declared):** checkout-api, payment-service  \n- **Root-cause category (RCA):** dependency_degradation  \n- **Initial triage (alert only):** unknown (llm)\n\n## Escalation\n\n**Human follow-up required** \u2014 owner: payment-service-owner.\n\nThe errors name 'payment-service' as the upstream dependency. The investigation found no changes in the window (changes_by_correlation is empty). According to decision step 2, if a key finding says the errors name a dependency that 'had no change', we escalate to its owner. We cannot fix internal resource exhaustion on payment-service without access to its runtime state or deployment controls, and there are no changes to revert.\n\n## How to read this report\n\n- **Observed facts:** the timeline and the evidence lines, each with its source reference in the uploaded files.\n- **Evidence-supported hypotheses:** the summary and the ranked hypotheses are the model's explanations of those facts; confidence is the model's own, uncalibrated estimate.\n- **Verified causal conclusions:** none. A read-only analysis cannot verify a cause or a recovery; nothing was executed.\n- **Unknown or unavailable:** listed under the next investigation steps; missing evidence is never treated as evidence of absence.\n\n## Summary\n\n_Written by the model; the notes below it are deterministic checks of its wording._\n\nThe incident is ongoing with no changes in the window and no evidence pointing to a specific internal change or configuration error. The errors consistently name 'payment-service' as the upstream dependency that timed out (status 504) and exhausted its connection pool. Since there are no changes to blame, this fits the pattern of an external dependency degradation.\n\n> \u26a0 'Ongoing' describes the end of the uploaded evidence (2026-11-12 09:46Z), not the current live state, which this analysis did not observe.\n\nImpact at the end of the uploaded evidence (2026-11-12 09:46:00Z): **ongoing** \u2014 2 unrecovered anomalous metric(s) on checkout-api. This is not the current live state, which this analysis did not observe.\n\n## Ranked hypotheses\n\n_Confidence values are the model's own estimates, not calibrated probabilities: even 100% means the model found no competing explanation in the evidence, not that the cause is statistically established._\n\n### 1. payment-service degraded due to internal resource exhaustion (connection pool exhausted), causing timeouts for checkout-api \u2014 model-estimated confidence 95%\n\n*Category:* `dependency_degradation`\n\nThe payment-service is unable to handle requests because its connection pool to 'card-vault' is exhausted, leading to 504 timeouts observed by checkout-api. This is supported by logs ev-log-04dddbf64dd5 (connection pool exhausted) and ev-log-a0be35e0fc68 (upstream=payment-service status=504).\n\nSupporting evidence:\n- `ev-log-04dddbf64dd5` \u2014 payment-service ERROR x5 (first 09:15:00Z, last 09:27:00Z): trace span 'POST /v1/charges' failed after 2040 ms: card-vault client: connection pool exhausted (max 5) _(source: checkout-traces.json:span 24)_\n- `ev-log-a0be35e0fc68` \u2014 checkout-api ERROR x5 (first 09:15:00Z, last 09:27:00Z): trace span 'POST payment-service /v1/charges' failed after 2050 ms: 504 Gateway Timeout _(source: checkout-traces.json:span 16)_\n- `ev-log-f431fac35f36` \u2014 checkout-api ERROR x30 (first 09:14:05Z, last 09:43:32Z): [http-nio-8080-exec-8] PaymentClient - payment authorization failed: upstream=payment-service status=504 timeout after 2056 ms order_id=ord-98873 trace_id=10a15a\u2026 _(source: checkout-api.log:line 159)_\n- `ev-log-276966c186e2` \u2014 checkout-api ERROR x11 (first 09:15:25Z, last 09:42:38Z): [http-nio-8080-exec-9] PaymentClient - payment authorization failed: upstream=payment-service status=504 timeout after 2003 ms order_id=ord-15851 trace_id=4faf48\u2026 _(source: checkout-api.log:line 154)_\n\n### 2. No internal changes or configuration errors caused the fault; the root cause lies outside our control. \u2014 model-estimated confidence 85%\n\n*Category:* `unknown`\n\nThe investigation found '0 change(s) in window' (ev-metric-...). The error attribution points to payment-service, which had no change. This aligns with decision step 2: escalate to owner if errors name a dependency that had no change.\n\nSupporting evidence:\n- `ev-metric-028b3e18b7cf` \u2014 checkout-api http_5xx_ratio rose from baseline 0.28% to 18.97% starting 09:15:00Z; currently 17.70% _(source: service-metrics.csv (76 record(s)))_\n- `ev-metric-c11220330bf6` \u2014 payment-service http_5xx_ratio rose from baseline 0.14% to 14.02% starting 09:15:00Z; currently 13.38% _(source: service-metrics.csv (76 record(s)))_\n\n## Timeline\n\n| Time (UTC) | Event |\n|---|---|\n| 2026-11-12 09:14:05Z | first error on checkout-api: [http-nio-8080-exec-8] PaymentClient - payment authorization failed: upstream=payment-service status=504 timeout after 2 |\n| 2026-11-12 09:15:00Z | checkout-api http_5xx_ratio rose from baseline 0.28% to 18.97% starting 09:15:00Z; currently 17.70% |\n| 2026-11-12 09:15:00Z | checkout-api p95_latency_ms rose from baseline 178 ms to 2151 ms starting 09:15:00Z; currently 2065 ms |\n| 2026-11-12 09:15:00Z | first error on checkout-api: trace span 'POST /api/checkout' failed after 2065 ms: payment authorization failed |\n| 2026-11-12 09:15:00Z | payment-service http_5xx_ratio rose from baseline 0.14% to 14.02% starting 09:15:00Z; currently 13.38% |\n| 2026-11-12 09:15:00Z | payment-service p95_latency_ms rose from baseline 96 ms to 2473 ms starting 09:15:00Z; currently 2382 ms |\n| 2026-11-12 09:15:00Z | first error on checkout-api: trace span 'POST payment-service /v1/charges' failed after 2050 ms: 504 Gateway Timeout |\n| 2026-11-12 09:15:00Z | first error on payment-service: trace span 'POST /v1/charges' failed after 2040 ms: card-vault client: connection pool exhausted (max 5) |\n| 2026-11-12 09:15:25Z | first error on checkout-api: [http-nio-8080-exec-9] PaymentClient - payment authorization failed: upstream=payment-service status=504 timeout after 2 |\n| 2026-11-12 09:16:00Z | alert fired / incident detected |\n\n## Suggested remediation (not executed)\n\n- No remediation step was supported well enough by the uploaded evidence to suggest.\n\n## Recommended next investigation steps\n\n- Upload the deployment and configuration-change history for the window (JSON or CSV events with timestamp, service and type); change correlation was not possible without it.\n- Check the current health of checkout-api in your own monitoring: this analysis saw only the uploaded files, not live state.\n\n## Knowledge sources\n\n- `ev-kb-f4a07a7e2aff` Runbook: Timeouts from Degraded Downstream Dependencies > Runbook: Timeouts from Degraded Downstream Dependencies (`runbooks/downstream-timeouts.md`, chunk `f4a07a7e`, v1, sha256 `3baccc9fe3e9`)\n- `ev-kb-0739a7dab23f` Postmortem PM-2026-017: Payment timeouts from FX provider degradation > Postmortem PM-2026-017: Payment timeouts from FX provider degradation > Lessons (`incidents/2026-07-09-fx-provider-latency.md`, chunk `0739a7da`, v1, sha256 `3cb1d310f06c`)\n- `ev-kb-1588dd167ad4` Runbook: Timeouts from Degraded Downstream Dependencies > Runbook: Timeouts from Degraded Downstream Dependencies > External providers (`runbooks/downstream-timeouts.md`, chunk `1588dd16`, v1, sha256 `97c99af346a3`)\n- `ev-kb-75cb4aa27768` Payment Platform Architecture Overview > Payment Platform Architecture Overview > Failure propagation (`architecture/payment-platform-overview.md`, chunk `75cb4aa2`, v1, sha256 `8ed6ff942148`)\n- `ev-kb-6b2d1d1ff5ab` Postmortem PM-2026-017: Payment timeouts from FX provider degradation > Postmortem PM-2026-017: Payment timeouts from FX provider degradation > Summary (`incidents/2026-07-09-fx-provider-latency.md`, chunk `6b2d1d1f`, v1, sha256 `7895a037f1b9`)\n- `ev-kb-40ee9a6008d1` Transaction API Service > Transaction API Service > Error handling (`architecture/transaction-api.md`, chunk `40ee9a60`, v1, sha256 `94e0d76a86f1`)\n- `ev-kb-d0d8b2bc0f58` Postmortem PM-2026-017: Payment timeouts from FX provider degradation > Postmortem PM-2026-017: Payment timeouts from FX provider degradation > Resolution (`incidents/2026-07-09-fx-provider-latency.md`, chunk `d0d8b2bc`, v1, sha256 `0d3d77377b6c`)\n- `ev-kb-f467b5c4cd71` Payment Platform Architecture Overview > Payment Platform Architecture Overview > Request path (`architecture/payment-platform-overview.md`, chunk `f467b5c4`, v1, sha256 `3d17ece010b9`)\n- `ev-kb-c6db531dd6c9` Northwind Pay Error Code Catalogue > Northwind Pay Error Code Catalogue > PAYMENT_TIMEOUT (`errors/error-codes.json`, chunk `c6db531d`, v1, sha256 `85402128444b`)\n\n## Investigation trace\n\n- Tool calls: 21 (4 non-ok), total tool latency 0.4s\n- LLM calls: 2, total 24.5s, tokens in/out 5730/735\n- Evidence items: 19; rounds: 1\n",
   "error": null
  }
 }

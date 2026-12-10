@@ -1,0 +1,15 @@
+{
+  "scenario": "UPL-CALLER-LOG-ONLY",
+  "story": "Uploaded file: checkout-api's log only. payment-service 2.14.0 (deploy-7731, outbound HTTP pool max 50 -> 5) starts at 09:12:20Z; from 09:14Z checkout-api payments time out against it. No metrics, traces or change events were uploaded, so payment-service's mechanism cannot be established; checkout-api's errors name payment-service as the failing upstream.",
+  "root_cause": {
+    "service": "payment-service",
+    "keywords_any": [],
+    "categories": [
+      "configuration_error",
+      "deployment_regression",
+      "resource_exhaustion"
+    ]
+  },
+  "distractors": [],
+  "max_top_confidence": 0.7
+}

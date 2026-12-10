@@ -434,6 +434,67 @@
           "sha256": "132b7e9dce9a9c4feee55929906ecddda505272b65b1a57c85d8a915c35893a7"
         }
       ]
+    },
+    {
+      "id": "CON-DATADOG-NO-CULPRIT",
+      "provider": "Datadog, culprit not queried",
+      "kind": "connector",
+      "variant_of": "CON-DATADOG",
+      "note": "the failing dependency's own telemetry was not collected; only the alerting service and a distractor",
+      "request": {
+        "title": "Orders failing with timeouts",
+        "description": "The orders-api 5xx monitor fired at 14:05 UTC. (Synthetic benchmark.)",
+        "severity": "SEV2",
+        "service": "orders-api",
+        "affected_services": [
+          "notification-worker"
+        ],
+        "incident_time": "2026-11-15T14:05:00Z",
+        "start": "2026-11-15T12:00:00Z",
+        "end": "2026-11-15T14:30:00Z",
+        "sources": [
+          {
+            "connector": "datadog",
+            "templates": [
+              "errors_warnings",
+              "lifecycle",
+              "http_5xx_ratio",
+              "p95_latency_ms"
+            ]
+          }
+        ]
+      },
+      "inputs": [
+        {
+          "path": "snapshots/CON-DATADOG-NO-CULPRIT.json",
+          "sha256": "c27107de60e40e790eec4fab8f1637bac0e80eefd30e9fc3f7e0866a0247c803"
+        }
+      ]
+    },
+    {
+      "id": "UPL-CALLER-LOG-ONLY",
+      "provider": "Upload, caller's log only",
+      "kind": "upload",
+      "variant_of": "UPL-EXAMPLE",
+      "note": "only the alerting service's log was uploaded: no metrics, traces or change events",
+      "request": {
+        "title": "Checkout payments failing",
+        "description": "The checkout error-rate alert fired at 09:16 UTC. Customers report payment errors. (Synthetic benchmark.)",
+        "severity": "SEV2",
+        "service": "checkout-api",
+        "affected_services": [
+          "payment-service"
+        ],
+        "incident_time": "2026-11-12T09:16",
+        "timezone": "UTC"
+      },
+      "inputs": [
+        {
+          "path": "uploads/UPL-CALLER-LOG-ONLY/checkout-api.log",
+          "sha256": "a977926df58a04aa914816ebbaaad0b010e1f182a487416bcf6257bd2908bfb5",
+          "service": "checkout-api"
+        }
+      ]
     }
   ]
 }
