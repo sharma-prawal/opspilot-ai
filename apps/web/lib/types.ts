@@ -192,6 +192,8 @@ export interface Hypothesis {
   rank: number; title: string; category: string; description: string; confidence: number;
   supporting_evidence_ids: string[]; contradicting_evidence_ids: string[];
   evidence_warnings?: string[]; // v0.9: deterministic evidence-state check (e.g. "no change" without change history)
+  model_confidence?: number; // v0.19 (D199): the model's value when confidence was capped (cause inferred only)
+  confidence_capped?: "inferred";
 }
 
 export interface ProposedAction {

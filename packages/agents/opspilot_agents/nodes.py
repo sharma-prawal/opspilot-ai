@@ -34,6 +34,7 @@ from opspilot_agents.claims import (
     CHANGE_TERMS,
     calibrate_hypotheses,
     calibration_summary_warnings,
+    cap_inferred_confidence,
     check_hypotheses,
     is_change_observation,
     suggestion_limitations,
@@ -1120,6 +1121,7 @@ class InvestigationNodes:
             item["rank"] = i
         check_hypotheses(hyps, state)  # v0.9: flag "no change occurred" claims made without change history
         calibrate_hypotheses(hyps, state)  # v0.10: read-only only: certainty and change-indicator wording
+        cap_inferred_confidence(hyps, state)  # v0.19: read-only only: a cause never observed directly
         update: Update = {"llm_calls": [out.record.model_dump(mode="json")]}
         if not hyps:
             return {

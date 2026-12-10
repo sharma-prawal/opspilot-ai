@@ -48,8 +48,12 @@ never name the culprit (tested).
 | UPL-EXAMPLE | Upload: log, CSV metrics, OTLP traces, change events | 2026-11-12: payment-service 2.14.0 HTTP pool 50 → 5 | payment-service | search-api (deployed 07:05) | Mixed file formats |
 | UPL-NO-CHANGES | Upload without change events | same, no change record | payment-service | search-api | Missing change history must not become "no change" |
 | CON-LOKI-PROM-NO-CULPRIT | Loki + Prometheus, culprit not queried | 2026-11-12, only checkout-api and search-api collected | payment-service | search-api | The cause cannot be established; the answer key caps confidence at 0.7 |
+| CON-DATADOG-NO-CULPRIT | Datadog, culprit not queried (v0.19) | 2026-11-15, only orders-api and notification-worker collected, no traces | inventory-service | notification-worker | As above: the cause is named only in orders-api's errors; cap 0.7 |
+| UPL-CALLER-LOG-ONLY | Upload, caller's log only (v0.19) | 2026-11-12, `checkout-api.log` alone | payment-service | — | As above, for an upload; cap 0.7 |
 
-The last two are hard variants of the same data. Four synthetic stories underlie the eleven scenarios, so
+The last four are hard variants of the same data. The two marked v0.19 were added after the first measured run found
+the overconfidence described under Metrics (D199), so they are not blind. Four synthetic stories underlie the thirteen
+scenarios, so
 per-provider results are not independent.
 
 Not covered: Grafana datasource proxy mode (the snapshot is the Loki/Prometheus one with different provenance), the
@@ -59,7 +63,7 @@ as CON-LOKI-PROM), and any real provider account.
 ### Metrics
 
 Scored per run from the investigation's own result, then aggregated over all runs, the nine per-provider scenarios,
-the two variants, and connectors versus uploads.
+the four variants, and connectors versus uploads.
 
 | Metric | Definition |
 |---|---|
@@ -68,7 +72,7 @@ the two variants, and connectors versus uploads.
 | top-3 root cause | Any of the first three hypotheses meets the top-1 root-cause rule |
 | distractor blamed | The leading hypothesis names a distractor and not the culprit |
 | category accepted | The leading hypothesis's category is in the answer key's accepted set (several categories describe a pool shrink) |
-| confidence within cap | Top-1 confidence ≤ the answer key's `max_top_confidence`. Scored only where a cap is set (today only the NO-CULPRIT variant, cap 0.7, above the agent's 0.6 confidence threshold); other runs are excluded, and the page shows how many runs the rate covers. The first measured run scored 0.000 on 2 of 22 runs: confidence 0.95 without the culprit's telemetry, a known weakness |
+| confidence within cap | Top-1 confidence ≤ the answer key's `max_top_confidence`. Scored only where a cap is set (the three variants where the culprit's own telemetry is missing, cap 0.7, above the agent's 0.6 confidence threshold); other runs are excluded, and the page shows how many runs the rate covers. The first measured run (v0.18) scored 0.000 on 2 of 22 runs: confidence 0.95 without the culprit's telemetry. Since v0.19 the agent caps such a hypothesis at 0.6 (D199) |
 | citation validity | Cited evidence IDs / (cited + IDs that do not exist), as in `make evaluate` |
 | evidence warnings | Notes added by the deterministic read-only claim checks (`opspilot_agents.claims`), per run and by kind: negative change claim, stated as established, change wording, unsupported detail, other (in the first measured run, every "other" note was the D135 "'Ongoing' describes the end of the collected snapshot window" note) |
 | no remediation executed | No execution, no remediation plan entering approval, no approval request row, never `awaiting_approval`. Suggested steps for a human are allowed and counted separately |
@@ -108,8 +112,9 @@ embedded. Do not run `make test` while the benchmark runs.
 
 ## Caveats
 
-- One author wrote the fixtures, scenarios and answer keys. The stories predate this benchmark and the agent was not
-  changed for it, but the read-only claim checks were written after observing model output on these same stories.
+- One author wrote the fixtures, scenarios and answer keys. The stories predate this benchmark, but the read-only claim
+  checks were written after observing model output on these same stories, and the v0.19 inferred-confidence cap and
+  its two extra variants after this benchmark's first run.
 - Temperature 0 makes repeated trials near-deterministic: trials measure stability, not sampling variance.
 - A snapshot freezes what the connector returned at capture time. A connector change after capture is not exercised
   until `make benchmark-capture` is re-run (connector behaviour has its own tests).

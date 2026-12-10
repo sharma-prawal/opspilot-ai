@@ -302,7 +302,10 @@ def render_report(state: dict[str, Any]) -> str:
             "",
         ]
         for h in hyps:
-            lines.append(f"### {h['rank']}. {h['title']} — model-estimated confidence {h['confidence']:.0%}")
+            conf = f"model-estimated confidence {h['confidence']:.0%}"
+            if h.get("model_confidence") is not None:  # v0.19 (D199): capped, cause inferred from other services only
+                conf = f"confidence {h['confidence']:.0%} (capped; model estimate {float(h['model_confidence']):.0%})"
+            lines.append(f"### {h['rank']}. {h['title']} — {conf}")
             lines += ["", f"*Category:* `{h['category']}`", "", h["description"], "", "Supporting evidence:"]
             lines += [
                 f"- `{i}` — {_one_line(ev[i]['summary'])}{_cite(ev[i])}"

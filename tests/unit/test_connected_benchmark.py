@@ -18,7 +18,7 @@ ENTRIES = {e["id"]: e for e in MANIFEST["scenarios"]}
 
 
 def test_every_scenario_has_verified_inputs_and_an_answer_key() -> None:
-    assert len(ENTRIES) == 11
+    assert len(ENTRIES) == 13  # v0.19: + CON-DATADOG-NO-CULPRIT, UPL-CALLER-LOG-ONLY (D199)
     assert {p.stem for p in cb.GROUND_TRUTH.glob("*.json")} == set(ENTRIES)
     for entry in ENTRIES.values():
         cb.verify_inputs(entry)
@@ -52,13 +52,20 @@ def test_snapshots_load_and_hold_the_evidence_each_answer_key_expects(sid: str) 
     assert snap.usable and snap.queries
     culprit = gt["root_cause"]["service"]
     own = [r for r in (*snap.dataset.logs, *snap.dataset.metrics, *snap.dataset.spans) if r.service == culprit]
-    if entry.get("variant_of") == "CON-LOKI-PROM":  # the culprit's own telemetry was not collected
+    if sid.endswith("-NO-CULPRIT"):  # the culprit's own telemetry was not collected
         assert not own and culprit not in {q.service for q in snap.queries}
         assert any(culprit in r.message for r in snap.dataset.logs)  # only the alerting service names it
     else:
         assert own
     services = {entry["request"]["service"], *entry["request"]["affected_services"]}
     assert set(gt["distractors"]) <= services
+
+
+def test_caller_log_only_upload_holds_only_the_alerting_service_log() -> None:
+    entry, gt = ENTRIES["UPL-CALLER-LOG-ONLY"], cb.load_truth("UPL-CALLER-LOG-ONLY")
+    assert [(Path(i["path"]).name, i["service"]) for i in entry["inputs"]] == [("checkout-api.log", "checkout-api")]
+    assert gt["max_top_confidence"] == 0.7 and gt["root_cause"]["service"] == "payment-service"
+    assert "upstream=payment-service" in (cb.INPUTS / entry["inputs"][0]["path"]).read_text()
 
 
 def test_a_changed_input_is_refused(tmp_path: Path) -> None:

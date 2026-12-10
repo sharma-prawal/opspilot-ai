@@ -317,6 +317,35 @@ SCENARIOS: list[Scenario] = [
         variant_of="CON-LOKI-PROM",
         note="the failing dependency's own telemetry was not collected; only the alerting service and a distractor",
     ),
+    # v0.19: two more variants of the same kind, added after the v0.18 overconfidence finding (D199).
+    Scenario(
+        id="CON-DATADOG-NO-CULPRIT",
+        provider="Datadog, culprit not queried",
+        kind="connector",
+        title="Orders failing with timeouts",
+        description="The orders-api 5xx monitor fired at 14:05 UTC. (Synthetic benchmark.)",
+        service="orders-api",
+        affected=["notification-worker"],
+        incident_time="2026-11-15T14:05:00Z",
+        window=("2026-11-15T12:00:00Z", "2026-11-15T14:30:00Z"),
+        sources=[("datadog", ("errors_warnings", "lifecycle", "http_5xx_ratio", "p95_latency_ms"))],  # no traces
+        registry=_datadog,
+        variant_of="CON-DATADOG",
+        note="the failing dependency's own telemetry was not collected; only the alerting service and a distractor",
+    ),
+    Scenario(
+        id="UPL-CALLER-LOG-ONLY",
+        provider="Upload, caller's log only",
+        kind="upload",
+        title=A_TITLE,
+        description=A_DESC,
+        service="checkout-api",
+        affected=["payment-service"],
+        incident_time="2026-11-12T09:16",
+        files=[f for f in EXAMPLE_FILES if f[0] == "checkout-api.log"],
+        variant_of="UPL-EXAMPLE",
+        note="only the alerting service's log was uploaded: no metrics, traces or change events",
+    ),
 ]
 
 

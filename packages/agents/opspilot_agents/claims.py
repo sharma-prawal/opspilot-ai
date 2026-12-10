@@ -383,6 +383,89 @@ def calibrate_hypotheses(hypotheses: list[dict[str, Any]], state: Mapping[str, A
     return hypotheses
 
 
+# v0.19 (D199): confidence for a cause that was never observed directly.
+INFERRED_CONFIDENCE_CAP = 0.6  # the agent's default confidence threshold: "moderate, inferred"
+# Evidence kinds that are a service's *own* telemetry (spans arrive as log_pattern entries, D158).
+OWN_TELEMETRY_KINDS = frozenset({"log_pattern", "metric_anomaly", "service_health", "datastore", "queue"})
+_SERVICE_NAME = re.compile(r"\b[a-z][a-z0-9]*(?:-[a-z0-9]+)+\b")
+_SERVICE_SUFFIX = re.compile(r"-(?:service|svc|api|db|database|worker|gateway|queue|cache|proxy|web|app|server|store)$")
+# Datastores are rarely instrumented; their state (pool exhausted, lock waits) is observed in their clients' own logs.
+_DATASTORE = re.compile(r"-(?:db|database|cache|redis|postgres|mysql|mongo|store)$")
+# The effect follows a forward connective ("X degraded, causing checkout-api timeouts") and precedes a passive one
+# ("checkout-api timeouts caused by X"); only the cause part of a title is checked.
+_FORWARD = re.compile(r"(?i)\b(?:caus(?:es|ed|ing)|leading\s+to|led\s+to|result(?:s|ed|ing)?\s+in|triggering)\b|→|->")
+_PASSIVE = re.compile(r"(?i)\b(?:caused|triggered|driven)\s+by\b")
+
+
+def cause_part(title: str) -> str:
+    """The part of a hypothesis title that states the cause, without the effects it lists."""
+    passive = _PASSIVE.search(title)
+    if passive:
+        return title[passive.end() :]
+    forward = _FORWARD.search(title)
+    return title[: forward.start()] if forward else title
+
+
+def named_services(text: str, state: Mapping[str, Any]) -> list[str]:
+    """Service names a hypothesis mentions: an evidence item's service, the incident's service, or a service-like
+    name (``-service``, ``-api``, ``-db``, …) that also appears in the collected evidence."""
+    evidence = state.get("evidence") or {}
+    known = {str(e.get("service")) for e in evidence.values() if e.get("service")}
+    if (state.get("incident") or {}).get("service"):
+        known.add(str(state["incident"]["service"]))
+    corpus = _evidence_corpus(state)
+    out: list[str] = []
+    for name in _SERVICE_NAME.findall(text.lower()):
+        if name in out:
+            continue
+        if name in known or (_SERVICE_SUFFIX.search(name) and name in corpus):
+            out.append(name)
+    return out
+
+
+def cap_inferred_confidence(hypotheses: list[dict[str, Any]], state: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """Read-only RCAs: a hypothesis whose title's cause part names only services with none of their own telemetry in
+    the evidence (the cause is inferred from callers' logs, metrics or traces only) is capped at
+    ``INFERRED_CONFIDENCE_CAP``.
+    The model's value is kept as ``model_confidence`` and a warning says why. Hypotheses are then re-ranked by
+    confidence (stable, so ties keep the model's order). Simulator incidents are untouched."""
+    if not is_read_only(state.get("incident")):
+        return hypotheses
+    evidence = state.get("evidence") or {}
+    own = {
+        str(e.get("service")) for e in evidence.values() if e.get("service") and e.get("kind") in OWN_TELEMETRY_KINDS
+    }
+    changed = False
+    for h in hypotheses:
+        conf = float(h.get("confidence") or 0.0)
+        if conf <= INFERRED_CONFIDENCE_CAP:
+            continue
+        # Only the cause part of the title counts: descriptions and effect clauses name the victims, whose own
+        # telemetry is present. Datastores are observed through their clients; the alerting service is a victim
+        # whenever another service is named.
+        names = [n for n in named_services(cause_part(str(h.get("title") or "")), state) if not _DATASTORE.search(n)]
+        alerting = str((state.get("incident") or {}).get("service") or "")
+        if len(names) > 1 and alerting in names:
+            names.remove(alerting)
+        if not names or any(n in own for n in names):
+            continue
+        h["model_confidence"] = conf
+        h["confidence"] = INFERRED_CONFIDENCE_CAP
+        h["confidence_capped"] = "inferred"
+        listed = ", ".join(names)
+        h["evidence_warnings"] = [
+            *(h.get("evidence_warnings") or []),
+            f"Confidence lowered from {conf:.0%} to {INFERRED_CONFIDENCE_CAP:.0%}: no logs, metrics or traces of "
+            f"{listed} itself were collected, so this cause is inferred from other services' evidence only.",
+        ]
+        changed = True
+    if changed:
+        hypotheses.sort(key=lambda item: -float(item.get("confidence") or 0.0))
+        for i, item in enumerate(hypotheses, start=1):
+            item["rank"] = i
+    return hypotheses
+
+
 def calibration_summary_warnings(summary: str, state: Mapping[str, Any]) -> list[str]:
     """Read-only RCAs: notes for a summary that states a cause as fact, presents a log line as change history, or
     describes the incident as currently ongoing."""

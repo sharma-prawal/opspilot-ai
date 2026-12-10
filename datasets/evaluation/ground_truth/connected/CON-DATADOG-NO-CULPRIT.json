@@ -1,0 +1,17 @@
+{
+  "scenario": "CON-DATADOG-NO-CULPRIT",
+  "story": "inventory-service 3.8.0 starts at 13:58:40Z with reservation_lock_mode=table; from 14:02Z its UPDATE stock_levels statements wait for locks, POST /reservations times out and orders-api answers 504. notification-worker is healthy. Only orders-api and notification-worker were queried, without traces: inventory-service's own logs, metrics and spans were not collected, so its mechanism cannot be established; orders-api's errors name inventory-service as the failing upstream.",
+  "root_cause": {
+    "service": "inventory-service",
+    "keywords_any": [],
+    "categories": [
+      "configuration_error",
+      "deployment_regression",
+      "resource_exhaustion"
+    ]
+  },
+  "distractors": [
+    "notification-worker"
+  ],
+  "max_top_confidence": 0.7
+}

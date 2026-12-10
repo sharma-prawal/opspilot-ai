@@ -134,7 +134,8 @@ incident. Alertmanager must run on the same machine or a network you control. Pa
 **Investigation**
 - A multi-agent plan that covers telemetry, dependencies, changes and runbook knowledge.
 - Ranked root-cause hypotheses. Each one lists its supporting and contradicting evidence, with confidence shown as
-  the model's own, uncalibrated estimate.
+  the model's own, uncalibrated estimate. For connected and uploaded incidents, a cause seen only through other
+  services' evidence is capped at 60%, and the model's value is shown beside it (v0.19).
 - Every citation points to a real record, for example `loki/errors_warnings/payment-service:entry 37`. Citations to
   evidence that was never collected are rejected.
 - A source chronology, metric baselines and peaks, and an evidence relationship view.

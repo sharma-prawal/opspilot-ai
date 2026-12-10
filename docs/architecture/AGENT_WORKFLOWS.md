@@ -281,6 +281,10 @@ uploads (`is_read_only`, D113):
   configuration-change wording that rests on log observations, "ongoing" (end of the evidence window, not live state)
   and restart suggestions under a configuration hypothesis. Empty Azure queries are *no accessible matching records*
   (D136).
+- One exception edits a value (D199, v0.19): a hypothesis whose title's cause part (effects, datastores and the
+  alerting service set aside) names only services with none of their own telemetry in the evidence is capped at
+  confidence 0.6. The model's value is kept as `model_confidence`, a claim
+  limitation explains it, the report heading shows both, and hypotheses are re-ranked.
 
 **AWS CloudWatch snapshots (v0.11, D137–D143)** take the same path; there is no CloudWatch-specific graph or agent:
 

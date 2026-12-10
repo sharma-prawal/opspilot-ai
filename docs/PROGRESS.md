@@ -1346,3 +1346,27 @@ Choices made with the owner: per-provider scenarios plus hard variants; frozen s
   the merge of the release-notes PR. No migration or runtime change; the running app (v0.17.0) needs no update.
 - Not done: the overconfidence finding (confidence 0.95 vs cap 0.7 in `CON-LOKI-PROM-NO-CULPRIT`) is not fixed; MCP
   process isolation, packaging, multi-worker, SSE; PagerDuty/Opsgenie.
+
+## Status — 2026-12-10, v0.19 work: inferred-confidence cap (D199), not yet released
+
+- **Fix.** `claims.cap_inferred_confidence` (read-only incidents only, called in the RCA node after
+  `calibrate_hypotheses`): when the cause part of the top hypothesis title (effects, datastores and the alerting
+  service set aside) names only services with none of their own telemetry in the evidence, confidence above 0.6 is
+  capped at 0.6; `model_confidence` keeps the model's value, a claim limitation explains it, the report heading shows
+  both, hypotheses are re-ranked. Web type gains `model_confidence` / `confidence_capped`.
+- **Found while building.** The first version checked the whole title and missed "payment-service is degraded or
+  unavailable, causing checkout-api timeouts" (the victim has telemetry); a re-run caught it before anything was kept.
+  Datastore causes (payments-db, inventory-db) are not capped: their state is observed in clients' own logs.
+- **Benchmark.** Two variants added after the finding (not blind): CON-DATADOG-NO-CULPRIT (orders-api and
+  notification-worker only, no traces) and UPL-CALLER-LOG-ONLY (`checkout-api.log` only), cap 0.7. The eleven v0.18
+  inputs are byte-identical (re-capture only refreshed `fetched_at`/`duration_ms`, reverted). Measured run
+  (`connected_latest.json`, qwen3.5:9b-q4_K_M, 13 × 2 = 26 runs, `opspilot_test`): completion 1.0, top-1 root cause
+  1.0, top-3 1.0, distractor blamed 0.0, category accepted 0.615 (variants 0.0), confidence within cap 1.0 on 6 of 26
+  runs (was 0.0 on 2 of 22), citation validity 1.0, no remediation executed 1.0, tool failures 0, mean 33.5 s.
+  The cap changed only the six variant runs. Jaeger now scores top-1 because the model's title now names
+  payment-service; the cap did not touch those runs (model output differs from the v0.18 run).
+- **Simulator.** `make evaluate` not re-run: it targets the dev database the running app owns and would re-baseline
+  `BASELINE.md` (2026-11-05, qwen3:8b) with today's model. Instead a supplementary `opspilot-eval agent --out` run on
+  `opspilot_test` (1 trial per scenario, 7 runs) recorded every cap call: 7 calls, 0 changes, all simulator incidents.
+- **Tests.** `tests/unit/test_inferred_confidence.py` (rule, cause part, datastores, alerting service, simulator
+  untouched, re-ranking, and two runs of the real graph over a Datadog snapshot); benchmark tests for 13 scenarios.
