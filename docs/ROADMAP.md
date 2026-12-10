@@ -229,7 +229,7 @@ messages changes things outside OpsPilot, so it is opt-in per destination.
 |---|---|---|
 | P1 | Opt-in live verification of Datadog, Azure Monitor and CloudWatch against a real, low-traffic account, following each guide's live-verification section | All three were verified only against synthetic fixtures. Live queries can incur provider charges, so they run only when an owner chooses to |
 | P1 | Verify Loki and Prometheus against a remote endpoint (multi-tenant Loki, Grafana Cloud, Thanos, Mimir or VictoriaMetrics) | Only local containers were tested |
-| P1 | Reuse preview results on create when the selection and window are unchanged and the preview is recent | Create re-runs every query today, which doubles the cost on billed providers |
+| P1 | Reuse preview results on create when the selection and window are unchanged and the preview is recent | Create re-runs every query today, which doubles the cost on billed providers **Implemented, not yet released (v0.20)**: a matching preview within `CONNECTED_PREVIEW_REUSE_SECONDS` (default 300) is reused once, decision D200 |
 | P2 | Test connections automatically when the Integrations and intake pages load (rate-limited, cached) | "Not tested" is shown until someone clicks Test |
 | P2 | Show estimated query volume and recorded scan cost per snapshot | Logs Insights and Datadog bill by volume |
 

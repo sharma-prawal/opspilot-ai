@@ -85,6 +85,10 @@ class Settings(BaseSettings):
     upload_dir: Path = Field(default_factory=default_upload_dir)
     upload_retention_days: int = Field(default=14, ge=1, le=3650)
 
+    # v0.20: a connected incident created within this many seconds of its preview, with the same sources, templates,
+    # services and window, reuses the preview's snapshot instead of querying the backends again (0 = never reuse).
+    connected_preview_reuse_seconds: int = Field(default=300, ge=0, le=3600)
+
     # Connected observability (v0.6): optional, read-only Loki and Prometheus connectors. A connector exists only
     # when its URL is set; OpsPilot contacts no other destination. Credentials are never returned by the API.
     loki_url: str = ""

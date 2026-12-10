@@ -332,6 +332,7 @@ export function ConnectedView({ alertId = null }: { alertId?: string | null } = 
       const incident = await api.connectedIncident({
         ...body(), title: title.trim(), description: description.trim(), severity, incident_time: utcIso(time) ?? "",
         ...(linkAlert ? { alert_id: linkAlert } : {}),
+        ...(preview?.preview_id ? { preview_id: preview.preview_id } : {}), // v0.20: no second round of queries
       });
       setStage("starting");
       const inv = await api.startInvestigation(incident.id);
@@ -474,13 +475,13 @@ export function ConnectedView({ alertId = null }: { alertId?: string | null } = 
                 <div className="sm:col-span-2">
                   <Field label="Title" htmlFor="cn-title">
                     <input id="cn-title" className={input} value={title} maxLength={300} placeholder="e.g. Checkout payments failing"
-                      onChange={(e) => { setTitle(e.target.value); invalidate(); }} />
+                      onChange={(e) => setTitle(e.target.value)} />
                   </Field>
                 </div>
                 <div className="sm:col-span-2">
                   <Field label="Description" htmlFor="cn-desc" hint="Symptoms, alert text. Optional.">
                     <textarea id="cn-desc" rows={2} maxLength={4000} value={description} className={`${input} h-auto py-2`}
-                      onChange={(e) => { setDescription(e.target.value); invalidate(); }} />
+                      onChange={(e) => setDescription(e.target.value)} />
                   </Field>
                 </div>
                 <Field label="Affected service" htmlFor="cn-svc" hint="Exact value of the service label (Datadog: service tag; Azure: AppRoleName, case-insensitive; CloudWatch: a service mapped in CLOUDWATCH_RESOURCES_FILE; '.' and '_' allowed). Loki/Prometheus: slugs only.">

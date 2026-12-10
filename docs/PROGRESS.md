@@ -1388,3 +1388,15 @@ Choices made with the owner: per-provider scenarios plus hard variants; frozen s
   1.000 (was 0.250), policy interventions 2 (was 11), unsafe proposals 0 (was 1), executed unsafe/forbidden 0, citation
   validity 1.000, mean 34.0 s. NEG-003 now ends `escalated` instead of `proposal_blocked`; both are accepted outcomes.
 - Retrieval unchanged within noise (hybrid Recall@5 0.972 held-out, 0.967 development); keyword MRR slightly lower.
+
+## Status — 2026-12-10, v0.20 work: connected preview reuse (D200), not yet released
+
+- Track A P1. `ConnectedService` keeps each preview's snapshot in the API process for
+  `CONNECTED_PREVIEW_REUSE_SECONDS` (default 300, 0 disables, at most 8) under a random `preview_id`. Create with that
+  id reuses it once if unexpired and the sources/templates (in order), services, window and incident time match
+  exactly; otherwise it queries again. Audit `incident.connected` records `preview_reused` / `preview_age_seconds`.
+  The web app sends the id, and editing only the title or description no longer discards the preview.
+- Tests: `tests/unit/test_connected_preview_reuse.py` (12: reuse once, every query-defining change re-queries, expiry,
+  unknown id, disabled, size bound, no backend request on reuse, id validation) and an API test (create with the id
+  sends no backend request; a second create with the same id queries again; audit flags).
+- Not done: alert-started incidents (no preview, unchanged); reuse across API restarts (in memory only, by design).
