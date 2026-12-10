@@ -1337,3 +1337,12 @@ Choices made with the owner: per-provider scenarios plus hard variants; frozen s
   a scripted model, read-only and scored; unknown scenario refused; foreign-embedder knowledge base refused).
 - Not done: real provider accounts, Grafana proxy mode, the Elasticsearch/OpenSearch plugin, alert-started
   incidents; model-graded faithfulness (Track D P2); one author wrote fixtures, scenarios and answer keys.
+
+
+## Status — 2026-12-10, release v0.18.0 cut
+
+- Track D connected/uploaded benchmark merged as PR #16 (`5545d21`, CI `python` and `web` passed). Release notes:
+  `docs/releases/V0.18.0_NOTES.md`; README status, ROADMAP Released table and Track D row updated. Tag `v0.18.0` →
+  the merge of the release-notes PR. No migration or runtime change; the running app (v0.17.0) needs no update.
+- Not done: the overconfidence finding (confidence 0.95 vs cap 0.7 in `CON-LOKI-PROM-NO-CULPRIT`) is not fixed; MCP
+  process isolation, packaging, multi-worker, SSE; PagerDuty/Opsgenie.

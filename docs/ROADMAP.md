@@ -37,6 +37,7 @@ The same rules apply to every item:
 | v0.15.0 | Custom adapters: plugins, conformance kit, declarative JSON adapters, Elasticsearch/OpenSearch example. Notes: [V0.15.0](releases/V0.15.0_NOTES.md) |
 | v0.16.0 | Alert intake from Prometheus Alertmanager: inbox, snapshot and investigate modes (PagerDuty and Opsgenie not yet). Notes: [V0.16.0](releases/V0.16.0_NOTES.md) |
 | v0.17.0 | Track C: opt-in background worker process and OIDC single sign-on with per-user roles and approver ≠ requester (Keycloak tested). Notes: [V0.17.0](releases/V0.17.0_NOTES.md) |
+| v0.18.0 | Track D: measured read-only RCA benchmark on 11 frozen connected and uploaded incidents (`make benchmark-connected`); agent unchanged. Notes: [V0.18.0](releases/V0.18.0_NOTES.md) |
 
 Release notes for each version are in [`docs/releases/`](releases/).
 
@@ -264,7 +265,7 @@ rules.
 | Priority | Item | Why |
 |---|---|---|
 | P1 | An unseen scenario set, authored and sealed by someone other than the author of the safety gates, evaluated once against frozen behaviour | The gates were designed after observing failures on the current scenarios |
-| P1 | A benchmark of connected and uploaded incidents with ground truth (synthetic, per provider) | `make evaluate` measures simulator incidents only. Read-only RCA quality is not measured. **Implemented, not yet released**: `make benchmark-connected`, nine per-provider scenarios plus two hard variants (eleven frozen scenarios), decisions D194–D198, [method](evaluation/CONNECTED.md) and [results](evaluation/CONNECTED_BENCHMARK.md). Real provider accounts, Grafana proxy mode and the Elasticsearch/OpenSearch plugin are not covered |
+| P1 | A benchmark of connected and uploaded incidents with ground truth (synthetic, per provider) | `make evaluate` measures simulator incidents only. Read-only RCA quality is not measured. **Released in v0.18.0**: `make benchmark-connected`, nine per-provider scenarios plus two hard variants (eleven frozen scenarios), decisions D194–D198, [method](evaluation/CONNECTED.md) and [results](evaluation/CONNECTED_BENCHMARK.md). Real provider accounts, Grafana proxy mode and the Elasticsearch/OpenSearch plugin are not covered |
 | P1 | Planner robustness: typed, catalogue-only candidates in shadow mode first; eligible only with an explicit causal-change link and mechanism evidence | "Roll back a correlated, cited deployment" is unsafe as a general rule (NEG-002) |
 | P2 | A comparison matrix across local models (accuracy, citation validity, warnings raised, latency) | Models are configurable, but there is no guidance on which to use |
 | P2 | Model-graded faithfulness with a local judge, reported separately from deterministic metrics | Citation validity does not measure whether the reasoning holds |
