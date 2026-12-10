@@ -15,11 +15,11 @@ Everything runs on your own machine:
 - one PostgreSQL database (with pgvector);
 - no paid AI APIs and no cloud services.
 
-> **Status: experimental (v0.18).** Built for local exploration and evaluation, not for production use. The cloud
+> **Status: experimental (v0.19).** Built for local exploration and evaluation, not for production use. The cloud
 > connectors (Datadog, Azure Monitor, AWS CloudWatch) and the change-history connectors (GitHub, Argo CD) have been
 > tested only against synthetic fixtures that mimic each provider's API, never against a real account. Traces, the
 > Grafana proxy, the Elasticsearch/OpenSearch example plugin, Alertmanager intake and OIDC sign-in (Keycloak) were
-> tested against local containers only. Release notes: [v0.18](docs/releases/V0.18.0_NOTES.md) · [v0.17](docs/releases/V0.17.0_NOTES.md) · [v0.16](docs/releases/V0.16.0_NOTES.md) · [v0.15](docs/releases/V0.15.0_NOTES.md) ·
+> tested against local containers only. Release notes: [v0.19](docs/releases/V0.19.0_NOTES.md) · [v0.18](docs/releases/V0.18.0_NOTES.md) · [v0.17](docs/releases/V0.17.0_NOTES.md) · [v0.16](docs/releases/V0.16.0_NOTES.md) · [v0.15](docs/releases/V0.15.0_NOTES.md) ·
 > [v0.14](docs/releases/V0.14.0_NOTES.md) · [v0.13](docs/releases/V0.13.0_NOTES.md). Model-written conclusions can be wrong: OpsPilot shows its evidence and
 > flags unsupported claims, but it does not verify causes. See [Limitations](#limitations).
 
