@@ -41,6 +41,7 @@ The same rules apply to every item:
 | v0.19.0 | Inferred-confidence cap for connected and uploaded incidents (D199), fixing the overconfidence found by the v0.18 benchmark; two more no-culprit benchmark scenarios (13). Notes: [V0.19.0](releases/V0.19.0_NOTES.md) |
 | v0.20.0 | Connected-incident creation reuses a recent matching preview (Track A P1, D200); `make evaluate` re-baselined with `qwen3.5:9b-q4_K_M`. Notes: [V0.20.0](releases/V0.20.0_NOTES.md) |
 | v0.21.0 | Read-only Kubernetes connector: rollout history, Warning events and container restarts of mapped Deployments (Track B P1, D201–D206); synthetic fixture only. Notes: [V0.21.0](releases/V0.21.0_NOTES.md) |
+| v0.21.1 | Knowledge evidence IDs derived from the passage, not the chunk revision, so benchmark runs are reproducible (D207); explains the v0.21.0 CON-JAEGER drop. Notes: [V0.21.1](releases/V0.21.1_NOTES.md) |
 
 Release notes for each version are in [`docs/releases/`](releases/).
 
