@@ -7,6 +7,12 @@ cd "$ROOT_DIR"; load_env; mkdir -p "$RUN_DIR"
 docker_ready && [[ "$(docker inspect -f '{{.State.Health.Status}}' opspilot-postgres 2>/dev/null)" == healthy ]] \
   || "$ROOT_DIR/scripts/infra-up.sh"
 
+# v0.22 (D211): with MCP_ISOLATION=container the API refuses a missing or stale MCP image, so (re)build it first.
+if [[ "${MCP_ISOLATION:-process}" == container ]] && ! port_in_use "$API_PORT"; then
+  uv run opspilot-mcp check-image >/dev/null 2>&1 || { uv run opspilot-mcp build-image >"$RUN_DIR/mcp-image.log" 2>&1 \
+    && ok "MCP image built" || { fail "MCP image build failed — see .run/mcp-image.log"; exit 1; }; }
+fi
+
 if port_in_use "$API_PORT"; then ok "API already listening on :$API_PORT — not starting another"; else
   # C0-G4: exactly one worker per database; the runtime also enforces it (advisory lock + WEB_CONCURRENCY check).
   nohup env -u WEB_CONCURRENCY uv run uvicorn opspilot_api.main:app --host "$API_HOST" --port "$API_PORT" --workers 1 \

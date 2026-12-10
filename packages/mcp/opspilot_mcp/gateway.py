@@ -158,10 +158,14 @@ def child_env(settings: Settings, profile: Profile) -> dict[str, str]:
 def stdio_params(profile: Profile, settings: Settings | None = None) -> StdioServerParameters:
     from opspilot_shared.config import get_settings
 
+    settings = settings or get_settings()
+    env = child_env(settings, profile)
+    if settings.mcp_isolation == "container":
+        from opspilot_mcp.container import container_params
+
+        return container_params(env, settings, profile)
     return StdioServerParameters(
-        command=sys.executable,
-        args=["-m", "opspilot_mcp.cli", "serve", "--profile", profile],
-        env=child_env(settings or get_settings(), profile),
+        command=sys.executable, args=["-m", "opspilot_mcp.cli", "serve", "--profile", profile], env=env
     )
 
 

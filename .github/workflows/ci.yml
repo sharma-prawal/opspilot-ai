@@ -68,6 +68,9 @@ jobs:
         run: |
           uv run opspilot migrate --database opspilot_test
           ./scripts/db-roles.sh
+      # v0.22: the MCP isolation tests (tests/security/test_mcp_container_isolation.py) run against this image.
+      - name: Build the MCP server image
+        run: uv run opspilot-mcp build-image
       # Hash embedder + scripted model; real Postgres, LangGraph checkpointer and MCP protocol.
       - run: uv run pytest
 
