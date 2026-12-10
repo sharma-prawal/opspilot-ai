@@ -1370,3 +1370,11 @@ Choices made with the owner: per-provider scenarios plus hard variants; frozen s
   `opspilot_test` (1 trial per scenario, 7 runs) recorded every cap call: 7 calls, 0 changes, all simulator incidents.
 - **Tests.** `tests/unit/test_inferred_confidence.py` (rule, cause part, datastores, alerting service, simulator
   untouched, re-ranking, and two runs of the real graph over a Datadog snapshot); benchmark tests for 13 scenarios.
+
+## Status — 2026-12-10, release v0.19.0 cut
+
+- Inferred-confidence cap merged as PR #18 (`f36d5dc`, CI `python` and `web` passed). Release notes:
+  `docs/releases/V0.19.0_NOTES.md`; README status, ROADMAP Released table and Track D row updated. Tag `v0.19.0` →
+  the merge of the release-notes PR. No migration; the running app (v0.17.0) needs a restart on the new tag to apply it.
+- Not done: `make evaluate` re-baseline (needs the dev database free); MCP process isolation, packaging; Track D P2
+  (model-graded faithfulness); a scenario set written by another author.
