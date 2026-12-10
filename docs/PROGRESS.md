@@ -1438,3 +1438,19 @@ Choices made with the owner: per-provider scenarios plus hard variants; frozen s
   merge of the release-notes PR. No migration; the running app moves to the tag.
 - Not done: live verification against a real cluster; StatefulSets/DaemonSets/Jobs; Flux; the CON-JAEGER top-1
   wording regression (recorded, not fixed).
+
+## Status — 2026-12-10, v0.21.1 work: reproducible knowledge evidence IDs (D207)
+
+- Cause of the v0.21 CON-JAEGER drop (2/2 → 0/2 top-1): knowledge evidence IDs were the chunk ID, which includes the
+  document revision. The integration tests change and restore knowledge documents on `opspilot_test`, so revisions
+  drift between benchmark runs: PM-2025-031 was at revision 3 in the v0.20 run and at revision 1 in the v0.21 run.
+  One ID in the prompt changed (otherwise identical tool answers and evidence) and the model worded its top
+  hypothesis differently ("pool exhaustion on payments-db", no longer naming payment-service).
+- Fix: `nodes.knowledge_evidence_id` derives the ID from document ID, heading path and passage SHA-256; citations
+  still carry the chunk ID and revision. Tests: `tests/unit/test_knowledge_evidence_id.py`.
+- Verified: after forcing PM-2025-031 from revision 3 to 5 (change, ingest, restore, ingest), CON-JAEGER and CON-TEMPO
+  re-ran with identical prompt token counts, knowledge evidence IDs and top hypothesis.
+- Re-measured (IDs in prompts changed, so both suites): `make evaluate` (`opspilot-eval all --trials 2`) unchanged in
+  outcome and root-cause accuracy (1.000 / 1.000), retrieval unchanged; connected benchmark 28 runs, top-1 1.000
+  (CON-JAEGER 2/2). The Jaeger recovery is not credited to the fix: the scenario's top hypothesis is sensitive to
+  wording, and the fix makes it reproducible, not better.

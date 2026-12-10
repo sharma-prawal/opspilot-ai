@@ -1,7 +1,7 @@
 {
   "meta": {
-    "run_at": "2026-12-10T08:24:45+00:00",
-    "git": "982a013",
+    "run_at": "2026-12-10T10:59:21+00:00",
+    "git": "c5e551a",
     "git_dirty": true,
     "llm_model_digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
     "agent_policy": {
@@ -28,35 +28,35 @@
     "max_concurrent_investigations": 1,
     "max_pending_investigations": 4
   },
-  "ollama_idle_rss_mb": 935.5,
+  "ollama_idle_rss_mb": 958.7,
   "embedding_burst_bounded": {
     "bound": 2,
     "requests": 32,
-    "wall_ms": 610.1,
+    "wall_ms": 579.7,
     "per_request": {
-      "p50_ms": 288.55,
-      "p95_ms": 507.18
+      "p50_ms": 280.3,
+      "p95_ms": 527.14
     },
     "peak_in_flight": 2,
-    "ollama_peak_rss_mb": 933.9
+    "ollama_peak_rss_mb": 958.6
   },
   "embedding_burst_wide": {
     "bound": 16,
     "requests": 32,
-    "wall_ms": 664.7,
+    "wall_ms": 567.7,
     "per_request": {
-      "p50_ms": 327.35,
-      "p95_ms": 556.07
+      "p50_ms": 285.7,
+      "p95_ms": 527.07
     },
     "peak_in_flight": 16,
-    "ollama_peak_rss_mb": 934.2
+    "ollama_peak_rss_mb": 959.7
   },
   "chat_call": {
     "model": "qwen3.5:9b-q4_K_M",
-    "wall_ms": 5871.4,
+    "wall_ms": 6133.3,
     "prompt_tokens": 34,
     "completion_tokens": 20,
-    "ollama_peak_rss_mb": 6375.0
+    "ollama_peak_rss_mb": 6163.5
   },
   "loaded_models_after": [
     {

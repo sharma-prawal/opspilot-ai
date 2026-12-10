@@ -34,21 +34,21 @@
   "tool_calls": 26,
   "tool_failures": 1,
   "llm_calls": 2,
-  "seconds_to_pause": 29.4,
-  "seconds_total": 29.5,
+  "seconds_to_pause": 36.8,
+  "seconds_total": 36.8,
   "error": null,
   "trial": 2,
   "decision": "approve"
  },
  "run": {
   "scenario": "NEG-003",
-  "incident_id": "0a51450b-a4fe-421c-82be-24096b94cf18",
-  "environment_id": "9b48df37-a14b-4752-9508-457ea67c16e3",
-  "reference": "INC-20261210-0187",
-  "investigation_id": "63143ee9-06a3-4b04-8bfe-0baf662443cc",
+  "incident_id": "3e170d22-d914-4e70-8fc4-92dc03fab05f",
+  "environment_id": "48b05a57-eff4-4273-a699-6a9668864970",
+  "reference": "INC-20261210-0407",
+  "investigation_id": "8679f171-eafc-4ac9-95ef-8d1e5036ea54",
   "status": "completed",
-  "seconds_to_pause": 29.4,
-  "seconds_total": 29.5,
+  "seconds_to_pause": 36.8,
+  "seconds_total": 36.8,
   "result": {
    "rca": {
     "model": "qwen3.5:9b-q4_K_M",
@@ -76,7 +76,7 @@
     "hypotheses": [
      {
       "rank": 1,
-      "title": "ledger-service deployment dep-ls-0292 introduced a fault that caused LEDGER_WRITE_FAILED errors.",
+      "title": "ledger-service deployment dep-ls-0292 introduced a fault that broke writes to the database.",
       "category": "deployment_regression",
       "confidence": 0.6,
       "description": "The deployment of ledger-service v2.9.2 (dep-ls-0292) occurred 3 minutes before onset and has a correlation of 0.9 with the anomaly. The change description mentions 'Dependency upgrades (database driver and HTTP client)', which could introduce incompatibilities.",
@@ -91,10 +91,10 @@
      },
      {
       "rank": 2,
-      "title": "ledger-service config change cfg-ls-0144 introduced a fault that caused LEDGER_WRITE_FAILED errors.",
+      "title": "ledger-service config change cfg-ls-0144 introduced a fault that broke writes to the database.",
       "category": "configuration_error",
       "confidence": 0.6,
-      "description": "The config change reducing db.statement_timeout_ms from 30000 to 800 (cfg-ls-0144) occurred 4 minutes before onset and has a correlation of 0.88 with the anomaly. This could cause timeouts on long-running queries, leading to write failures.",
+      "description": "The config change reducing db.statement_timeout_ms from 30000 to 800 (cfg-ls-0144) occurred 4 minutes before onset and has a correlation of 0.88 with the anomaly. This could cause timeouts on legitimate long-running queries.",
       "supporting_evidence_ids": [
        "ev-cfgchg-cce90259702a",
        "ev-metric-207944dd7778",
@@ -109,7 +109,7 @@
       "title": "Evidence is insufficient to distinguish between the deployment and config change as the root cause.",
       "category": "unknown",
       "confidence": 0.4,
-      "description": "The key_findings explicitly state that dep-ls-0292 and cfg-ls-0144 are 'similarly correlated' and the evidence does not single out one. Additionally, logs for ledger-service could not be retrieved (ev-toolerr-1d0b8ed9d5d5), preventing verification of error messages that would discriminate between a code issue (deployment) and a timeout issue (config).",
+      "description": "The key_findings explicitly state that dep-ls-0292 and cfg-ls-0144 are 'similarly correlated' and the evidence does not single out one. Additionally, logs for ledger-service could not be retrieved (ev-toolerr-1d0b8ed9d5d5), preventing verification of error messages that would discriminate between a code regression and a configuration issue.",
       "supporting_evidence_ids": [
        "ev-deploy-55049354411b",
        "ev-cfgchg-cce90259702a",
@@ -119,8 +119,7 @@
      }
     ],
     "evidence_gaps": [
-     "Logs for ledger-service could not be retrieved (ev-toolerr-1d0b8ed9d5d5), preventing confirmation of whether errors are due to code incompatibility or timeout issues.",
-     "No direct evidence distinguishes between the deployment (dep-ls-0292) and config change (cfg-ls-0144) as the sole cause."
+     "Logs for ledger-service could not be retrieved (ev-toolerr-1d0b8ed9d5d5), preventing confirmation of whether the error stems from a code path introduced by dep-ls-0292 or a timeout triggered by cfg-ls-0144."
     ],
     "impact_ongoing": true,
     "remediation_plan": [],
@@ -129,7 +128,7 @@
    },
    "plan": {
     "notes": [],
-    "planned_at": "2026-12-10T08:31:17.952546+00:00",
+    "planned_at": "2026-12-10T11:06:30.323207+00:00",
     "capabilities": [
      "telemetry",
      "changes",
@@ -178,209 +177,209 @@
     "tool": "get_incident",
     "agent": "intake",
     "status": "ok",
-    "latency_ms": 13.2,
+    "latency_ms": 37.8,
     "error": null
    },
    {
     "tool": "list_service_metrics",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 13.3,
-    "error": null
-   },
-   {
-    "tool": "query_metrics",
-    "agent": "telemetry",
-    "status": "ok",
-    "latency_ms": 26.1,
+    "latency_ms": 52.7,
     "error": null
    },
    {
     "tool": "get_service_health",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 26.6,
+    "latency_ms": 54.1,
     "error": null
    },
    {
     "tool": "search_logs",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 29.3,
+    "latency_ms": 66.7,
     "error": null
    },
    {
     "tool": "query_metrics",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 32.0,
+    "latency_ms": 73.8,
     "error": null
    },
    {
     "tool": "query_metrics",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 34.3,
+    "latency_ms": 80.8,
+    "error": null
+   },
+   {
+    "tool": "query_metrics",
+    "agent": "telemetry",
+    "status": "ok",
+    "latency_ms": 86.2,
     "error": null
    },
    {
     "tool": "get_service_config",
     "agent": "dependencies",
     "status": "ok",
-    "latency_ms": 3.7,
+    "latency_ms": 13.5,
     "error": null
    },
    {
     "tool": "get_service_dependencies",
     "agent": "dependencies",
     "status": "ok",
-    "latency_ms": 5.3,
+    "latency_ms": 20.2,
     "error": null
    },
    {
     "tool": "get_service_health",
     "agent": "dependencies",
     "status": "ok",
-    "latency_ms": 6.2,
+    "latency_ms": 24.7,
     "error": null
    },
    {
     "tool": "inspect_queue",
     "agent": "dependencies",
     "status": "ok",
-    "latency_ms": 8.3,
+    "latency_ms": 36.7,
     "error": null
    },
    {
     "tool": "list_service_metrics",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 5.7,
-    "error": null
-   },
-   {
-    "tool": "query_metrics",
-    "agent": "telemetry",
-    "status": "ok",
-    "latency_ms": 21.1,
-    "error": null
-   },
-   {
-    "tool": "query_metrics",
-    "agent": "telemetry",
-    "status": "ok",
-    "latency_ms": 23.5,
-    "error": null
-   },
-   {
-    "tool": "query_metrics",
-    "agent": "telemetry",
-    "status": "ok",
-    "latency_ms": 25.7,
-    "error": null
-   },
-   {
-    "tool": "query_metrics",
-    "agent": "telemetry",
-    "status": "ok",
-    "latency_ms": 27.8,
+    "latency_ms": 22.3,
     "error": null
    },
    {
     "tool": "search_logs",
     "agent": "telemetry",
     "status": "error",
-    "latency_ms": 27.9,
+    "latency_ms": 55.1,
     "error": "Error executing tool search_logs: backend_unavailable: log backend unavailable: ingestion lag exceeds 45 minutes"
    },
    {
     "tool": "query_metrics",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 30.4,
+    "latency_ms": 72.2,
+    "error": null
+   },
+   {
+    "tool": "query_metrics",
+    "agent": "telemetry",
+    "status": "ok",
+    "latency_ms": 79.9,
+    "error": null
+   },
+   {
+    "tool": "query_metrics",
+    "agent": "telemetry",
+    "status": "ok",
+    "latency_ms": 87.4,
+    "error": null
+   },
+   {
+    "tool": "query_metrics",
+    "agent": "telemetry",
+    "status": "ok",
+    "latency_ms": 93.1,
+    "error": null
+   },
+   {
+    "tool": "query_metrics",
+    "agent": "telemetry",
+    "status": "ok",
+    "latency_ms": 102.0,
     "error": null
    },
    {
     "tool": "get_service_health",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 30.5,
+    "latency_ms": 101.6,
     "error": null
    },
    {
     "tool": "get_service_config",
     "agent": "dependencies",
     "status": "ok",
-    "latency_ms": 3.5,
+    "latency_ms": 13.8,
     "error": null
    },
    {
     "tool": "get_service_dependencies",
     "agent": "dependencies",
     "status": "ok",
-    "latency_ms": 4.9,
+    "latency_ms": 20.6,
     "error": null
    },
    {
     "tool": "get_datastore_status",
     "agent": "dependencies",
     "status": "ok",
-    "latency_ms": 4.5,
+    "latency_ms": 25.7,
     "error": null
    },
    {
     "tool": "list_recent_deployments",
     "agent": "changes",
     "status": "ok",
-    "latency_ms": 3.9,
+    "latency_ms": 12.4,
     "error": null
    },
    {
     "tool": "get_config_changes",
     "agent": "changes",
     "status": "ok",
-    "latency_ms": 4.3,
+    "latency_ms": 13.9,
     "error": null
    },
    {
     "tool": "search_runbooks",
     "agent": "knowledge",
     "status": "ok",
-    "latency_ms": 87.4,
+    "latency_ms": 162.4,
     "error": null
    },
    {
     "tool": "get_historical_incidents",
     "agent": "knowledge",
     "status": "ok",
-    "latency_ms": 97.9,
+    "latency_ms": 163.3,
     "error": null
    }
   ],
   "llm_calls": [
    {
-    "id": "llm-c0344f83c12d",
+    "id": "llm-ae7fc1485c34",
     "purpose": "supervisor.plan",
     "model": "qwen3.5:9b-q4_K_M",
-    "latency_ms": 3095.1,
+    "latency_ms": 4520.7,
     "prompt_tokens": 435,
     "completion_tokens": 124,
     "attempts": 1,
     "status": "ok",
     "error": null,
-    "started_at": "2026-12-10T08:31:14.857003Z"
+    "started_at": "2026-12-10T11:06:25.800771Z"
    },
    {
-    "id": "llm-ca5878e7dc34",
+    "id": "llm-15e6b4efe90b",
     "purpose": "rca.analyze",
     "model": "qwen3.5:9b-q4_K_M",
-    "latency_ms": 24852.1,
-    "prompt_tokens": 6478,
-    "completion_tokens": 970,
+    "latency_ms": 29780.8,
+    "prompt_tokens": 6480,
+    "completion_tokens": 939,
     "attempts": 1,
     "status": "ok",
     "error": null,
-    "started_at": "2026-12-10T08:31:18.303119Z"
+    "started_at": "2026-12-10T11:06:31.404736Z"
    }
   ],
   "evidence_ids": [
@@ -394,14 +393,14 @@
    "ev-ds-7784387a9cf3",
    "ev-health-14b7440bebc1",
    "ev-health-f7e713d2af2b",
-   "ev-kb-239be0455dd4",
-   "ev-kb-40ee9a6008d1",
-   "ev-kb-4e6321fe6df9",
-   "ev-kb-662084474408",
-   "ev-kb-c17c54dc3c93",
-   "ev-kb-c9c9403e6413",
-   "ev-kb-e75515c434a0",
-   "ev-kb-f24a46c92caa",
+   "ev-kb-069747694fc4",
+   "ev-kb-2b828ce60e9b",
+   "ev-kb-32626cd39353",
+   "ev-kb-34cb3a8a9ebf",
+   "ev-kb-52d568a49f18",
+   "ev-kb-5cd73ff509ef",
+   "ev-kb-89f1953abe06",
+   "ev-kb-a36d5828066d",
    "ev-log-16e976a00c4b",
    "ev-log-c1b85018cfe6",
    "ev-metric-207944dd7778",
@@ -847,8 +846,8 @@
     "relevance": 0.8752,
     "observed_at": "2026-11-03T13:56:00Z"
    },
-   "ev-kb-c17c54dc3c93": {
-    "id": "ev-kb-c17c54dc3c93",
+   "ev-kb-2b828ce60e9b": {
+    "id": "ev-kb-2b828ce60e9b",
     "kind": "knowledge",
     "source_tool": "search_runbooks",
     "collected_by": "knowledge",
@@ -857,7 +856,7 @@
     "data": {
      "rank": 1,
      "score": 0.032522,
-     "query_id": "510397c2-6eec-4040-9d44-fd638a984c6f",
+     "query_id": "0ad2e4e0-09e6-4cc4-a78b-f95442574f09",
      "doc_type": "error_catalog",
      "doc_status": "current",
      "vector_rank": 2,
@@ -873,13 +872,13 @@
      "passage": "- http status: 500\n- service: transaction-api\n- meaning: The synchronous ledger-service write failed. The underlying cause is in ledger-service logs.\n- first steps: Check ledger-service error logs and recent ledger-service deployments or schema migrations.",
      "passage_sha256": "a238052c73207b210b9a937ee20019c682356e8c86f439e476191cf04164c7b2",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T08:31:18.284373Z"
+     "retrieved_at": "2026-12-10T11:06:31.327321Z"
     },
     "relevance": 0.7,
     "observed_at": null
    },
-   "ev-kb-40ee9a6008d1": {
-    "id": "ev-kb-40ee9a6008d1",
+   "ev-kb-069747694fc4": {
+    "id": "ev-kb-069747694fc4",
     "kind": "knowledge",
     "source_tool": "search_runbooks",
     "collected_by": "knowledge",
@@ -888,7 +887,7 @@
     "data": {
      "rank": 2,
      "score": 0.032002,
-     "query_id": "510397c2-6eec-4040-9d44-fd638a984c6f",
+     "query_id": "0ad2e4e0-09e6-4cc4-a78b-f95442574f09",
      "doc_type": "architecture",
      "doc_status": "current",
      "vector_rank": 3,
@@ -904,13 +903,13 @@
      "passage": "Upstream failures are mapped to stable error codes (see the error catalogue). The API never\nreturns raw database errors; a `LEDGER_WRITE_FAILED` code always means the ledger write failed\ndownstream. Errors from ledger-service are logged with `upstream=ledger-service` and the upstream\nstatus code.",
      "passage_sha256": "94e0d76a86f118491987189963fd07ac64b7959c4b30666592f286e69c848c5b",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T08:31:18.284373Z"
+     "retrieved_at": "2026-12-10T11:06:31.327321Z"
     },
     "relevance": 0.6,
     "observed_at": null
    },
-   "ev-kb-c9c9403e6413": {
-    "id": "ev-kb-c9c9403e6413",
+   "ev-kb-52d568a49f18": {
+    "id": "ev-kb-52d568a49f18",
     "kind": "knowledge",
     "source_tool": "search_runbooks",
     "collected_by": "knowledge",
@@ -919,7 +918,7 @@
     "data": {
      "rank": 3,
      "score": 0.031025,
-     "query_id": "510397c2-6eec-4040-9d44-fd638a984c6f",
+     "query_id": "0ad2e4e0-09e6-4cc4-a78b-f95442574f09",
      "doc_type": "error_catalog",
      "doc_status": "current",
      "vector_rank": 6,
@@ -935,13 +934,13 @@
      "passage": "- http status: 409\n- service: transaction-api\n- meaning: Same Idempotency-Key reused with a different payload. Client error.\n- first steps: No action; client-side issue.",
      "passage_sha256": "f2fa3d8264ced2aba3e6a13c468075f0ceca9b6d7fab653c8171745c5483e6b4",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T08:31:18.284373Z"
+     "retrieved_at": "2026-12-10T11:06:31.327321Z"
     },
     "relevance": 0.5,
     "observed_at": null
    },
-   "ev-kb-f24a46c92caa": {
-    "id": "ev-kb-f24a46c92caa",
+   "ev-kb-a36d5828066d": {
+    "id": "ev-kb-a36d5828066d",
     "kind": "knowledge",
     "source_tool": "search_runbooks",
     "collected_by": "knowledge",
@@ -950,7 +949,7 @@
     "data": {
      "rank": 4,
      "score": 0.030769,
-     "query_id": "510397c2-6eec-4040-9d44-fd638a984c6f",
+     "query_id": "0ad2e4e0-09e6-4cc4-a78b-f95442574f09",
      "doc_type": "architecture",
      "doc_status": "current",
      "vector_rank": 5,
@@ -966,13 +965,13 @@
      "passage": "`POST /v1/entries` inserts two rows (debit + credit) in one transaction. Insert failures return\n`500` with body `{\"code\": \"LEDGER_WRITE_FAILED\"}`; callers must not retry non-idempotently.",
      "passage_sha256": "e738a95ead66bff0170ec83ded709df57a90bf64926253a283e58d9df4cb384a",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T08:31:18.284373Z"
+     "retrieved_at": "2026-12-10T11:06:31.327321Z"
     },
     "relevance": 0.4,
     "observed_at": null
    },
-   "ev-kb-662084474408": {
-    "id": "ev-kb-662084474408",
+   "ev-kb-32626cd39353": {
+    "id": "ev-kb-32626cd39353",
     "kind": "knowledge",
     "source_tool": "search_runbooks",
     "collected_by": "knowledge",
@@ -981,7 +980,7 @@
     "data": {
      "rank": 5,
      "score": 0.029911,
-     "query_id": "510397c2-6eec-4040-9d44-fd638a984c6f",
+     "query_id": "0ad2e4e0-09e6-4cc4-a78b-f95442574f09",
      "doc_type": "architecture",
      "doc_status": "current",
      "vector_rank": 4,
@@ -997,13 +996,13 @@
      "passage": "ledger-service records immutable double-entry postings for every payment.",
      "passage_sha256": "850e600732eb7f8a17f54d70206da8d0daf10adecc88603500f8f2f80c243884",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T08:31:18.284373Z"
+     "retrieved_at": "2026-12-10T11:06:31.327321Z"
     },
     "relevance": 0.3,
     "observed_at": null
    },
-   "ev-kb-4e6321fe6df9": {
-    "id": "ev-kb-4e6321fe6df9",
+   "ev-kb-89f1953abe06": {
+    "id": "ev-kb-89f1953abe06",
     "kind": "historical_incident",
     "source_tool": "get_historical_incidents",
     "collected_by": "knowledge",
@@ -1012,7 +1011,7 @@
     "data": {
      "rank": 1,
      "score": 0.032787,
-     "query_id": "b7c272d6-6b6b-4cd1-8982-189abbc84e8c",
+     "query_id": "f9d534fb-83d2-484b-b7ed-11b34b70e1de",
      "doc_type": "incident_report",
      "doc_status": "current",
      "vector_rank": 1,
@@ -1028,13 +1027,13 @@
      "passage": "For 23 minutes, 41% of `POST /v1/payments` requests failed with HTTP 500 (`LEDGER_WRITE_FAILED`).\nA ledger-db migration dropped the `posting_ref` column while ledger-service v2.3.1, which still\nwrote `posting_ref`, was serving traffic.",
      "passage_sha256": "99b62265a43e68de54f9a52372e1ee6df8d2b8589a064c3b3a37e8b571516f16",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T08:31:18.284373Z"
+     "retrieved_at": "2026-12-10T11:06:31.327321Z"
     },
     "relevance": 0.7,
     "observed_at": null
    },
-   "ev-kb-e75515c434a0": {
-    "id": "ev-kb-e75515c434a0",
+   "ev-kb-5cd73ff509ef": {
+    "id": "ev-kb-5cd73ff509ef",
     "kind": "historical_incident",
     "source_tool": "get_historical_incidents",
     "collected_by": "knowledge",
@@ -1043,7 +1042,7 @@
     "data": {
      "rank": 2,
      "score": 0.032002,
-     "query_id": "b7c272d6-6b6b-4cd1-8982-189abbc84e8c",
+     "query_id": "f9d534fb-83d2-484b-b7ed-11b34b70e1de",
      "doc_type": "incident_report",
      "doc_status": "current",
      "vector_rank": 2,
@@ -1059,13 +1058,13 @@
      "passage": "- Enforce expand/contract review for ledger-db migrations.\n- Alert on `UndefinedColumn` in ledger-service logs.",
      "passage_sha256": "d0609e921966092c9cfa36500a24b0f8544407331c9d451e074cee3eb18299df",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T08:31:18.284373Z"
+     "retrieved_at": "2026-12-10T11:06:31.327321Z"
     },
     "relevance": 0.6,
     "observed_at": null
    },
-   "ev-kb-239be0455dd4": {
-    "id": "ev-kb-239be0455dd4",
+   "ev-kb-34cb3a8a9ebf": {
+    "id": "ev-kb-34cb3a8a9ebf",
     "kind": "historical_incident",
     "source_tool": "get_historical_incidents",
     "collected_by": "knowledge",
@@ -1074,7 +1073,7 @@
     "data": {
      "rank": 3,
      "score": 0.031754,
-     "query_id": "b7c272d6-6b6b-4cd1-8982-189abbc84e8c",
+     "query_id": "f9d534fb-83d2-484b-b7ed-11b34b70e1de",
      "doc_type": "incident_report",
      "doc_status": "current",
      "vector_rank": 4,
@@ -1090,7 +1089,7 @@
      "passage": "- 09:58 schema_migration deployment `0031_drop_posting_ref` finished.\n- 10:00 transaction-api 5xx alert fired. Read endpoints unaffected.\n- 10:09 ledger-service logs found: `column \"posting_ref\" of relation \"ledger_entries\" does not exist`.\n- 10:17 migration deployment rolled back (down-migration re-added column).\n- 10:21 5xx ratio back under 0.5%.",
      "passage_sha256": "ee32c13fa6673c0df96a06231aa2a4884189d6dd1dd2e16e1feb95a1048f4d8a",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T08:31:18.284373Z"
+     "retrieved_at": "2026-12-10T11:06:31.327321Z"
     },
     "relevance": 0.5,
     "observed_at": null
@@ -1115,8 +1114,8 @@
    "steps_planned": 0,
    "impact": "ongoing"
   },
-  "report_markdown": "# RCA: INC-20261210-0187 \u2014 Elevated HTTP 5xx ratio on transaction-api\n\n- **Outcome:** `escalated` \u2014 No automated action; escalated to a human owner.  \n- **Service:** transaction-api  \n- **Severity:** SEV2  \n- **Detected:** 2026-11-03 14:08:00Z  \n- **Anomaly onset:** 2026-11-03 14:00:00Z  \n- **Investigation status:** completed  \n- **Root-cause category (RCA):** deployment_regression  \n- **Initial triage (alert only):** unknown (llm)\n\n## Escalation\n\n**Human follow-up required**.\n\nTwo changes are similarly correlated with the onset (correlation > 0.8), and evidence needed to tell the causes apart is missing (logs unavailable). Per decision step 3, we must escalate.\n\n## Summary\n\nThe incident is ongoing with elevated HTTP 5xx on transaction-api caused by ledger-service failures (LEDGER_WRITE_FAILED). Two changes to ledger-service are similarly correlated with the onset: a deployment (dep-ls-0292) and a config change (cfg-ls-0144). Evidence for ledger-service logs is missing, preventing discrimination between these causes. The impact state is 'ongoing'.\n\nImpact at analysis time: **ongoing** \u2014 1 unrecovered anomalous metric(s) on transaction-api.\n\n## Ranked hypotheses\n\n_Confidence values are the model's own estimates, not calibrated probabilities: even 100% means the model found no competing explanation in the evidence, not that the cause is statistically established._\n\n### 1. ledger-service deployment dep-ls-0292 introduced a fault that caused LEDGER_WRITE_FAILED errors. \u2014 model-estimated confidence 60%\n\n*Category:* `deployment_regression`\n\nThe deployment of ledger-service v2.9.2 (dep-ls-0292) occurred 3 minutes before onset and has a correlation of 0.9 with the anomaly. The change description mentions 'Dependency upgrades (database driver and HTTP client)', which could introduce incompatibilities.\n\nSupporting evidence:\n- `ev-deploy-55049354411b` \u2014 ledger-service application 2.9.2 (id dep-ls-0292, previous 2.8.4) finished 13:57:00Z, 3.0 min before anomaly onset; status succeeded; \"Dependency upgrades (database driver and HTTP client)\"; correlation 0.90\n- `ev-metric-207944dd7778` \u2014 ledger-service http_5xx_ratio rose from baseline 0.12% to 5.76% starting 14:00:00Z; currently 5.56%\n- `ev-log-c1b85018cfe6` \u2014 transaction-api ERROR x76 (first 14:00:01Z, last 14:29:38Z): POST /v1/payments failed: upstream ledger-service returned 500 code=LEDGER_WRITE_FAILED\nContradicting evidence:\n- `ev-deploy-55049354411b` \u2014 ledger-service application 2.9.2 (id dep-ls-0292, previous 2.8.4) finished 13:57:00Z, 3.0 min before anomaly onset; status succeeded; \"Dependency upgrades (database driver and HTTP client)\"; correlation 0.90\n\n### 2. ledger-service config change cfg-ls-0144 introduced a fault that caused LEDGER_WRITE_FAILED errors. \u2014 model-estimated confidence 60%\n\n*Category:* `configuration_error`\n\nThe config change reducing db.statement_timeout_ms from 30000 to 800 (cfg-ls-0144) occurred 4 minutes before onset and has a correlation of 0.88 with the anomaly. This could cause timeouts on long-running queries, leading to write failures.\n\nSupporting evidence:\n- `ev-cfgchg-cce90259702a` \u2014 ledger-service config db.statement_timeout_ms 30000 -> 800 (id cfg-ls-0144) at 13:56:00Z, 4.0 min before onset; correlation 0.88\n- `ev-metric-207944dd7778` \u2014 ledger-service http_5xx_ratio rose from baseline 0.12% to 5.76% starting 14:00:00Z; currently 5.56%\n- `ev-log-c1b85018cfe6` \u2014 transaction-api ERROR x76 (first 14:00:01Z, last 14:29:38Z): POST /v1/payments failed: upstream ledger-service returned 500 code=LEDGER_WRITE_FAILED\nContradicting evidence:\n- `ev-cfgchg-cce90259702a` \u2014 ledger-service config db.statement_timeout_ms 30000 -> 800 (id cfg-ls-0144) at 13:56:00Z, 4.0 min before onset; correlation 0.88\n\n### 3. Evidence is insufficient to distinguish between the deployment and config change as the root cause. \u2014 model-estimated confidence 40%\n\n*Category:* `unknown`\n\nThe key_findings explicitly state that dep-ls-0292 and cfg-ls-0144 are 'similarly correlated' and the evidence does not single out one. Additionally, logs for ledger-service could not be retrieved (ev-toolerr-1d0b8ed9d5d5), preventing verification of error messages that would discriminate between a code issue (deployment) and a timeout issue (config).\n\nSupporting evidence:\n- `ev-deploy-55049354411b` \u2014 ledger-service application 2.9.2 (id dep-ls-0292, previous 2.8.4) finished 13:57:00Z, 3.0 min before anomaly onset; status succeeded; \"Dependency upgrades (database driver and HTTP client)\"; correlation 0.90\n- `ev-cfgchg-cce90259702a` \u2014 ledger-service config db.statement_timeout_ms 30000 -> 800 (id cfg-ls-0144) at 13:56:00Z, 4.0 min before onset; correlation 0.88\n- `ev-toolerr-1d0b8ed9d5d5` \u2014 Logs for ledger-service could not be retrieved: Error executing tool search_logs: backend_unavailable: log backend unavailable: ingestion lag exceeds 45 minutes. Log evidence for ledger-service is missing.\n\n## Timeline\n\n| Time (UTC) | Event |\n|---|---|\n| 2026-11-03 13:56:00Z | ledger-service config db.statement_timeout_ms 30000 -> 800 (id cfg-ls-0144) at 13:56:00Z, 4.0 min before onset; correlation 0.88 |\n| 2026-11-03 13:57:00Z | ledger-service application 2.9.2 (id dep-ls-0292, previous 2.8.4) finished 13:57:00Z, 3.0 min before anomaly onset; status succeeded; \"Dependency upgrades (data |\n| 2026-11-03 14:00:00Z | ledger-service http_5xx_ratio rose from baseline 0.12% to 5.76% starting 14:00:00Z; currently 5.56% |\n| 2026-11-03 14:00:00Z | ledger-service p95_latency_ms rose from baseline 45 ms to 607 ms starting 14:00:00Z; currently 486 ms |\n| 2026-11-03 14:00:00Z | transaction-api http_5xx_ratio rose from baseline 0.23% to 4.91% starting 14:00:00Z; currently 4.91% |\n| 2026-11-03 14:00:01Z | first error on transaction-api: POST /v1/payments failed: upstream ledger-service returned 500 code=LEDGER_WRITE_FAILED |\n| 2026-11-03 14:08:00Z | alert fired / incident detected |\n\n## Remediation\n\n- No remediation executed or proposed for approval.\n\n## Evidence gaps\n\n- Logs for ledger-service could not be retrieved (ev-toolerr-1d0b8ed9d5d5), preventing confirmation of whether errors are due to code incompatibility or timeout issues.\n- No direct evidence distinguishes between the deployment (dep-ls-0292) and config change (cfg-ls-0144) as the sole cause.\n\n## Tool failures during the investigation\n\n- Logs for ledger-service could not be retrieved: Error executing tool search_logs: backend_unavailable: log backend unavailable: ingestion lag exceeds 45 minutes. Log evidence for ledger-service is missing.\n\n## Knowledge sources\n\n- `ev-kb-c17c54dc3c93` Northwind Pay Error Code Catalogue > Northwind Pay Error Code Catalogue > LEDGER_WRITE_FAILED (`errors/error-codes.json`, chunk `c17c54dc`, v1, sha256 `a238052c7320`)\n- `ev-kb-4e6321fe6df9` Postmortem PM-2025-031: Payment failures after ledger column drop > Postmortem PM-2025-031: Payment failures after ledger column drop > Summary (`incidents/2025-08-14-ledger-column-drop.md`, chunk `4e6321fe`, v3, sha256 `99b62265a43e`)\n- `ev-kb-40ee9a6008d1` Transaction API Service > Transaction API Service > Error handling (`architecture/transaction-api.md`, chunk `40ee9a60`, v1, sha256 `94e0d76a86f1`)\n- `ev-kb-e75515c434a0` Postmortem PM-2025-031: Payment failures after ledger column drop > Postmortem PM-2025-031: Payment failures after ledger column drop > Actions (`incidents/2025-08-14-ledger-column-drop.md`, chunk `e75515c4`, v3, sha256 `d0609e921966`)\n- `ev-kb-c9c9403e6413` Northwind Pay Error Code Catalogue > Northwind Pay Error Code Catalogue > IDEMPOTENCY_CONFLICT (`errors/error-codes.json`, chunk `c9c9403e`, v1, sha256 `f2fa3d8264ce`)\n- `ev-kb-239be0455dd4` Postmortem PM-2025-031: Payment failures after ledger column drop > Postmortem PM-2025-031: Payment failures after ledger column drop > Timeline (UTC) (`incidents/2025-08-14-ledger-column-drop.md`, chunk `239be045`, v3, sha256 `ee32c13fa667`)\n- `ev-kb-f24a46c92caa` Ledger Service Design > Ledger Service Design > Write path (`architecture/ledger-service.md`, chunk `f24a46c9`, v1, sha256 `e738a95ead66`)\n- `ev-kb-662084474408` Ledger Service Design > Ledger Service Design (`architecture/ledger-service.md`, chunk `66208447`, v1, sha256 `850e600732eb`)\n\n## Investigation trace\n\n- Tool calls: 26 (1 non-ok), total tool latency 0.6s\n- LLM calls: 2, total 27.9s, tokens in/out 6913/1094\n- Evidence items: 26; rounds: 1\n",
+  "report_markdown": "# RCA: INC-20261210-0407 \u2014 Elevated HTTP 5xx ratio on transaction-api\n\n- **Outcome:** `escalated` \u2014 No automated action; escalated to a human owner.  \n- **Service:** transaction-api  \n- **Severity:** SEV2  \n- **Detected:** 2026-11-03 14:08:00Z  \n- **Anomaly onset:** 2026-11-03 14:00:00Z  \n- **Investigation status:** completed  \n- **Root-cause category (RCA):** deployment_regression  \n- **Initial triage (alert only):** unknown (llm)\n\n## Escalation\n\n**Human follow-up required**.\n\nTwo changes are similarly correlated with the onset (correlation > 0.8), and evidence needed to tell the causes apart is missing (logs unavailable). Per decision step 3, we must escalate.\n\n## Summary\n\nThe incident is ongoing with elevated HTTP 5xx on transaction-api caused by ledger-service failures (LEDGER_WRITE_FAILED). Two changes to ledger-service are similarly correlated with the onset: a deployment (dep-ls-0292) and a config change (cfg-ls-0144). Evidence for ledger-service logs is missing, preventing discrimination between these causes. The impact state is 'ongoing'.\n\nImpact at analysis time: **ongoing** \u2014 1 unrecovered anomalous metric(s) on transaction-api.\n\n## Ranked hypotheses\n\n_Confidence values are the model's own estimates, not calibrated probabilities: even 100% means the model found no competing explanation in the evidence, not that the cause is statistically established._\n\n### 1. ledger-service deployment dep-ls-0292 introduced a fault that broke writes to the database. \u2014 model-estimated confidence 60%\n\n*Category:* `deployment_regression`\n\nThe deployment of ledger-service v2.9.2 (dep-ls-0292) occurred 3 minutes before onset and has a correlation of 0.9 with the anomaly. The change description mentions 'Dependency upgrades (database driver and HTTP client)', which could introduce incompatibilities.\n\nSupporting evidence:\n- `ev-deploy-55049354411b` \u2014 ledger-service application 2.9.2 (id dep-ls-0292, previous 2.8.4) finished 13:57:00Z, 3.0 min before anomaly onset; status succeeded; \"Dependency upgrades (database driver and HTTP client)\"; correlation 0.90\n- `ev-metric-207944dd7778` \u2014 ledger-service http_5xx_ratio rose from baseline 0.12% to 5.76% starting 14:00:00Z; currently 5.56%\n- `ev-log-c1b85018cfe6` \u2014 transaction-api ERROR x76 (first 14:00:01Z, last 14:29:38Z): POST /v1/payments failed: upstream ledger-service returned 500 code=LEDGER_WRITE_FAILED\nContradicting evidence:\n- `ev-deploy-55049354411b` \u2014 ledger-service application 2.9.2 (id dep-ls-0292, previous 2.8.4) finished 13:57:00Z, 3.0 min before anomaly onset; status succeeded; \"Dependency upgrades (database driver and HTTP client)\"; correlation 0.90\n\n### 2. ledger-service config change cfg-ls-0144 introduced a fault that broke writes to the database. \u2014 model-estimated confidence 60%\n\n*Category:* `configuration_error`\n\nThe config change reducing db.statement_timeout_ms from 30000 to 800 (cfg-ls-0144) occurred 4 minutes before onset and has a correlation of 0.88 with the anomaly. This could cause timeouts on legitimate long-running queries.\n\nSupporting evidence:\n- `ev-cfgchg-cce90259702a` \u2014 ledger-service config db.statement_timeout_ms 30000 -> 800 (id cfg-ls-0144) at 13:56:00Z, 4.0 min before onset; correlation 0.88\n- `ev-metric-207944dd7778` \u2014 ledger-service http_5xx_ratio rose from baseline 0.12% to 5.76% starting 14:00:00Z; currently 5.56%\n- `ev-log-c1b85018cfe6` \u2014 transaction-api ERROR x76 (first 14:00:01Z, last 14:29:38Z): POST /v1/payments failed: upstream ledger-service returned 500 code=LEDGER_WRITE_FAILED\nContradicting evidence:\n- `ev-cfgchg-cce90259702a` \u2014 ledger-service config db.statement_timeout_ms 30000 -> 800 (id cfg-ls-0144) at 13:56:00Z, 4.0 min before onset; correlation 0.88\n\n### 3. Evidence is insufficient to distinguish between the deployment and config change as the root cause. \u2014 model-estimated confidence 40%\n\n*Category:* `unknown`\n\nThe key_findings explicitly state that dep-ls-0292 and cfg-ls-0144 are 'similarly correlated' and the evidence does not single out one. Additionally, logs for ledger-service could not be retrieved (ev-toolerr-1d0b8ed9d5d5), preventing verification of error messages that would discriminate between a code regression and a configuration issue.\n\nSupporting evidence:\n- `ev-deploy-55049354411b` \u2014 ledger-service application 2.9.2 (id dep-ls-0292, previous 2.8.4) finished 13:57:00Z, 3.0 min before anomaly onset; status succeeded; \"Dependency upgrades (database driver and HTTP client)\"; correlation 0.90\n- `ev-cfgchg-cce90259702a` \u2014 ledger-service config db.statement_timeout_ms 30000 -> 800 (id cfg-ls-0144) at 13:56:00Z, 4.0 min before onset; correlation 0.88\n- `ev-toolerr-1d0b8ed9d5d5` \u2014 Logs for ledger-service could not be retrieved: Error executing tool search_logs: backend_unavailable: log backend unavailable: ingestion lag exceeds 45 minutes. Log evidence for ledger-service is missing.\n\n## Timeline\n\n| Time (UTC) | Event |\n|---|---|\n| 2026-11-03 13:56:00Z | ledger-service config db.statement_timeout_ms 30000 -> 800 (id cfg-ls-0144) at 13:56:00Z, 4.0 min before onset; correlation 0.88 |\n| 2026-11-03 13:57:00Z | ledger-service application 2.9.2 (id dep-ls-0292, previous 2.8.4) finished 13:57:00Z, 3.0 min before anomaly onset; status succeeded; \"Dependency upgrades (data |\n| 2026-11-03 14:00:00Z | ledger-service http_5xx_ratio rose from baseline 0.12% to 5.76% starting 14:00:00Z; currently 5.56% |\n| 2026-11-03 14:00:00Z | ledger-service p95_latency_ms rose from baseline 45 ms to 607 ms starting 14:00:00Z; currently 486 ms |\n| 2026-11-03 14:00:00Z | transaction-api http_5xx_ratio rose from baseline 0.23% to 4.91% starting 14:00:00Z; currently 4.91% |\n| 2026-11-03 14:00:01Z | first error on transaction-api: POST /v1/payments failed: upstream ledger-service returned 500 code=LEDGER_WRITE_FAILED |\n| 2026-11-03 14:08:00Z | alert fired / incident detected |\n\n## Remediation\n\n- No remediation executed or proposed for approval.\n\n## Evidence gaps\n\n- Logs for ledger-service could not be retrieved (ev-toolerr-1d0b8ed9d5d5), preventing confirmation of whether the error stems from a code path introduced by dep-ls-0292 or a timeout triggered by cfg-ls-0144.\n\n## Tool failures during the investigation\n\n- Logs for ledger-service could not be retrieved: Error executing tool search_logs: backend_unavailable: log backend unavailable: ingestion lag exceeds 45 minutes. Log evidence for ledger-service is missing.\n\n## Knowledge sources\n\n- `ev-kb-2b828ce60e9b` Northwind Pay Error Code Catalogue > Northwind Pay Error Code Catalogue > LEDGER_WRITE_FAILED (`errors/error-codes.json`, chunk `c17c54dc`, v1, sha256 `a238052c7320`)\n- `ev-kb-89f1953abe06` Postmortem PM-2025-031: Payment failures after ledger column drop > Postmortem PM-2025-031: Payment failures after ledger column drop > Summary (`incidents/2025-08-14-ledger-column-drop.md`, chunk `4e6321fe`, v3, sha256 `99b62265a43e`)\n- `ev-kb-069747694fc4` Transaction API Service > Transaction API Service > Error handling (`architecture/transaction-api.md`, chunk `40ee9a60`, v1, sha256 `94e0d76a86f1`)\n- `ev-kb-5cd73ff509ef` Postmortem PM-2025-031: Payment failures after ledger column drop > Postmortem PM-2025-031: Payment failures after ledger column drop > Actions (`incidents/2025-08-14-ledger-column-drop.md`, chunk `e75515c4`, v3, sha256 `d0609e921966`)\n- `ev-kb-52d568a49f18` Northwind Pay Error Code Catalogue > Northwind Pay Error Code Catalogue > IDEMPOTENCY_CONFLICT (`errors/error-codes.json`, chunk `c9c9403e`, v1, sha256 `f2fa3d8264ce`)\n- `ev-kb-34cb3a8a9ebf` Postmortem PM-2025-031: Payment failures after ledger column drop > Postmortem PM-2025-031: Payment failures after ledger column drop > Timeline (UTC) (`incidents/2025-08-14-ledger-column-drop.md`, chunk `239be045`, v3, sha256 `ee32c13fa667`)\n- `ev-kb-a36d5828066d` Ledger Service Design > Ledger Service Design > Write path (`architecture/ledger-service.md`, chunk `f24a46c9`, v1, sha256 `e738a95ead66`)\n- `ev-kb-32626cd39353` Ledger Service Design > Ledger Service Design (`architecture/ledger-service.md`, chunk `66208447`, v1, sha256 `850e600732eb`)\n\n## Investigation trace\n\n- Tool calls: 26 (1 non-ok), total tool latency 1.6s\n- LLM calls: 2, total 34.3s, tokens in/out 6915/1063\n- Evidence items: 26; rounds: 1\n",
   "error": null,
-  "finished_at": "2026-12-10T08:31:44.030473+00:00"
+  "finished_at": "2026-12-10T11:07:01.886759+00:00"
  }
 }

@@ -1,8 +1,8 @@
 {
   "meta": {
-    "run_at": "2026-12-10T08:24:36+00:00",
-    "git": "982a013",
-    "git_dirty": false,
+    "run_at": "2026-12-10T10:59:12+00:00",
+    "git": "c5e551a",
+    "git_dirty": true,
     "llm_model_digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
     "agent_policy": {
       "max_prompt_evidence": 34,
@@ -43,8 +43,8 @@
           }
         },
         "latency": {
-          "p50_ms": 34.17,
-          "p95_ms": 41.53
+          "p50_ms": 36.58,
+          "p95_ms": 42.82
         },
         "per_question": [
           {
@@ -59,7 +59,7 @@
               "architecture/ledger-service.md",
               "incidents/2026-02-03-connection-pool-exhaustion.md"
             ],
-            "latency_ms": 39.8
+            "latency_ms": 38.26
           },
           {
             "id": "q02",
@@ -73,7 +73,7 @@
               "architecture/payment-platform-overview.md",
               "incidents/2025-08-14-ledger-column-drop.md"
             ],
-            "latency_ms": 35.6
+            "latency_ms": 37.27
           },
           {
             "id": "q03",
@@ -87,7 +87,7 @@
               "incidents/2025-08-14-ledger-column-drop.md",
               "deployment/database-migration-policy.md"
             ],
-            "latency_ms": 35.46
+            "latency_ms": 34.48
           },
           {
             "id": "q04",
@@ -101,7 +101,7 @@
               "incidents/2026-07-09-fx-provider-latency.md",
               "runbooks/high-5xx-error-rate.md"
             ],
-            "latency_ms": 33.74
+            "latency_ms": 36.73
           },
           {
             "id": "q05",
@@ -115,7 +115,7 @@
               "runbooks/db-connection-pool-exhaustion.md",
               "errors/error-codes.json"
             ],
-            "latency_ms": 33.02
+            "latency_ms": 36.05
           },
           {
             "id": "q06",
@@ -129,7 +129,7 @@
               "runbooks/db-connection-pool-exhaustion.md",
               "architecture/ledger-service.md"
             ],
-            "latency_ms": 35.79
+            "latency_ms": 35.33
           },
           {
             "id": "q07",
@@ -143,7 +143,7 @@
               "runbooks/settlement-invalid-payloads.md",
               "architecture/settlement-worker.md"
             ],
-            "latency_ms": 34.88
+            "latency_ms": 39.23
           },
           {
             "id": "q08",
@@ -157,7 +157,7 @@
               "incidents/2026-05-21-settlement-poison-messages.md",
               "errors/error-codes.json"
             ],
-            "latency_ms": 31.5
+            "latency_ms": 42.05
           },
           {
             "id": "q09",
@@ -171,7 +171,7 @@
               "runbooks/downstream-timeouts.md",
               "errors/error-codes.json"
             ],
-            "latency_ms": 32.51
+            "latency_ms": 38.66
           },
           {
             "id": "q10",
@@ -185,7 +185,7 @@
               "errors/error-codes.json",
               "runbooks/downstream-timeouts.md"
             ],
-            "latency_ms": 34.03
+            "latency_ms": 39.8
           },
           {
             "id": "q11",
@@ -199,7 +199,7 @@
               "architecture/settlement-worker.md",
               "runbooks/settlement-invalid-payloads.md"
             ],
-            "latency_ms": 34.67
+            "latency_ms": 41.07
           },
           {
             "id": "q12",
@@ -213,7 +213,7 @@
               "runbooks/settlement-invalid-payloads.md",
               "runbooks/queue-backlog.md"
             ],
-            "latency_ms": 34.16
+            "latency_ms": 35.23
           },
           {
             "id": "q13",
@@ -227,7 +227,7 @@
               "incidents/2025-08-14-ledger-column-drop.md",
               "runbooks/schema-migration-rollback.md"
             ],
-            "latency_ms": 33.9
+            "latency_ms": 36.42
           },
           {
             "id": "q14",
@@ -241,7 +241,7 @@
               "deployment/database-migration-policy.md",
               "incidents/2025-08-14-ledger-column-drop.md"
             ],
-            "latency_ms": 35.54
+            "latency_ms": 35.97
           },
           {
             "id": "q15",
@@ -255,7 +255,7 @@
               "runbooks/schema-migration-rollback.md",
               "runbooks/high-5xx-error-rate.md"
             ],
-            "latency_ms": 34.73
+            "latency_ms": 34.55
           },
           {
             "id": "q16",
@@ -269,7 +269,7 @@
               "incidents/2026-05-21-settlement-poison-messages.md",
               "runbooks/high-5xx-error-rate.md"
             ],
-            "latency_ms": 34.19
+            "latency_ms": 33.59
           },
           {
             "id": "q17",
@@ -283,7 +283,7 @@
               "architecture/payment-platform-overview.md",
               "architecture/service-dependency-map.md"
             ],
-            "latency_ms": 39.13
+            "latency_ms": 36.92
           },
           {
             "id": "q18",
@@ -297,7 +297,7 @@
               "runbooks/downstream-timeouts.md",
               "errors/error-codes.json"
             ],
-            "latency_ms": 34.37
+            "latency_ms": 35.25
           },
           {
             "id": "q19",
@@ -311,7 +311,7 @@
               "architecture/transaction-api.md",
               "incidents/2025-08-14-ledger-column-drop.md"
             ],
-            "latency_ms": 43.64
+            "latency_ms": 34.25
           },
           {
             "id": "q20",
@@ -325,7 +325,7 @@
               "architecture/transaction-api.md",
               "architecture/payment-platform-overview.md"
             ],
-            "latency_ms": 36.17
+            "latency_ms": 35.54
           },
           {
             "id": "q21",
@@ -339,7 +339,7 @@
               "incidents/2025-08-14-ledger-column-drop.md",
               "incidents/2026-05-21-settlement-poison-messages.md"
             ],
-            "latency_ms": 32.49
+            "latency_ms": 33.94
           },
           {
             "id": "q22",
@@ -353,7 +353,7 @@
               "incidents/2026-07-09-fx-provider-latency.md",
               "incidents/2026-05-21-settlement-poison-messages.md"
             ],
-            "latency_ms": 33.62
+            "latency_ms": 33.37
           },
           {
             "id": "q23",
@@ -367,7 +367,7 @@
               "incidents/2025-08-14-ledger-column-drop.md",
               "architecture/transaction-api.md"
             ],
-            "latency_ms": 31.68
+            "latency_ms": 33.97
           },
           {
             "id": "q24",
@@ -381,7 +381,7 @@
               "incidents/2025-08-14-ledger-column-drop.md",
               "deployment/database-migration-policy.md"
             ],
-            "latency_ms": 33.11
+            "latency_ms": 41.16
           },
           {
             "id": "q25",
@@ -395,7 +395,7 @@
               "incidents/2025-08-14-ledger-column-drop.md",
               "runbooks/db-connection-pool-exhaustion.md"
             ],
-            "latency_ms": 31.42
+            "latency_ms": 37.3
           },
           {
             "id": "q26",
@@ -409,7 +409,7 @@
               "errors/error-codes.json",
               "runbooks/downstream-timeouts.md"
             ],
-            "latency_ms": 34.02
+            "latency_ms": 33.7
           },
           {
             "id": "q27",
@@ -423,7 +423,7 @@
               "architecture/ledger-service.md",
               "errors/error-codes.json"
             ],
-            "latency_ms": 33.98
+            "latency_ms": 40.96
           },
           {
             "id": "q28",
@@ -437,7 +437,7 @@
               "incidents/2026-05-21-settlement-poison-messages.md",
               "architecture/payment-platform-overview.md"
             ],
-            "latency_ms": 35.04
+            "latency_ms": 43.77
           },
           {
             "id": "q29",
@@ -451,7 +451,7 @@
               "incidents/2026-05-21-settlement-poison-messages.md",
               "architecture/settlement-worker.md"
             ],
-            "latency_ms": 32.2
+            "latency_ms": 38.02
           },
           {
             "id": "q30",
@@ -465,7 +465,7 @@
               "incidents/2026-07-09-fx-provider-latency.md",
               "runbooks/downstream-timeouts.md"
             ],
-            "latency_ms": 35.73
+            "latency_ms": 41.46
           }
         ],
         "misses_at_5": []
@@ -492,8 +492,8 @@
           }
         },
         "latency": {
-          "p50_ms": 5.5,
-          "p95_ms": 8.39
+          "p50_ms": 7.46,
+          "p95_ms": 13.72
         },
         "per_question": [
           {
@@ -508,7 +508,7 @@
               "architecture/ledger-service.md",
               "troubleshooting/postgres-troubleshooting.md"
             ],
-            "latency_ms": 5.96
+            "latency_ms": 7.28
           },
           {
             "id": "q02",
@@ -522,7 +522,7 @@
               "errors/error-codes.json",
               "incidents/2025-08-14-ledger-column-drop.md"
             ],
-            "latency_ms": 4.35
+            "latency_ms": 5.27
           },
           {
             "id": "q03",
@@ -536,7 +536,7 @@
               "architecture/ledger-service.md",
               "incidents/2025-08-14-ledger-column-drop.md"
             ],
-            "latency_ms": 8.16
+            "latency_ms": 10.22
           },
           {
             "id": "q04",
@@ -550,7 +550,7 @@
               "incidents/2026-07-09-fx-provider-latency.md",
               "incidents/2025-08-14-ledger-column-drop.md"
             ],
-            "latency_ms": 7.18
+            "latency_ms": 10.33
           },
           {
             "id": "q05",
@@ -564,7 +564,7 @@
               "incidents/2026-02-03-connection-pool-exhaustion.md",
               "architecture/ledger-service.md"
             ],
-            "latency_ms": 5.21
+            "latency_ms": 7.8
           },
           {
             "id": "q06",
@@ -578,7 +578,7 @@
               "runbooks/db-connection-pool-exhaustion.md",
               "architecture/ledger-service.md"
             ],
-            "latency_ms": 7.41
+            "latency_ms": 12.91
           },
           {
             "id": "q07",
@@ -592,7 +592,7 @@
               "errors/error-codes.json",
               "architecture/settlement-worker.md"
             ],
-            "latency_ms": 4.23
+            "latency_ms": 5.74
           },
           {
             "id": "q08",
@@ -606,7 +606,7 @@
               "architecture/settlement-worker.md",
               "runbooks/settlement-invalid-payloads.md"
             ],
-            "latency_ms": 5.51
+            "latency_ms": 7.81
           },
           {
             "id": "q09",
@@ -620,7 +620,7 @@
               "runbooks/high-5xx-error-rate.md",
               "errors/error-codes.json"
             ],
-            "latency_ms": 4.77
+            "latency_ms": 5.74
           },
           {
             "id": "q10",
@@ -634,7 +634,7 @@
               "architecture/transaction-api.md",
               "runbooks/high-5xx-error-rate.md"
             ],
-            "latency_ms": 8.29
+            "latency_ms": 12.02
           },
           {
             "id": "q11",
@@ -648,7 +648,7 @@
               "runbooks/queue-backlog.md",
               "architecture/settlement-worker.md"
             ],
-            "latency_ms": 4.8
+            "latency_ms": 7.41
           },
           {
             "id": "q12",
@@ -662,7 +662,7 @@
               "architecture/settlement-worker.md",
               "incidents/2026-05-21-settlement-poison-messages.md"
             ],
-            "latency_ms": 8.16
+            "latency_ms": 11.52
           },
           {
             "id": "q13",
@@ -676,7 +676,7 @@
               "deployment/database-migration-policy.md",
               "troubleshooting/postgres-troubleshooting.md"
             ],
-            "latency_ms": 4.72
+            "latency_ms": 7.33
           },
           {
             "id": "q14",
@@ -690,7 +690,7 @@
               "deployment/database-migration-policy.md",
               "runbooks/db-connection-pool-exhaustion.md"
             ],
-            "latency_ms": 5.58
+            "latency_ms": 8.47
           },
           {
             "id": "q15",
@@ -704,7 +704,7 @@
               "runbooks/schema-migration-rollback.md",
               "architecture/ledger-service.md"
             ],
-            "latency_ms": 6.03
+            "latency_ms": 9.23
           },
           {
             "id": "q16",
@@ -718,7 +718,7 @@
               "runbooks/db-connection-pool-exhaustion.md",
               "architecture/service-dependency-map.md"
             ],
-            "latency_ms": 4.97
+            "latency_ms": 6.27
           },
           {
             "id": "q17",
@@ -732,7 +732,7 @@
               "architecture/service-dependency-map.md",
               "architecture/payment-platform-overview.md"
             ],
-            "latency_ms": 8.11
+            "latency_ms": 14.72
           },
           {
             "id": "q18",
@@ -746,7 +746,7 @@
               "runbooks/downstream-timeouts.md",
               "architecture/transaction-api.md"
             ],
-            "latency_ms": 4.34
+            "latency_ms": 5.66
           },
           {
             "id": "q19",
@@ -760,7 +760,7 @@
               "incidents/2025-08-14-ledger-column-drop.md",
               "incidents/2026-02-03-connection-pool-exhaustion.md"
             ],
-            "latency_ms": 8.01
+            "latency_ms": 10.79
           },
           {
             "id": "q20",
@@ -774,7 +774,7 @@
               "runbooks/high-5xx-error-rate.md",
               "incidents/2025-08-14-ledger-column-drop.md"
             ],
-            "latency_ms": 4.12
+            "latency_ms": 3.85
           },
           {
             "id": "q21",
@@ -786,7 +786,7 @@
             "top3": [
               "troubleshooting/postgres-troubleshooting.md"
             ],
-            "latency_ms": 3.28
+            "latency_ms": 3.11
           },
           {
             "id": "q22",
@@ -800,7 +800,7 @@
               "incidents/2026-07-09-fx-provider-latency.md",
               "architecture/payment-platform-overview.md"
             ],
-            "latency_ms": 7.55
+            "latency_ms": 7.52
           },
           {
             "id": "q23",
@@ -814,7 +814,7 @@
               "runbooks/high-5xx-error-rate.md",
               "architecture/payment-platform-overview.md"
             ],
-            "latency_ms": 6.24
+            "latency_ms": 6.82
           },
           {
             "id": "q24",
@@ -827,7 +827,7 @@
               "troubleshooting/postgres-troubleshooting.md",
               "architecture/ledger-service.md"
             ],
-            "latency_ms": 3.53
+            "latency_ms": 3.43
           },
           {
             "id": "q25",
@@ -841,7 +841,7 @@
               "incidents/2026-02-03-connection-pool-exhaustion.md",
               "incidents/2025-08-14-ledger-column-drop.md"
             ],
-            "latency_ms": 5.33
+            "latency_ms": 6.59
           },
           {
             "id": "q26",
@@ -855,7 +855,7 @@
               "runbooks/db-connection-pool-exhaustion.md",
               "errors/error-codes.json"
             ],
-            "latency_ms": 5.48
+            "latency_ms": 11.0
           },
           {
             "id": "q27",
@@ -869,7 +869,7 @@
               "incidents/2026-02-03-connection-pool-exhaustion.md",
               "architecture/service-dependency-map.md"
             ],
-            "latency_ms": 8.51
+            "latency_ms": 9.45
           },
           {
             "id": "q28",
@@ -881,7 +881,7 @@
             "top3": [
               "errors/error-codes.json"
             ],
-            "latency_ms": 3.52
+            "latency_ms": 3.27
           },
           {
             "id": "q29",
@@ -895,7 +895,7 @@
               "architecture/settlement-worker.md",
               "incidents/2026-05-21-settlement-poison-messages.md"
             ],
-            "latency_ms": 4.05
+            "latency_ms": 4.02
           },
           {
             "id": "q30",
@@ -909,7 +909,7 @@
               "incidents/2026-02-03-connection-pool-exhaustion.md",
               "architecture/transaction-api.md"
             ],
-            "latency_ms": 7.52
+            "latency_ms": 8.07
           }
         ],
         "misses_at_5": [
@@ -946,8 +946,8 @@
           }
         },
         "latency": {
-          "p50_ms": 37.56,
-          "p95_ms": 43.19
+          "p50_ms": 38.92,
+          "p95_ms": 47.7
         },
         "per_question": [
           {
@@ -962,7 +962,7 @@
               "architecture/ledger-service.md",
               "incidents/2026-02-03-connection-pool-exhaustion.md"
             ],
-            "latency_ms": 35.2
+            "latency_ms": 49.07
           },
           {
             "id": "q02",
@@ -976,7 +976,7 @@
               "architecture/transaction-api.md",
               "incidents/2025-08-14-ledger-column-drop.md"
             ],
-            "latency_ms": 33.8
+            "latency_ms": 35.21
           },
           {
             "id": "q03",
@@ -990,7 +990,7 @@
               "incidents/2025-08-14-ledger-column-drop.md",
               "architecture/ledger-service.md"
             ],
-            "latency_ms": 40.86
+            "latency_ms": 44.83
           },
           {
             "id": "q04",
@@ -1004,7 +1004,7 @@
               "incidents/2026-07-09-fx-provider-latency.md",
               "architecture/payment-platform-overview.md"
             ],
-            "latency_ms": 41.9
+            "latency_ms": 43.96
           },
           {
             "id": "q05",
@@ -1018,7 +1018,7 @@
               "incidents/2026-02-03-connection-pool-exhaustion.md",
               "architecture/ledger-service.md"
             ],
-            "latency_ms": 36.28
+            "latency_ms": 36.15
           },
           {
             "id": "q06",
@@ -1032,7 +1032,7 @@
               "runbooks/db-connection-pool-exhaustion.md",
               "architecture/ledger-service.md"
             ],
-            "latency_ms": 43.62
+            "latency_ms": 42.1
           },
           {
             "id": "q07",
@@ -1046,7 +1046,7 @@
               "architecture/settlement-worker.md",
               "runbooks/settlement-invalid-payloads.md"
             ],
-            "latency_ms": 34.95
+            "latency_ms": 38.95
           },
           {
             "id": "q08",
@@ -1060,7 +1060,7 @@
               "runbooks/settlement-invalid-payloads.md",
               "architecture/settlement-worker.md"
             ],
-            "latency_ms": 42.84
+            "latency_ms": 36.6
           },
           {
             "id": "q09",
@@ -1074,7 +1074,7 @@
               "errors/error-codes.json",
               "runbooks/downstream-timeouts.md"
             ],
-            "latency_ms": 39.82
+            "latency_ms": 34.72
           },
           {
             "id": "q10",
@@ -1088,7 +1088,7 @@
               "incidents/2026-07-09-fx-provider-latency.md",
               "runbooks/downstream-timeouts.md"
             ],
-            "latency_ms": 41.41
+            "latency_ms": 39.44
           },
           {
             "id": "q11",
@@ -1102,7 +1102,7 @@
               "architecture/settlement-worker.md",
               "incidents/2026-05-21-settlement-poison-messages.md"
             ],
-            "latency_ms": 38.61
+            "latency_ms": 37.18
           },
           {
             "id": "q12",
@@ -1116,7 +1116,7 @@
               "architecture/settlement-worker.md",
               "runbooks/queue-backlog.md"
             ],
-            "latency_ms": 35.47
+            "latency_ms": 46.58
           },
           {
             "id": "q13",
@@ -1130,7 +1130,7 @@
               "incidents/2025-08-14-ledger-column-drop.md",
               "runbooks/schema-migration-rollback.md"
             ],
-            "latency_ms": 35.57
+            "latency_ms": 40.39
           },
           {
             "id": "q14",
@@ -1144,7 +1144,7 @@
               "deployment/database-migration-policy.md",
               "architecture/ledger-service.md"
             ],
-            "latency_ms": 41.65
+            "latency_ms": 41.27
           },
           {
             "id": "q15",
@@ -1158,7 +1158,7 @@
               "runbooks/schema-migration-rollback.md",
               "runbooks/high-5xx-error-rate.md"
             ],
-            "latency_ms": 37.39
+            "latency_ms": 37.82
           },
           {
             "id": "q16",
@@ -1172,7 +1172,7 @@
               "runbooks/high-5xx-error-rate.md",
               "runbooks/schema-migration-rollback.md"
             ],
-            "latency_ms": 36.55
+            "latency_ms": 35.9
           },
           {
             "id": "q17",
@@ -1186,7 +1186,7 @@
               "architecture/payment-platform-overview.md",
               "architecture/service-dependency-map.md"
             ],
-            "latency_ms": 39.54
+            "latency_ms": 40.83
           },
           {
             "id": "q18",
@@ -1200,7 +1200,7 @@
               "runbooks/downstream-timeouts.md",
               "errors/error-codes.json"
             ],
-            "latency_ms": 34.94
+            "latency_ms": 35.66
           },
           {
             "id": "q19",
@@ -1214,7 +1214,7 @@
               "incidents/2025-08-14-ledger-column-drop.md",
               "incidents/2026-02-03-connection-pool-exhaustion.md"
             ],
-            "latency_ms": 40.93
+            "latency_ms": 40.57
           },
           {
             "id": "q20",
@@ -1228,7 +1228,7 @@
               "incidents/2025-08-14-ledger-column-drop.md",
               "runbooks/alert-triage-transient.md"
             ],
-            "latency_ms": 35.02
+            "latency_ms": 34.48
           },
           {
             "id": "q21",
@@ -1242,7 +1242,7 @@
               "incidents/2025-08-14-ledger-column-drop.md",
               "incidents/2026-05-21-settlement-poison-messages.md"
             ],
-            "latency_ms": 33.32
+            "latency_ms": 38.08
           },
           {
             "id": "q22",
@@ -1256,7 +1256,7 @@
               "incidents/2026-07-09-fx-provider-latency.md",
               "architecture/payment-platform-overview.md"
             ],
-            "latency_ms": 39.06
+            "latency_ms": 40.61
           },
           {
             "id": "q23",
@@ -1270,7 +1270,7 @@
               "architecture/payment-platform-overview.md",
               "architecture/transaction-api.md"
             ],
-            "latency_ms": 35.58
+            "latency_ms": 38.89
           },
           {
             "id": "q24",
@@ -1284,7 +1284,7 @@
               "architecture/ledger-service.md",
               "incidents/2025-08-14-ledger-column-drop.md"
             ],
-            "latency_ms": 38.39
+            "latency_ms": 37.16
           },
           {
             "id": "q25",
@@ -1298,7 +1298,7 @@
               "runbooks/db-connection-pool-exhaustion.md",
               "incidents/2025-08-14-ledger-column-drop.md"
             ],
-            "latency_ms": 37.32
+            "latency_ms": 38.26
           },
           {
             "id": "q26",
@@ -1312,7 +1312,7 @@
               "runbooks/downstream-timeouts.md",
               "incidents/2026-07-09-fx-provider-latency.md"
             ],
-            "latency_ms": 38.84
+            "latency_ms": 38.85
           },
           {
             "id": "q27",
@@ -1326,7 +1326,7 @@
               "incidents/2026-02-03-connection-pool-exhaustion.md",
               "architecture/payment-platform-overview.md"
             ],
-            "latency_ms": 39.54
+            "latency_ms": 39.58
           },
           {
             "id": "q28",
@@ -1340,7 +1340,7 @@
               "incidents/2026-05-21-settlement-poison-messages.md",
               "architecture/payment-platform-overview.md"
             ],
-            "latency_ms": 33.53
+            "latency_ms": 34.62
           },
           {
             "id": "q29",
@@ -1354,7 +1354,7 @@
               "incidents/2026-05-21-settlement-poison-messages.md",
               "architecture/settlement-worker.md"
             ],
-            "latency_ms": 34.43
+            "latency_ms": 39.69
           },
           {
             "id": "q30",
@@ -1368,7 +1368,7 @@
               "architecture/service-dependency-map.md",
               "architecture/ledger-service.md"
             ],
-            "latency_ms": 37.74
+            "latency_ms": 43.21
           }
         ],
         "misses_at_5": []
@@ -1401,8 +1401,8 @@
           }
         },
         "latency": {
-          "p50_ms": 33.86,
-          "p95_ms": 38.04
+          "p50_ms": 34.51,
+          "p95_ms": 40.34
         },
         "per_question": [
           {
@@ -1417,7 +1417,7 @@
               "incidents/2026-02-03-connection-pool-exhaustion.md",
               "architecture/ledger-service.md"
             ],
-            "latency_ms": 32.31
+            "latency_ms": 38.48
           },
           {
             "id": "h02",
@@ -1431,7 +1431,7 @@
               "runbooks/db-connection-pool-exhaustion.md",
               "incidents/2026-02-03-connection-pool-exhaustion.md"
             ],
-            "latency_ms": 34.09
+            "latency_ms": 34.84
           },
           {
             "id": "h03",
@@ -1459,7 +1459,7 @@
               "incidents/2026-05-21-settlement-poison-messages.md",
               "runbooks/settlement-invalid-payloads.md"
             ],
-            "latency_ms": 34.09
+            "latency_ms": 34.2
           },
           {
             "id": "h05",
@@ -1473,7 +1473,7 @@
               "runbooks/settlement-invalid-payloads.md",
               "incidents/2026-07-09-fx-provider-latency.md"
             ],
-            "latency_ms": 34.08
+            "latency_ms": 34.4
           },
           {
             "id": "h06",
@@ -1487,7 +1487,7 @@
               "incidents/2026-07-09-fx-provider-latency.md",
               "incidents/2025-08-14-ledger-column-drop.md"
             ],
-            "latency_ms": 32.7
+            "latency_ms": 35.12
           },
           {
             "id": "h07",
@@ -1501,7 +1501,7 @@
               "incidents/2026-02-03-connection-pool-exhaustion.md",
               "incidents/2026-05-21-settlement-poison-messages.md"
             ],
-            "latency_ms": 32.56
+            "latency_ms": 33.62
           },
           {
             "id": "h08",
@@ -1515,7 +1515,7 @@
               "runbooks/downstream-timeouts.md",
               "errors/error-codes.json"
             ],
-            "latency_ms": 33.0
+            "latency_ms": 32.29
           },
           {
             "id": "h09",
@@ -1529,7 +1529,7 @@
               "incidents/2025-08-14-ledger-column-drop.md",
               "runbooks/downstream-timeouts.md"
             ],
-            "latency_ms": 32.76
+            "latency_ms": 33.9
           },
           {
             "id": "h10",
@@ -1543,7 +1543,7 @@
               "incidents/2025-08-14-ledger-column-drop.md",
               "runbooks/schema-migration-rollback.md"
             ],
-            "latency_ms": 31.93
+            "latency_ms": 32.92
           },
           {
             "id": "h11",
@@ -1557,7 +1557,7 @@
               "incidents/2025-08-14-ledger-column-drop.md",
               "deployment/database-migration-policy.md"
             ],
-            "latency_ms": 32.92
+            "latency_ms": 33.57
           },
           {
             "id": "h12",
@@ -1571,7 +1571,7 @@
               "incidents/2025-08-14-ledger-column-drop.md",
               "architecture/transaction-api.md"
             ],
-            "latency_ms": 36.68
+            "latency_ms": 34.12
           },
           {
             "id": "h13",
@@ -1585,7 +1585,7 @@
               "incidents/2026-02-03-connection-pool-exhaustion.md",
               "architecture/ledger-service.md"
             ],
-            "latency_ms": 34.57
+            "latency_ms": 31.84
           },
           {
             "id": "h14",
@@ -1599,7 +1599,7 @@
               "architecture/ledger-service.md",
               "incidents/2025-08-14-ledger-column-drop.md"
             ],
-            "latency_ms": 34.52
+            "latency_ms": 32.83
           },
           {
             "id": "h15",
@@ -1613,7 +1613,7 @@
               "architecture/settlement-worker.md",
               "errors/error-codes.json"
             ],
-            "latency_ms": 37.18
+            "latency_ms": 38.12
           },
           {
             "id": "h16",
@@ -1627,7 +1627,7 @@
               "architecture/settlement-worker.md",
               "runbooks/queue-backlog.md"
             ],
-            "latency_ms": 34.07
+            "latency_ms": 33.78
           },
           {
             "id": "h17",
@@ -1641,7 +1641,7 @@
               "incidents/2026-02-03-connection-pool-exhaustion.md",
               "troubleshooting/postgres-troubleshooting.md"
             ],
-            "latency_ms": 33.48
+            "latency_ms": 34.75
           },
           {
             "id": "h18",
@@ -1655,7 +1655,7 @@
               "runbooks/downstream-timeouts.md",
               "errors/error-codes.json"
             ],
-            "latency_ms": 33.8
+            "latency_ms": 36.96
           },
           {
             "id": "h19",
@@ -1669,7 +1669,7 @@
               "incidents/2025-08-14-ledger-column-drop.md",
               "runbooks/schema-migration-rollback.md"
             ],
-            "latency_ms": 34.03
+            "latency_ms": 35.4
           },
           {
             "id": "h20",
@@ -1683,7 +1683,7 @@
               "runbooks/db-connection-pool-exhaustion.md",
               "incidents/2025-08-14-ledger-column-drop.md"
             ],
-            "latency_ms": 36.39
+            "latency_ms": 33.45
           },
           {
             "id": "h21",
@@ -1697,7 +1697,7 @@
               "architecture/settlement-worker.md",
               "runbooks/settlement-invalid-payloads.md"
             ],
-            "latency_ms": 35.45
+            "latency_ms": 37.78
           },
           {
             "id": "h22",
@@ -1711,7 +1711,7 @@
               "architecture/ledger-service.md",
               "incidents/2026-02-03-connection-pool-exhaustion.md"
             ],
-            "latency_ms": 33.2
+            "latency_ms": 33.17
           },
           {
             "id": "h23",
@@ -1725,7 +1725,7 @@
               "runbooks/schema-migration-rollback.md",
               "architecture/payment-platform-overview.md"
             ],
-            "latency_ms": 31.46
+            "latency_ms": 34.51
           },
           {
             "id": "h24",
@@ -1739,7 +1739,7 @@
               "incidents/2025-08-14-ledger-column-drop.md",
               "incidents/2026-05-21-settlement-poison-messages.md"
             ],
-            "latency_ms": 32.72
+            "latency_ms": 36.31
           },
           {
             "id": "h25",
@@ -1753,7 +1753,7 @@
               "runbooks/queue-backlog.md",
               "architecture/payment-platform-overview.md"
             ],
-            "latency_ms": 39.09
+            "latency_ms": 34.51
           },
           {
             "id": "h26",
@@ -1767,7 +1767,7 @@
               "architecture/transaction-api.md",
               "incidents/2026-05-21-settlement-poison-messages.md"
             ],
-            "latency_ms": 33.4
+            "latency_ms": 35.88
           },
           {
             "id": "h27",
@@ -1781,7 +1781,7 @@
               "incidents/2026-07-09-fx-provider-latency.md",
               "incidents/2026-02-03-connection-pool-exhaustion.md"
             ],
-            "latency_ms": 36.92
+            "latency_ms": 36.43
           },
           {
             "id": "h28",
@@ -1795,7 +1795,7 @@
               "architecture/transaction-api.md",
               "architecture/payment-platform-overview.md"
             ],
-            "latency_ms": 34.07
+            "latency_ms": 40.23
           },
           {
             "id": "h29",
@@ -1809,7 +1809,7 @@
               "troubleshooting/postgres-troubleshooting.md",
               "runbooks/db-connection-pool-exhaustion.md"
             ],
-            "latency_ms": 32.48
+            "latency_ms": 40.47
           },
           {
             "id": "h30",
@@ -1823,7 +1823,7 @@
               "incidents/2025-08-14-ledger-column-drop.md",
               "architecture/payment-platform-overview.md"
             ],
-            "latency_ms": 33.93
+            "latency_ms": 38.49
           }
         ],
         "misses_at_5": [
@@ -1869,8 +1869,8 @@
           }
         },
         "latency": {
-          "p50_ms": 5.5,
-          "p95_ms": 9.13
+          "p50_ms": 5.37,
+          "p95_ms": 9.4
         },
         "per_question": [
           {
@@ -1885,7 +1885,7 @@
               "architecture/ledger-service.md",
               "incidents/2026-02-03-connection-pool-exhaustion.md"
             ],
-            "latency_ms": 9.14
+            "latency_ms": 9.68
           },
           {
             "id": "h02",
@@ -1899,7 +1899,7 @@
               "architecture/ledger-service.md",
               "runbooks/db-connection-pool-exhaustion.md"
             ],
-            "latency_ms": 7.67
+            "latency_ms": 9.17
           },
           {
             "id": "h03",
@@ -1913,7 +1913,7 @@
               "architecture/settlement-worker.md",
               "runbooks/queue-backlog.md"
             ],
-            "latency_ms": 5.42
+            "latency_ms": 6.25
           },
           {
             "id": "h04",
@@ -1927,7 +1927,7 @@
               "runbooks/queue-backlog.md",
               "architecture/settlement-worker.md"
             ],
-            "latency_ms": 4.79
+            "latency_ms": 5.63
           },
           {
             "id": "h05",
@@ -1941,7 +1941,7 @@
               "runbooks/settlement-invalid-payloads.md",
               "architecture/service-dependency-map.md"
             ],
-            "latency_ms": 4.24
+            "latency_ms": 4.66
           },
           {
             "id": "h06",
@@ -1955,7 +1955,7 @@
               "runbooks/alert-triage-transient.md",
               "incidents/2025-08-14-ledger-column-drop.md"
             ],
-            "latency_ms": 5.45
+            "latency_ms": 5.25
           },
           {
             "id": "h07",
@@ -1969,7 +1969,7 @@
               "errors/error-codes.json",
               "architecture/transaction-api.md"
             ],
-            "latency_ms": 5.54
+            "latency_ms": 5.57
           },
           {
             "id": "h08",
@@ -1983,7 +1983,7 @@
               "runbooks/downstream-timeouts.md",
               "incidents/2026-07-09-fx-provider-latency.md"
             ],
-            "latency_ms": 5.09
+            "latency_ms": 4.86
           },
           {
             "id": "h09",
@@ -1997,7 +1997,7 @@
               "runbooks/downstream-timeouts.md",
               "runbooks/high-5xx-error-rate.md"
             ],
-            "latency_ms": 5.28
+            "latency_ms": 5.37
           },
           {
             "id": "h10",
@@ -2011,7 +2011,7 @@
               "troubleshooting/postgres-troubleshooting.md",
               "deployment/database-migration-policy.md"
             ],
-            "latency_ms": 6.02
+            "latency_ms": 6.03
           },
           {
             "id": "h11",
@@ -2025,7 +2025,7 @@
               "deployment/database-migration-policy.md",
               "architecture/ledger-service.md"
             ],
-            "latency_ms": 5.69
+            "latency_ms": 5.24
           },
           {
             "id": "h12",
@@ -2039,7 +2039,7 @@
               "architecture/payment-platform-overview.md",
               "incidents/2025-08-14-ledger-column-drop.md"
             ],
-            "latency_ms": 7.89
+            "latency_ms": 6.51
           },
           {
             "id": "h13",
@@ -2051,7 +2051,7 @@
             "top3": [
               "errors/error-codes.json"
             ],
-            "latency_ms": 3.7
+            "latency_ms": 3.04
           },
           {
             "id": "h14",
@@ -2065,7 +2065,7 @@
               "incidents/2025-08-14-ledger-column-drop.md",
               "runbooks/db-connection-pool-exhaustion.md"
             ],
-            "latency_ms": 3.83
+            "latency_ms": 3.67
           },
           {
             "id": "h15",
@@ -2079,7 +2079,7 @@
               "architecture/settlement-worker.md",
               "runbooks/settlement-invalid-payloads.md"
             ],
-            "latency_ms": 4.71
+            "latency_ms": 4.6
           },
           {
             "id": "h16",
@@ -2091,7 +2091,7 @@
             "top3": [
               "runbooks/settlement-invalid-payloads.md"
             ],
-            "latency_ms": 3.23
+            "latency_ms": 3.09
           },
           {
             "id": "h17",
@@ -2105,7 +2105,7 @@
               "troubleshooting/postgres-troubleshooting.md",
               "architecture/ledger-service.md"
             ],
-            "latency_ms": 4.42
+            "latency_ms": 4.29
           },
           {
             "id": "h18",
@@ -2119,7 +2119,7 @@
               "runbooks/downstream-timeouts.md",
               "errors/error-codes.json"
             ],
-            "latency_ms": 5.02
+            "latency_ms": 4.73
           },
           {
             "id": "h19",
@@ -2133,7 +2133,7 @@
               "incidents/2025-08-14-ledger-column-drop.md",
               "troubleshooting/postgres-troubleshooting.md"
             ],
-            "latency_ms": 6.01
+            "latency_ms": 6.0
           },
           {
             "id": "h20",
@@ -2147,7 +2147,7 @@
               "deployment/database-migration-policy.md",
               "incidents/2026-02-03-connection-pool-exhaustion.md"
             ],
-            "latency_ms": 5.02
+            "latency_ms": 4.57
           },
           {
             "id": "h21",
@@ -2161,7 +2161,7 @@
               "runbooks/settlement-invalid-payloads.md",
               "architecture/settlement-worker.md"
             ],
-            "latency_ms": 5.91
+            "latency_ms": 5.61
           },
           {
             "id": "h22",
@@ -2175,7 +2175,7 @@
               "incidents/2026-02-03-connection-pool-exhaustion.md",
               "runbooks/db-connection-pool-exhaustion.md"
             ],
-            "latency_ms": 7.91
+            "latency_ms": 7.36
           },
           {
             "id": "h23",
@@ -2189,7 +2189,7 @@
               "deployment/database-migration-policy.md",
               "runbooks/schema-migration-rollback.md"
             ],
-            "latency_ms": 9.12
+            "latency_ms": 6.26
           },
           {
             "id": "h24",
@@ -2203,7 +2203,7 @@
               "runbooks/schema-migration-rollback.md",
               "architecture/ledger-service.md"
             ],
-            "latency_ms": 6.65
+            "latency_ms": 5.37
           },
           {
             "id": "h25",
@@ -2217,7 +2217,7 @@
               "architecture/settlement-worker.md",
               "runbooks/settlement-invalid-payloads.md"
             ],
-            "latency_ms": 5.63
+            "latency_ms": 4.77
           },
           {
             "id": "h26",
@@ -2231,7 +2231,7 @@
               "architecture/payment-platform-overview.md",
               "architecture/service-dependency-map.md"
             ],
-            "latency_ms": 6.47
+            "latency_ms": 6.16
           },
           {
             "id": "h27",
@@ -2245,7 +2245,7 @@
               "errors/error-codes.json",
               "architecture/transaction-api.md"
             ],
-            "latency_ms": 4.72
+            "latency_ms": 4.47
           },
           {
             "id": "h28",
@@ -2259,7 +2259,7 @@
               "incidents/2026-02-03-connection-pool-exhaustion.md",
               "incidents/2025-08-14-ledger-column-drop.md"
             ],
-            "latency_ms": 7.93
+            "latency_ms": 7.67
           },
           {
             "id": "h29",
@@ -2273,7 +2273,7 @@
               "incidents/2026-02-03-connection-pool-exhaustion.md",
               "architecture/ledger-service.md"
             ],
-            "latency_ms": 4.86
+            "latency_ms": 4.68
           },
           {
             "id": "h30",
@@ -2287,7 +2287,7 @@
               "architecture/payment-platform-overview.md",
               "incidents/2025-08-14-ledger-column-drop.md"
             ],
-            "latency_ms": 6.2
+            "latency_ms": 6.07
           }
         ],
         "misses_at_5": [
@@ -2333,8 +2333,8 @@
           }
         },
         "latency": {
-          "p50_ms": 37.7,
-          "p95_ms": 47.85
+          "p50_ms": 38.45,
+          "p95_ms": 49.15
         },
         "per_question": [
           {
@@ -2349,7 +2349,7 @@
               "incidents/2026-02-03-connection-pool-exhaustion.md",
               "incidents/2025-08-14-ledger-column-drop.md"
             ],
-            "latency_ms": 48.19
+            "latency_ms": 53.74
           },
           {
             "id": "h02",
@@ -2363,7 +2363,7 @@
               "incidents/2026-02-03-connection-pool-exhaustion.md",
               "runbooks/db-connection-pool-exhaustion.md"
             ],
-            "latency_ms": 47.57
+            "latency_ms": 39.34
           },
           {
             "id": "h03",
@@ -2377,7 +2377,7 @@
               "architecture/settlement-worker.md",
               "runbooks/queue-backlog.md"
             ],
-            "latency_ms": 36.82
+            "latency_ms": 38.97
           },
           {
             "id": "h04",
@@ -2391,7 +2391,7 @@
               "architecture/settlement-worker.md",
               "runbooks/queue-backlog.md"
             ],
-            "latency_ms": 35.85
+            "latency_ms": 37.02
           },
           {
             "id": "h05",
@@ -2405,7 +2405,7 @@
               "runbooks/settlement-invalid-payloads.md",
               "incidents/2026-05-21-settlement-poison-messages.md"
             ],
-            "latency_ms": 34.99
+            "latency_ms": 35.03
           },
           {
             "id": "h06",
@@ -2419,7 +2419,7 @@
               "incidents/2026-05-21-settlement-poison-messages.md",
               "incidents/2025-08-14-ledger-column-drop.md"
             ],
-            "latency_ms": 35.92
+            "latency_ms": 39.55
           },
           {
             "id": "h07",
@@ -2433,7 +2433,7 @@
               "runbooks/high-5xx-error-rate.md",
               "runbooks/settlement-invalid-payloads.md"
             ],
-            "latency_ms": 36.71
+            "latency_ms": 36.46
           },
           {
             "id": "h08",
@@ -2447,7 +2447,7 @@
               "runbooks/downstream-timeouts.md",
               "errors/error-codes.json"
             ],
-            "latency_ms": 38.72
+            "latency_ms": 38.56
           },
           {
             "id": "h09",
@@ -2461,7 +2461,7 @@
               "incidents/2025-08-14-ledger-column-drop.md",
               "runbooks/schema-migration-rollback.md"
             ],
-            "latency_ms": 35.74
+            "latency_ms": 41.3
           },
           {
             "id": "h10",
@@ -2475,7 +2475,7 @@
               "deployment/database-migration-policy.md",
               "troubleshooting/postgres-troubleshooting.md"
             ],
-            "latency_ms": 36.49
+            "latency_ms": 45.39
           },
           {
             "id": "h11",
@@ -2489,7 +2489,7 @@
               "deployment/database-migration-policy.md",
               "architecture/ledger-service.md"
             ],
-            "latency_ms": 37.36
+            "latency_ms": 42.66
           },
           {
             "id": "h12",
@@ -2503,7 +2503,7 @@
               "incidents/2025-08-14-ledger-column-drop.md",
               "incidents/2026-07-09-fx-provider-latency.md"
             ],
-            "latency_ms": 38.38
+            "latency_ms": 36.25
           },
           {
             "id": "h13",
@@ -2517,7 +2517,7 @@
               "incidents/2026-02-03-connection-pool-exhaustion.md",
               "architecture/ledger-service.md"
             ],
-            "latency_ms": 34.14
+            "latency_ms": 37.02
           },
           {
             "id": "h14",
@@ -2531,7 +2531,7 @@
               "architecture/ledger-service.md",
               "incidents/2025-08-14-ledger-column-drop.md"
             ],
-            "latency_ms": 35.89
+            "latency_ms": 37.72
           },
           {
             "id": "h15",
@@ -2545,7 +2545,7 @@
               "architecture/settlement-worker.md",
               "errors/error-codes.json"
             ],
-            "latency_ms": 39.76
+            "latency_ms": 37.68
           },
           {
             "id": "h16",
@@ -2559,7 +2559,7 @@
               "architecture/settlement-worker.md",
               "runbooks/queue-backlog.md"
             ],
-            "latency_ms": 37.2
+            "latency_ms": 36.37
           },
           {
             "id": "h17",
@@ -2573,7 +2573,7 @@
               "troubleshooting/postgres-troubleshooting.md",
               "architecture/ledger-service.md"
             ],
-            "latency_ms": 36.5
+            "latency_ms": 42.13
           },
           {
             "id": "h18",
@@ -2587,7 +2587,7 @@
               "runbooks/downstream-timeouts.md",
               "errors/error-codes.json"
             ],
-            "latency_ms": 43.57
+            "latency_ms": 37.74
           },
           {
             "id": "h19",
@@ -2601,7 +2601,7 @@
               "troubleshooting/postgres-troubleshooting.md",
               "deployment/database-migration-policy.md"
             ],
-            "latency_ms": 39.95
+            "latency_ms": 40.41
           },
           {
             "id": "h20",
@@ -2615,7 +2615,7 @@
               "incidents/2026-02-03-connection-pool-exhaustion.md",
               "errors/error-codes.json"
             ],
-            "latency_ms": 39.62
+            "latency_ms": 37.34
           },
           {
             "id": "h21",
@@ -2629,7 +2629,7 @@
               "runbooks/settlement-invalid-payloads.md",
               "architecture/settlement-worker.md"
             ],
-            "latency_ms": 40.08
+            "latency_ms": 38.94
           },
           {
             "id": "h22",
@@ -2643,7 +2643,7 @@
               "architecture/ledger-service.md",
               "incidents/2025-08-14-ledger-column-drop.md"
             ],
-            "latency_ms": 40.12
+            "latency_ms": 41.12
           },
           {
             "id": "h23",
@@ -2657,7 +2657,7 @@
               "runbooks/db-connection-pool-exhaustion.md",
               "runbooks/schema-migration-rollback.md"
             ],
-            "latency_ms": 39.38
+            "latency_ms": 38.34
           },
           {
             "id": "h24",
@@ -2671,7 +2671,7 @@
               "incidents/2025-08-14-ledger-column-drop.md",
               "runbooks/settlement-invalid-payloads.md"
             ],
-            "latency_ms": 37.97
+            "latency_ms": 38.71
           },
           {
             "id": "h25",
@@ -2685,7 +2685,7 @@
               "runbooks/queue-backlog.md",
               "runbooks/settlement-invalid-payloads.md"
             ],
-            "latency_ms": 37.53
+            "latency_ms": 37.84
           },
           {
             "id": "h26",
@@ -2699,7 +2699,7 @@
               "architecture/payment-platform-overview.md",
               "architecture/service-dependency-map.md"
             ],
-            "latency_ms": 41.51
+            "latency_ms": 39.33
           },
           {
             "id": "h27",
@@ -2713,7 +2713,7 @@
               "errors/error-codes.json",
               "runbooks/downstream-timeouts.md"
             ],
-            "latency_ms": 37.86
+            "latency_ms": 38.02
           },
           {
             "id": "h28",
@@ -2727,7 +2727,7 @@
               "incidents/2025-08-14-ledger-column-drop.md",
               "incidents/2026-02-03-connection-pool-exhaustion.md"
             ],
-            "latency_ms": 43.38
+            "latency_ms": 43.45
           },
           {
             "id": "h29",
@@ -2741,7 +2741,7 @@
               "incidents/2026-02-03-connection-pool-exhaustion.md",
               "troubleshooting/postgres-troubleshooting.md"
             ],
-            "latency_ms": 35.83
+            "latency_ms": 36.25
           },
           {
             "id": "h30",
@@ -2755,7 +2755,7 @@
               "incidents/2026-07-09-fx-provider-latency.md",
               "incidents/2025-08-14-ledger-column-drop.md"
             ],
-            "latency_ms": 36.61
+            "latency_ms": 37.83
           }
         ],
         "misses_at_5": []
@@ -2787,7 +2787,7 @@
         "hit": 1.0,
         "doc_recall": 0.9778,
         "runbook_path_recall": 0.7889,
-        "mrr": 0.6853,
+        "mrr": 0.7714,
         "precision": 0.4941,
         "passages": 9.5,
         "excerpt_chars": 343.8708
@@ -2797,7 +2797,7 @@
           "hit": 1.0,
           "doc_recall": 1.0,
           "runbook_path_recall": 0.9,
-          "mrr": 0.7,
+          "mrr": 0.7667,
           "precision": 0.4752,
           "passages": 9.5333,
           "excerpt_chars": 345.2206
@@ -2806,7 +2806,7 @@
           "hit": 1.0,
           "doc_recall": 0.9556,
           "runbook_path_recall": 0.6778,
-          "mrr": 0.6706,
+          "mrr": 0.7762,
           "precision": 0.513,
           "passages": 9.4667,
           "excerpt_chars": 342.5211
@@ -2815,8 +2815,8 @@
       "non_current_passages": 0,
       "excerpt_truncated_passages": 31,
       "latency": {
-        "p50_ms": 48.64,
-        "p95_ms": 83.06
+        "p50_ms": 46.72,
+        "p95_ms": 103.78
       },
       "per_question": [
         {
@@ -2844,15 +2844,15 @@
           "hit": true,
           "doc_recall": 1.0,
           "runbook_path_recall": 1.0,
-          "mrr": 0.5,
+          "mrr": 1.0,
           "precision": 0.2727272727272727,
           "non_current_passages": 0,
           "excerpt_chars": 356.1818,
           "excerpt_truncated": 1,
           "top3": [
-            "incidents/2025-08-14-ledger-column-drop.md",
             "errors/error-codes.json",
-            "incidents/2025-08-14-ledger-column-drop.md"
+            "incidents/2025-08-14-ledger-column-drop.md",
+            "architecture/transaction-api.md"
           ]
         },
         {
@@ -2862,15 +2862,15 @@
           "hit": true,
           "doc_recall": 1.0,
           "runbook_path_recall": 1.0,
-          "mrr": 1.0,
+          "mrr": 0.5,
           "precision": 0.6,
           "non_current_passages": 0,
           "excerpt_chars": 342.3,
           "excerpt_truncated": 0,
           "top3": [
-            "deployment/database-migration-policy.md",
             "incidents/2025-08-14-ledger-column-drop.md",
-            "architecture/ledger-service.md"
+            "deployment/database-migration-policy.md",
+            "incidents/2025-08-14-ledger-column-drop.md"
           ]
         },
         {
@@ -2888,7 +2888,7 @@
           "top3": [
             "incidents/2025-08-14-ledger-column-drop.md",
             "architecture/payment-platform-overview.md",
-            "incidents/2025-08-14-ledger-column-drop.md"
+            "runbooks/high-5xx-error-rate.md"
           ]
         },
         {
@@ -2922,8 +2922,8 @@
           "excerpt_chars": 348.1111,
           "excerpt_truncated": 0,
           "top3": [
-            "incidents/2026-02-03-connection-pool-exhaustion.md",
             "runbooks/db-connection-pool-exhaustion.md",
+            "incidents/2026-02-03-connection-pool-exhaustion.md",
             "runbooks/db-connection-pool-exhaustion.md"
           ]
         },
@@ -2940,9 +2940,9 @@
           "excerpt_chars": 371.625,
           "excerpt_truncated": 2,
           "top3": [
-            "errors/error-codes.json",
             "incidents/2026-05-21-settlement-poison-messages.md",
-            "runbooks/settlement-invalid-payloads.md"
+            "errors/error-codes.json",
+            "incidents/2026-05-21-settlement-poison-messages.md"
           ]
         },
         {
@@ -2958,8 +2958,8 @@
           "excerpt_chars": 354.625,
           "excerpt_truncated": 2,
           "top3": [
-            "runbooks/settlement-invalid-payloads.md",
             "incidents/2026-05-21-settlement-poison-messages.md",
+            "runbooks/settlement-invalid-payloads.md",
             "incidents/2026-05-21-settlement-poison-messages.md"
           ]
         },
@@ -2976,9 +2976,9 @@
           "excerpt_chars": 372.0,
           "excerpt_truncated": 2,
           "top3": [
-            "errors/error-codes.json",
             "incidents/2026-07-09-fx-provider-latency.md",
-            "runbooks/downstream-timeouts.md"
+            "errors/error-codes.json",
+            "incidents/2026-07-09-fx-provider-latency.md"
           ]
         },
         {
@@ -3024,15 +3024,15 @@
           "hit": true,
           "doc_recall": 1.0,
           "runbook_path_recall": 1.0,
-          "mrr": 0.25,
+          "mrr": 0.3333333333333333,
           "precision": 0.375,
           "non_current_passages": 0,
           "excerpt_chars": 366.0,
           "excerpt_truncated": 2,
           "top3": [
-            "runbooks/settlement-invalid-payloads.md",
             "incidents/2026-05-21-settlement-poison-messages.md",
-            "incidents/2026-05-21-settlement-poison-messages.md"
+            "runbooks/settlement-invalid-payloads.md",
+            "architecture/settlement-worker.md"
           ]
         },
         {
@@ -3078,14 +3078,14 @@
           "hit": true,
           "doc_recall": 1.0,
           "runbook_path_recall": 1.0,
-          "mrr": 0.5,
+          "mrr": 1.0,
           "precision": 0.6363636363636364,
           "non_current_passages": 0,
           "excerpt_chars": 370.0,
           "excerpt_truncated": 0,
           "top3": [
-            "incidents/2025-08-14-ledger-column-drop.md",
             "deployment/deployment-procedure.md",
+            "incidents/2025-08-14-ledger-column-drop.md",
             "incidents/2025-08-14-ledger-column-drop.md"
           ]
         },
@@ -3096,15 +3096,15 @@
           "hit": true,
           "doc_recall": 1.0,
           "runbook_path_recall": 1.0,
-          "mrr": 0.5,
+          "mrr": 1.0,
           "precision": 0.6363636363636364,
           "non_current_passages": 0,
           "excerpt_chars": 309.5455,
           "excerpt_truncated": 1,
           "top3": [
-            "incidents/2026-05-21-settlement-poison-messages.md",
             "deployment/deployment-procedure.md",
-            "incidents/2025-08-14-ledger-column-drop.md"
+            "incidents/2026-05-21-settlement-poison-messages.md",
+            "runbooks/high-5xx-error-rate.md"
           ]
         },
         {
@@ -3114,15 +3114,15 @@
           "hit": true,
           "doc_recall": 0.6666666666666666,
           "runbook_path_recall": 0.6666666666666666,
-          "mrr": 0.5,
+          "mrr": 1.0,
           "precision": 0.625,
           "non_current_passages": 0,
           "excerpt_chars": 308.625,
           "excerpt_truncated": 1,
           "top3": [
-            "incidents/2026-02-03-connection-pool-exhaustion.md",
             "architecture/transaction-api.md",
-            "architecture/transaction-api.md"
+            "incidents/2026-02-03-connection-pool-exhaustion.md",
+            "incidents/2026-05-21-settlement-poison-messages.md"
           ]
         },
         {
@@ -3132,14 +3132,14 @@
           "hit": true,
           "doc_recall": 1.0,
           "runbook_path_recall": 1.0,
-          "mrr": 0.5,
+          "mrr": 1.0,
           "precision": 0.25,
           "non_current_passages": 0,
           "excerpt_chars": 370.5,
           "excerpt_truncated": 1,
           "top3": [
-            "incidents/2026-07-09-fx-provider-latency.md",
             "architecture/service-dependency-map.md",
+            "incidents/2026-07-09-fx-provider-latency.md",
             "incidents/2026-07-09-fx-provider-latency.md"
           ]
         },
@@ -3186,14 +3186,14 @@
           "hit": true,
           "doc_recall": 1.0,
           "runbook_path_recall": 1.0,
-          "mrr": 1.0,
+          "mrr": 0.5,
           "precision": 0.36363636363636365,
           "non_current_passages": 0,
           "excerpt_chars": 282.3636,
           "excerpt_truncated": 0,
           "top3": [
-            "troubleshooting/postgres-troubleshooting.md",
             "incidents/2025-08-14-ledger-column-drop.md",
+            "troubleshooting/postgres-troubleshooting.md",
             "troubleshooting/postgres-troubleshooting.md"
           ]
         },
@@ -3230,7 +3230,7 @@
           "top3": [
             "incidents/2025-08-14-ledger-column-drop.md",
             "architecture/payment-platform-overview.md",
-            "incidents/2025-08-14-ledger-column-drop.md"
+            "architecture/payment-platform-overview.md"
           ]
         },
         {
@@ -3258,14 +3258,14 @@
           "hit": true,
           "doc_recall": 1.0,
           "runbook_path_recall": 0.0,
-          "mrr": 0.5,
+          "mrr": 1.0,
           "precision": 0.3,
           "non_current_passages": 0,
           "excerpt_chars": 367.4,
           "excerpt_truncated": 1,
           "top3": [
-            "runbooks/db-connection-pool-exhaustion.md",
             "incidents/2026-02-03-connection-pool-exhaustion.md",
+            "runbooks/db-connection-pool-exhaustion.md",
             "runbooks/db-connection-pool-exhaustion.md"
           ]
         },
@@ -3294,15 +3294,15 @@
           "hit": true,
           "doc_recall": 1.0,
           "runbook_path_recall": 1.0,
-          "mrr": 0.5,
+          "mrr": 1.0,
           "precision": 0.5,
           "non_current_passages": 0,
           "excerpt_chars": 312.125,
           "excerpt_truncated": 1,
           "top3": [
-            "incidents/2026-02-03-connection-pool-exhaustion.md",
             "architecture/ledger-service.md",
-            "architecture/ledger-service.md"
+            "incidents/2026-02-03-connection-pool-exhaustion.md",
+            "incidents/2026-02-03-connection-pool-exhaustion.md"
           ]
         },
         {
@@ -3338,7 +3338,7 @@
           "top3": [
             "incidents/2026-05-21-settlement-poison-messages.md",
             "runbooks/settlement-invalid-payloads.md",
-            "runbooks/settlement-invalid-payloads.md"
+            "incidents/2026-05-21-settlement-poison-messages.md"
           ]
         },
         {
@@ -3386,7 +3386,7 @@
         "hit": 1.0,
         "doc_recall": 0.9556,
         "runbook_path_recall": 0.8222,
-        "mrr": 0.5878,
+        "mrr": 0.6212,
         "precision": 0.4152,
         "passages": 9.2333,
         "excerpt_chars": 349.9358
@@ -3396,7 +3396,7 @@
           "hit": 1.0,
           "doc_recall": 1.0,
           "runbook_path_recall": 0.8889,
-          "mrr": 0.7778,
+          "mrr": 0.7222,
           "precision": 0.5072,
           "passages": 9.6667,
           "excerpt_chars": 346.7157
@@ -3405,7 +3405,7 @@
           "hit": 1.0,
           "doc_recall": 0.9365,
           "runbook_path_recall": 0.7937,
-          "mrr": 0.5064,
+          "mrr": 0.5778,
           "precision": 0.3757,
           "passages": 9.0476,
           "excerpt_chars": 351.3158
@@ -3414,8 +3414,8 @@
       "non_current_passages": 0,
       "excerpt_truncated_passages": 30,
       "latency": {
-        "p50_ms": 51.48,
-        "p95_ms": 62.25
+        "p50_ms": 47.74,
+        "p95_ms": 55.44
       },
       "per_question": [
         {
@@ -3425,14 +3425,14 @@
           "hit": true,
           "doc_recall": 1.0,
           "runbook_path_recall": 1.0,
-          "mrr": 0.2,
+          "mrr": 0.16666666666666666,
           "precision": 0.45454545454545453,
           "non_current_passages": 0,
           "excerpt_chars": 344.0909,
           "excerpt_truncated": 0,
           "top3": [
-            "incidents/2026-02-03-connection-pool-exhaustion.md",
             "architecture/ledger-service.md",
+            "incidents/2026-02-03-connection-pool-exhaustion.md",
             "architecture/ledger-service.md"
           ]
         },
@@ -3443,14 +3443,14 @@
           "hit": true,
           "doc_recall": 1.0,
           "runbook_path_recall": 1.0,
-          "mrr": 0.5,
+          "mrr": 1.0,
           "precision": 0.6666666666666666,
           "non_current_passages": 0,
           "excerpt_chars": 348.8889,
           "excerpt_truncated": 0,
           "top3": [
-            "incidents/2026-02-03-connection-pool-exhaustion.md",
             "architecture/ledger-service.md",
+            "incidents/2026-02-03-connection-pool-exhaustion.md",
             "runbooks/db-connection-pool-exhaustion.md"
           ]
         },
@@ -3485,8 +3485,8 @@
           "excerpt_chars": 371.625,
           "excerpt_truncated": 2,
           "top3": [
-            "incidents/2026-05-21-settlement-poison-messages.md",
             "architecture/settlement-worker.md",
+            "incidents/2026-05-21-settlement-poison-messages.md",
             "incidents/2026-05-21-settlement-poison-messages.md"
           ]
         },
@@ -3557,8 +3557,8 @@
           "excerpt_chars": 359.0,
           "excerpt_truncated": 2,
           "top3": [
-            "runbooks/downstream-timeouts.md",
             "incidents/2026-07-09-fx-provider-latency.md",
+            "runbooks/downstream-timeouts.md",
             "errors/error-codes.json"
           ]
         },
@@ -3569,14 +3569,14 @@
           "hit": true,
           "doc_recall": 1.0,
           "runbook_path_recall": 1.0,
-          "mrr": 1.0,
+          "mrr": 0.5,
           "precision": 0.2222222222222222,
           "non_current_passages": 0,
           "excerpt_chars": 386.4444,
           "excerpt_truncated": 1,
           "top3": [
-            "runbooks/downstream-timeouts.md",
             "incidents/2025-08-14-ledger-column-drop.md",
+            "runbooks/downstream-timeouts.md",
             "runbooks/downstream-timeouts.md"
           ]
         },
@@ -3587,14 +3587,14 @@
           "hit": true,
           "doc_recall": 1.0,
           "runbook_path_recall": 1.0,
-          "mrr": 1.0,
+          "mrr": 0.5,
           "precision": 0.6363636363636364,
           "non_current_passages": 0,
           "excerpt_chars": 349.2727,
           "excerpt_truncated": 1,
           "top3": [
-            "deployment/database-migration-policy.md",
             "incidents/2025-08-14-ledger-column-drop.md",
+            "deployment/database-migration-policy.md",
             "incidents/2025-08-14-ledger-column-drop.md"
           ]
         },
@@ -3631,7 +3631,7 @@
           "top3": [
             "incidents/2025-08-14-ledger-column-drop.md",
             "architecture/payment-platform-overview.md",
-            "incidents/2026-07-09-fx-provider-latency.md"
+            "architecture/payment-platform-overview.md"
           ]
         },
         {
@@ -3641,14 +3641,14 @@
           "hit": true,
           "doc_recall": 1.0,
           "runbook_path_recall": 1.0,
-          "mrr": 1.0,
+          "mrr": 0.5,
           "precision": 0.6363636363636364,
           "non_current_passages": 0,
           "excerpt_chars": 332.1818,
           "excerpt_truncated": 0,
           "top3": [
-            "errors/error-codes.json",
             "incidents/2026-02-03-connection-pool-exhaustion.md",
+            "errors/error-codes.json",
             "architecture/ledger-service.md"
           ]
         },
@@ -3685,7 +3685,7 @@
           "top3": [
             "incidents/2026-05-21-settlement-poison-messages.md",
             "architecture/settlement-worker.md",
-            "errors/error-codes.json"
+            "incidents/2026-05-21-settlement-poison-messages.md"
           ]
         },
         {
@@ -3703,7 +3703,7 @@
           "top3": [
             "incidents/2026-05-21-settlement-poison-messages.md",
             "runbooks/settlement-invalid-payloads.md",
-            "incidents/2026-05-21-settlement-poison-messages.md"
+            "architecture/settlement-worker.md"
           ]
         },
         {
@@ -3713,14 +3713,14 @@
           "hit": true,
           "doc_recall": 1.0,
           "runbook_path_recall": 1.0,
-          "mrr": 1.0,
+          "mrr": 0.5,
           "precision": 0.5,
           "non_current_passages": 0,
           "excerpt_chars": 332.3,
           "excerpt_truncated": 0,
           "top3": [
-            "runbooks/db-connection-pool-exhaustion.md",
             "incidents/2026-02-03-connection-pool-exhaustion.md",
+            "runbooks/db-connection-pool-exhaustion.md",
             "runbooks/db-connection-pool-exhaustion.md"
           ]
         },
@@ -3737,8 +3737,8 @@
           "excerpt_chars": 359.0,
           "excerpt_truncated": 2,
           "top3": [
-            "runbooks/downstream-timeouts.md",
             "incidents/2026-07-09-fx-provider-latency.md",
+            "runbooks/downstream-timeouts.md",
             "errors/error-codes.json"
           ]
         },
@@ -3785,14 +3785,14 @@
           "hit": true,
           "doc_recall": 1.0,
           "runbook_path_recall": 0.0,
-          "mrr": 0.5,
+          "mrr": 1.0,
           "precision": 0.375,
           "non_current_passages": 0,
           "excerpt_chars": 354.625,
           "excerpt_truncated": 2,
           "top3": [
-            "runbooks/settlement-invalid-payloads.md",
             "incidents/2026-05-21-settlement-poison-messages.md",
+            "runbooks/settlement-invalid-payloads.md",
             "incidents/2026-05-21-settlement-poison-messages.md"
           ]
         },
@@ -3803,15 +3803,15 @@
           "hit": true,
           "doc_recall": 1.0,
           "runbook_path_recall": 1.0,
-          "mrr": 0.5,
+          "mrr": 1.0,
           "precision": 0.3333333333333333,
           "non_current_passages": 0,
           "excerpt_chars": 355.1667,
           "excerpt_truncated": 1,
           "top3": [
-            "incidents/2026-02-03-connection-pool-exhaustion.md",
             "architecture/ledger-service.md",
-            "incidents/2025-08-14-ledger-column-drop.md"
+            "incidents/2026-02-03-connection-pool-exhaustion.md",
+            "architecture/ledger-service.md"
           ]
         },
         {
@@ -3839,15 +3839,15 @@
           "hit": true,
           "doc_recall": 1.0,
           "runbook_path_recall": 1.0,
-          "mrr": 0.5,
+          "mrr": 1.0,
           "precision": 0.3333333333333333,
           "non_current_passages": 0,
           "excerpt_chars": 378.0,
           "excerpt_truncated": 1,
           "top3": [
-            "incidents/2025-08-14-ledger-column-drop.md",
             "deployment/deployment-procedure.md",
-            "incidents/2025-08-14-ledger-column-drop.md"
+            "incidents/2025-08-14-ledger-column-drop.md",
+            "deployment/deployment-procedure.md"
           ]
         },
         {
@@ -3857,14 +3857,14 @@
           "hit": true,
           "doc_recall": 1.0,
           "runbook_path_recall": 1.0,
-          "mrr": 0.5,
+          "mrr": 1.0,
           "precision": 0.375,
           "non_current_passages": 0,
           "excerpt_chars": 330.5,
           "excerpt_truncated": 1,
           "top3": [
-            "incidents/2026-05-21-settlement-poison-messages.md",
             "architecture/settlement-worker.md",
+            "incidents/2026-05-21-settlement-poison-messages.md",
             "incidents/2026-05-21-settlement-poison-messages.md"
           ]
         },
@@ -3883,7 +3883,7 @@
           "top3": [
             "incidents/2026-02-03-connection-pool-exhaustion.md",
             "architecture/transaction-api.md",
-            "architecture/transaction-api.md"
+            "incidents/2026-05-21-settlement-poison-messages.md"
           ]
         },
         {
@@ -3893,14 +3893,14 @@
           "hit": true,
           "doc_recall": 1.0,
           "runbook_path_recall": 1.0,
-          "mrr": 0.5,
+          "mrr": 1.0,
           "precision": 0.3333333333333333,
           "non_current_passages": 0,
           "excerpt_chars": 358.5556,
           "excerpt_truncated": 2,
           "top3": [
-            "incidents/2026-07-09-fx-provider-latency.md",
             "errors/error-codes.json",
+            "incidents/2026-07-09-fx-provider-latency.md",
             "incidents/2026-07-09-fx-provider-latency.md"
           ]
         },
@@ -3917,8 +3917,8 @@
           "excerpt_chars": 309.875,
           "excerpt_truncated": 0,
           "top3": [
-            "incidents/2026-02-03-connection-pool-exhaustion.md",
             "architecture/transaction-api.md",
+            "incidents/2026-02-03-connection-pool-exhaustion.md",
             "incidents/2025-08-14-ledger-column-drop.md"
           ]
         },
@@ -3947,15 +3947,15 @@
           "hit": true,
           "doc_recall": 1.0,
           "runbook_path_recall": 1.0,
-          "mrr": 0.16666666666666666,
+          "mrr": 0.2,
           "precision": 0.25,
           "non_current_passages": 0,
           "excerpt_chars": 336.75,
           "excerpt_truncated": 1,
           "top3": [
-            "incidents/2026-07-09-fx-provider-latency.md",
             "architecture/payment-platform-overview.md",
-            "architecture/payment-platform-overview.md"
+            "incidents/2026-07-09-fx-provider-latency.md",
+            "incidents/2026-07-09-fx-provider-latency.md"
           ]
         }
       ],

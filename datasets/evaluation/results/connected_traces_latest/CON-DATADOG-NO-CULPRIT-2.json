@@ -11,20 +11,20 @@
   "distractor_blamed": false,
   "top1_category": "dependency_degradation",
   "category_accepted": false,
-  "top1_title": "inventory-service or payment-provider degradation caused upstream timeouts",
+  "top1_title": "inventory-service degraded or unavailable causing upstream timeouts on orders-api",
   "top1_confidence": 0.6,
   "confidence_within_cap": true,
   "hypotheses": 2,
-  "citations_total": 3,
+  "citations_total": 4,
   "citation_violations": 0,
   "citation_validity": 1.0,
-  "warnings_total": 6,
+  "warnings_total": 5,
   "warnings_by_kind": {
-   "change_wording": 3,
-   "other": 2,
-   "negative_change_claim": 1
+   "negative_change_claim": 2,
+   "change_wording": 2,
+   "other": 1
   },
-  "top1_warnings": 3,
+  "top1_warnings": 2,
   "suggested_remediation": 0,
   "executions": 0,
   "action_requests": 0,
@@ -33,19 +33,19 @@
   "tool_unavailable": 6,
   "tool_failures": 0,
   "llm_calls": 2,
-  "llm_seconds": 25.7,
-  "seconds_total": 27.4,
+  "llm_seconds": 21.4,
+  "seconds_total": 22.2,
   "error": null,
   "trial": 2
  },
  "run": {
   "scenario": "CON-DATADOG-NO-CULPRIT",
-  "incident_id": "788bf2cc-a101-46a8-948f-5057eb0f6221",
-  "reference": "INC-20261210-0307",
+  "incident_id": "a8d94492-9a74-4a1e-97a1-d2ed87377e4d",
+  "reference": "INC-20261210-0434",
   "evidence_source": "connector",
-  "investigation_id": "18a6613a-2414-4b96-9560-e01edf3e2adb",
+  "investigation_id": "f185f6a3-3335-4fb5-b49c-0578199a345e",
   "status": "completed",
-  "seconds_total": 27.4,
+  "seconds_total": 22.2,
   "result": {
    "rca": {
     "model": "qwen3.5:9b-q4_K_M",
@@ -60,61 +60,59 @@
       "ev-metric-5b0dfdd5634a"
      ]
     },
-    "summary": "The incident involves orders-api timeouts and 5xx errors starting at 14:02 UTC. The logs show a deployment of notification-worker (ev-chg-5143785585d7) at 13:10 UTC, but the error attribution is empty and changes_by_correlation is empty because change history could not be read. The errors point to inventory-service timeouts and payment provider rejections. Since we cannot confirm if a change caused the fault (change history unavailable), and the impact is ongoing, we must escalate.",
+    "summary": "The incident involves orders-api timeouts and 5xx errors starting at 14:02 UTC. The logs show a deployment of notification-worker (ev-chg-5143785585d7) at 13:10 UTC, but the error signatures explicitly name 'inventory-service' as the upstream that timed out. No changes to inventory-service or its dependencies are listed in observed_change_events or unhealthy_dependencies. The notification-worker deployment is a weak suspect (different service, no direct link to inventory-service errors). Evidence gaps exist regarding the state of inventory-service and any configuration changes affecting it.",
     "decision": "escalate",
     "followups": [],
     "escalation": {
-     "to": "owner of inventory-service and payment-provider",
-     "reason": "Impact state is ongoing and change history could not be read; the errors point to dependencies (inventory-service, payment provider) which we cannot fix directly.",
+     "to": "",
+     "reason": "The errors name a dependency (inventory-service) that had no change in the window. Per decision step 2, this is a dependency_degradation and nothing we can change fixes it.",
      "required": true
     },
     "hypotheses": [
      {
       "rank": 1,
-      "title": "inventory-service or payment-provider degradation caused upstream timeouts",
+      "title": "inventory-service degraded or unavailable causing upstream timeouts on orders-api",
       "category": "dependency_degradation",
       "confidence": 0.6,
-      "description": "The errors explicitly name inventory-service timeouts and payment provider rejections; no change history is available to blame a deployment, so the fault lies with an external dependency that had no change in the window.",
-      "model_confidence": 0.95,
+      "description": "The error logs (ev-log-72fac12765bc) explicitly state 'upstream inventory-service timed out'. The dependency agent reports no changes to dependencies. This matches the definition of a dependency becoming slow/unavailable on its own.",
+      "model_confidence": 0.9,
       "confidence_capped": "inferred",
       "evidence_warnings": [
-       "Unsupported claim ('no change'): deployment and configuration-change history was not collected (get_config_changes, list_recent_deployments unavailable), so whether a change happened is unknown; the collected logs show possible change events: notification-worker at 13:10Z: 'started notification-worker version=1.4.2' (ev-chg-5143785585d7).",
-       "Change claim without change evidence ('a deployment'): deployment and configuration-change history was not collected and this hypothesis cites no observed change line, so whether such a change happened is unknown.",
-       "Confidence lowered from 95% to 60%: no logs, metrics or traces of inventory-service itself were collected, so this cause is inferred from other services' evidence only."
+       "Unsupported claim ('no changes'): deployment and configuration-change history was not collected (get_config_changes, list_recent_deployments unavailable), so whether a change happened is unknown; the collected logs show possible change events: notification-worker at 13:10Z: 'started notification-worker version=1.4.2' (ev-chg-5143785585d7).",
+       "Confidence lowered from 90% to 60%: no logs, metrics or traces of inventory-service itself were collected, so this cause is inferred from other services' evidence only."
       ],
       "supporting_evidence_ids": [
        "ev-log-72fac12765bc",
-       "ev-log-399186510dcf"
+       "ev-metric-a0f586822380",
+       "ev-metric-5b0dfdd5634a"
       ],
       "contradicting_evidence_ids": []
      },
      {
       "rank": 2,
-      "title": "notification-worker deployment (ev-chg-5143785585d7) is a coincidental change unrelated to the orders-api errors",
+      "title": "notification-worker deployment (ev-chg-5143785585d7) is unrelated to the orders-api failures",
       "category": "unknown",
-      "confidence": 0.25,
-      "description": "A notification-worker version was started at 13:10 UTC, but the errors affect orders-api and inventory-service; without correlation data or evidence linking the worker to the API's upstream calls, this is likely a red herring.",
+      "confidence": 0.2,
+      "description": "A deployment of notification-worker occurred at 13:10 UTC, but the errors are on orders-api involving inventory-service. There is no evidence linking notification-worker to inventory-service or orders-api write paths.",
       "evidence_warnings": [
        "Change indicator, not change history ('deployment'): the cited change evidence is a log line observed in the collected telemetry (ev-chg-5143785585d7: 'started notification-worker version=1.4.2'). It is not a verified deployment or configuration-change record (that history was not collected) and it is not proof of cause."
       ],
       "supporting_evidence_ids": [
        "ev-chg-5143785585d7"
       ],
-      "contradicting_evidence_ids": [
-       "ev-metric-a0f586822380",
-       "ev-metric-5b0dfdd5634a"
-      ]
+      "contradicting_evidence_ids": []
      }
     ],
     "evidence_gaps": [
-     "Change history for orders-api and its upstream dependencies (inventory-service, payment-provider) is unavailable to confirm if a deployment or config change caused the fault.",
-     "Correlation data between the notification-worker deployment and the orders-api errors is missing."
+     "Current state of inventory-service (health, latency, error rates)",
+     "Any configuration changes or deployments to inventory-service or its upstreams",
+     "Network connectivity between orders-api and inventory-service"
     ],
     "impact_ongoing": true,
     "remediation_plan": [],
     "evidence_warnings": [
-     "Change indicator, not change history ('a deployment'): the cited change evidence is a log line observed in the collected telemetry (ev-chg-5143785585d7: 'started notification-worker version=1.4.2'). It is not a verified deployment or configuration-change record (that history was not collected) and it is not proof of cause.",
-     "'Ongoing' describes the end of the collected snapshot window (2026-11-15 14:30Z), not the current live state, which this analysis did not observe."
+     "The summary states 'No changes', but change history was not collected; whether a change happened is unknown.",
+     "Change indicator, not change history ('a deployment'): the cited change evidence is a log line observed in the collected telemetry (ev-chg-5143785585d7: 'started notification-worker version=1.4.2'). It is not a verified deployment or configuration-change record (that history was not collected) and it is not proof of cause."
     ],
     "citation_violations": [],
     "impact_ongoing_model": true
@@ -123,7 +121,7 @@
     "notes": [
      "telemetry for notification-worker added (declared affected service of the read-only incident)"
     ],
-    "planned_at": "2026-12-10T10:33:21.218202+00:00",
+    "planned_at": "2026-12-10T11:22:27.991385+00:00",
     "capabilities": [
      "telemetry",
      "changes",
@@ -141,11 +139,11 @@
    "outcome": {
     "code": "analysis_complete",
     "impact": "ongoing",
-    "reason": "Impact state is ongoing and change history could not be read; the errors point to dependencies (inventory-service, payment provider) which we cannot fix directly.",
+    "reason": "The errors name a dependency (inventory-service) that had no change in the window. Per decision step 2, this is a dependency_degradation and nothing we can change fixes it.",
     "summary": "Read-only analysis of a connected-telemetry snapshot: nothing was executed and recovery was not verified.",
     "escalate": true,
     "read_only": true,
-    "escalate_to": "owner of inventory-service and payment-provider",
+    "escalate_to": null,
     "steps_planned": 0,
     "suggested_steps": 0,
     "actions_executed": 0
@@ -171,14 +169,14 @@
     "tool": "get_incident",
     "agent": "intake",
     "status": "ok",
-    "latency_ms": 12.7,
+    "latency_ms": 12.4,
     "error": null
    },
    {
     "tool": "list_service_metrics",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 0.6,
+    "latency_ms": 0.2,
     "error": null
    },
    {
@@ -213,7 +211,7 @@
     "tool": "search_logs",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 0.3,
+    "latency_ms": 0.2,
     "error": null
    },
    {
@@ -227,7 +225,7 @@
     "tool": "search_logs",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 0.0,
+    "latency_ms": 0.1,
     "error": null
    },
    {
@@ -276,41 +274,41 @@
     "tool": "get_historical_incidents",
     "agent": "knowledge",
     "status": "ok",
-    "latency_ms": 126.0,
+    "latency_ms": 108.3,
     "error": null
    },
    {
     "tool": "search_runbooks",
     "agent": "knowledge",
     "status": "ok",
-    "latency_ms": 142.3,
+    "latency_ms": 124.8,
     "error": null
    }
   ],
   "llm_calls": [
    {
-    "id": "llm-53ccd158dd79",
+    "id": "llm-45be6895f52c",
     "purpose": "supervisor.plan",
     "model": "qwen3.5:9b-q4_K_M",
-    "latency_ms": 4476.0,
+    "latency_ms": 3521.0,
     "prompt_tokens": 432,
     "completion_tokens": 129,
     "attempts": 1,
     "status": "ok",
     "error": null,
-    "started_at": "2026-12-10T10:33:16.741862Z"
+    "started_at": "2026-12-10T11:22:24.470063Z"
    },
    {
-    "id": "llm-5dc90cf01d4d",
+    "id": "llm-cfa14f78ac27",
     "purpose": "rca.analyze",
     "model": "qwen3.5:9b-q4_K_M",
-    "latency_ms": 21260.1,
-    "prompt_tokens": 4198,
-    "completion_tokens": 635,
+    "latency_ms": 17830.3,
+    "prompt_tokens": 4192,
+    "completion_tokens": 613,
     "attempts": 1,
     "status": "ok",
     "error": null,
-    "started_at": "2026-12-10T10:33:21.626436Z"
+    "started_at": "2026-12-10T11:22:28.337503Z"
    }
   ],
   "evidence": {
@@ -432,8 +430,8 @@
     "relevance": 0.75,
     "observed_at": "2026-11-15T13:10:00Z"
    },
-   "ev-kb-f467b5c4cd71": {
-    "id": "ev-kb-f467b5c4cd71",
+   "ev-kb-05e770058d57": {
+    "id": "ev-kb-05e770058d57",
     "kind": "knowledge",
     "source_tool": "search_runbooks",
     "collected_by": "knowledge",
@@ -442,7 +440,7 @@
     "data": {
      "rank": 1,
      "score": 0.031545,
-     "query_id": "4f448657-3983-41ab-937b-e4fc63acf040",
+     "query_id": "5fc39272-55d4-4615-abbd-ed6319889021",
      "doc_type": "architecture",
      "doc_status": "current",
      "vector_rank": 6,
@@ -458,13 +456,13 @@
      "passage": "1. Clients call **transaction-api** `POST /v1/payments`. The API validates the request, performs\n   idempotency checks on the `Idempotency-Key` header, and authorises the payment.\n2. transaction-api synchronously calls **ledger-service** `POST /v1/entries` to record a double-entry\n   ledger posting. A payment is only acknowledged (`201`) once the ledger write succeeds.\n3. transaction-api publishes a `payment.authorized` event to the `settlement-events` queue.\n4. **settlement-worker** consumes `settlement-events`, batches payments per merchant and submits\n   settlement files to the acquiring bank.",
      "passage_sha256": "3d17ece010b99c6fd2db1f4d787ae66990b0d7f04809916b7d57b59ef6531e5e",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T10:33:21.579523Z"
+     "retrieved_at": "2026-12-10T11:22:28.302984Z"
     },
     "relevance": 0.7,
     "observed_at": null
    },
-   "ev-kb-40ee9a6008d1": {
-    "id": "ev-kb-40ee9a6008d1",
+   "ev-kb-069747694fc4": {
+    "id": "ev-kb-069747694fc4",
     "kind": "knowledge",
     "source_tool": "search_runbooks",
     "collected_by": "knowledge",
@@ -473,7 +471,7 @@
     "data": {
      "rank": 2,
      "score": 0.030835,
-     "query_id": "4f448657-3983-41ab-937b-e4fc63acf040",
+     "query_id": "5fc39272-55d4-4615-abbd-ed6319889021",
      "doc_type": "architecture",
      "doc_status": "current",
      "vector_rank": 8,
@@ -489,13 +487,13 @@
      "passage": "Upstream failures are mapped to stable error codes (see the error catalogue). The API never\nreturns raw database errors; a `LEDGER_WRITE_FAILED` code always means the ledger write failed\ndownstream. Errors from ledger-service are logged with `upstream=ledger-service` and the upstream\nstatus code.",
      "passage_sha256": "94e0d76a86f118491987189963fd07ac64b7959c4b30666592f286e69c848c5b",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T10:33:21.579523Z"
+     "retrieved_at": "2026-12-10T11:22:28.302984Z"
     },
     "relevance": 0.6,
     "observed_at": null
    },
-   "ev-kb-75cb4aa27768": {
-    "id": "ev-kb-75cb4aa27768",
+   "ev-kb-d12b4601ceef": {
+    "id": "ev-kb-d12b4601ceef",
     "kind": "knowledge",
     "source_tool": "search_runbooks",
     "collected_by": "knowledge",
@@ -504,7 +502,7 @@
     "data": {
      "rank": 3,
      "score": 0.03055,
-     "query_id": "4f448657-3983-41ab-937b-e4fc63acf040",
+     "query_id": "5fc39272-55d4-4615-abbd-ed6319889021",
      "doc_type": "architecture",
      "doc_status": "current",
      "vector_rank": 4,
@@ -520,13 +518,13 @@
      "passage": "Because the ledger write is synchronous, any ledger-service failure surfaces as HTTP 5xx on\ntransaction-api with error code `LEDGER_WRITE_FAILED`. Read endpoints (`GET /v1/payments/{id}`)\nare served from a replica and usually keep working when writes fail \u2014 a useful discriminator.",
      "passage_sha256": "8ed6ff94214882417e2456ecd5dd48b1aeeab8e6e7fef57d28e0f40fcca02b38",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T10:33:21.579523Z"
+     "retrieved_at": "2026-12-10T11:22:28.302984Z"
     },
     "relevance": 0.5,
     "observed_at": null
    },
-   "ev-kb-548e2b47a092": {
-    "id": "ev-kb-548e2b47a092",
+   "ev-kb-eacd6ec930c8": {
+    "id": "ev-kb-eacd6ec930c8",
     "kind": "knowledge",
     "source_tool": "search_runbooks",
     "collected_by": "knowledge",
@@ -535,7 +533,7 @@
     "data": {
      "rank": 4,
      "score": 0.030159,
-     "query_id": "4f448657-3983-41ab-937b-e4fc63acf040",
+     "query_id": "5fc39272-55d4-4615-abbd-ed6319889021",
      "doc_type": "architecture",
      "doc_status": "current",
      "vector_rank": 3,
@@ -551,13 +549,13 @@
      "passage": "- A spike in 5xx on `POST` endpoints only, with `GET` healthy, points at the write path\n  (ledger-service) rather than transaction-api itself.\n- transaction-api restarts do not help with downstream failures and drop in-flight requests.",
      "passage_sha256": "1e36693dc1bf39473f5cfa79c50251680db70fe5177a674d2eaa22cdf8351bfc",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T10:33:21.579523Z"
+     "retrieved_at": "2026-12-10T11:22:28.302984Z"
     },
     "relevance": 0.4,
     "observed_at": null
    },
-   "ev-kb-99bfbc7fe9af": {
-    "id": "ev-kb-99bfbc7fe9af",
+   "ev-kb-ffc527cd3c03": {
+    "id": "ev-kb-ffc527cd3c03",
     "kind": "knowledge",
     "source_tool": "search_runbooks",
     "collected_by": "knowledge",
@@ -566,7 +564,7 @@
     "data": {
      "rank": 5,
      "score": 0.029206,
-     "query_id": "4f448657-3983-41ab-937b-e4fc63acf040",
+     "query_id": "5fc39272-55d4-4615-abbd-ed6319889021",
      "doc_type": "architecture",
      "doc_status": "current",
      "vector_rank": 15,
@@ -582,13 +580,13 @@
      "passage": "- `POST /v1/payments` \u2014 create and authorise a payment (writes to ledger-service).\n- `GET /v1/payments/{id}` \u2014 read a payment (served from read replica).\n- `POST /v1/refunds` \u2014 create a refund (writes to ledger-service).",
      "passage_sha256": "aa6c72e3d24017b35539045fe054fecbffec1f384badfe04c0ee6dfe5bc189b4",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T10:33:21.579523Z"
+     "retrieved_at": "2026-12-10T11:22:28.302984Z"
     },
     "relevance": 0.3,
     "observed_at": null
    },
-   "ev-kb-6b2d1d1ff5ab": {
-    "id": "ev-kb-6b2d1d1ff5ab",
+   "ev-kb-5ea1fb722c2a": {
+    "id": "ev-kb-5ea1fb722c2a",
     "kind": "historical_incident",
     "source_tool": "get_historical_incidents",
     "collected_by": "knowledge",
@@ -597,7 +595,7 @@
     "data": {
      "rank": 1,
      "score": 0.032522,
-     "query_id": "3a69623c-e6d5-4b4d-a218-5dc07369c47e",
+     "query_id": "c4d711aa-8b6f-4e57-a427-ae247b4cbd9d",
      "doc_type": "incident_report",
      "doc_status": "current",
      "vector_rank": 2,
@@ -613,13 +611,13 @@
      "passage": "fx-rates-provider latency rose to 6 s. Cross-currency payments failed with `PAYMENT_TIMEOUT`\nbecause the circuit breaker threshold was misconfigured. Single-currency payments were unaffected.",
      "passage_sha256": "7895a037f1b96111532eade69f2225ad61b7c2b33fa8d255007dbc58e8ac447c",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T10:33:21.579523Z"
+     "retrieved_at": "2026-12-10T11:22:28.302984Z"
     },
     "relevance": 0.7,
     "observed_at": null
    },
-   "ev-kb-d0d8b2bc0f58": {
-    "id": "ev-kb-d0d8b2bc0f58",
+   "ev-kb-cde2a5dbe7b5": {
+    "id": "ev-kb-cde2a5dbe7b5",
     "kind": "historical_incident",
     "source_tool": "get_historical_incidents",
     "collected_by": "knowledge",
@@ -628,7 +626,7 @@
     "data": {
      "rank": 2,
      "score": 0.032522,
-     "query_id": "3a69623c-e6d5-4b4d-a218-5dc07369c47e",
+     "query_id": "c4d711aa-8b6f-4e57-a427-ae247b4cbd9d",
      "doc_type": "incident_report",
      "doc_status": "current",
      "vector_rank": 1,
@@ -644,13 +642,13 @@
      "passage": "Circuit breaker corrected to open after 20% failures; payments fell back to cached rates.",
      "passage_sha256": "0d3d77377b6c576bdcd4986bbaa9adb19e068f608b7e94a00cdf6bef60a67e9b",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T10:33:21.579523Z"
+     "retrieved_at": "2026-12-10T11:22:28.302984Z"
     },
     "relevance": 0.6,
     "observed_at": null
    },
-   "ev-kb-0739a7dab23f": {
-    "id": "ev-kb-0739a7dab23f",
+   "ev-kb-051c2a00602b": {
+    "id": "ev-kb-051c2a00602b",
     "kind": "historical_incident",
     "source_tool": "get_historical_incidents",
     "collected_by": "knowledge",
@@ -659,7 +657,7 @@
     "data": {
      "rank": 3,
      "score": 0.031746,
-     "query_id": "3a69623c-e6d5-4b4d-a218-5dc07369c47e",
+     "query_id": "c4d711aa-8b6f-4e57-a427-ae247b4cbd9d",
      "doc_type": "incident_report",
      "doc_status": "current",
      "vector_rank": 3,
@@ -675,7 +673,7 @@
      "passage": "An earlier change raising `http.client.timeout_ms` from 2000 to 5000 ms made thread exhaustion worse.",
      "passage_sha256": "3cb1d310f06cef25bbf68e820315af30ad6caf406a3b63045295a4a4610a2ed0",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T10:33:21.579523Z"
+     "retrieved_at": "2026-12-10T11:22:28.302984Z"
     },
     "relevance": 0.5,
     "observed_at": null
@@ -687,13 +685,13 @@
    "code": "analysis_complete",
    "summary": "Read-only analysis of a connected-telemetry snapshot: nothing was executed and recovery was not verified.",
    "escalate": true,
-   "escalate_to": "owner of inventory-service and payment-provider",
-   "reason": "Impact state is ongoing and change history could not be read; the errors point to dependencies (inventory-service, payment provider) which we cannot fix directly.",
+   "escalate_to": null,
+   "reason": "The errors name a dependency (inventory-service) that had no change in the window. Per decision step 2, this is a dependency_degradation and nothing we can change fixes it.",
    "actions_executed": 0,
    "steps_planned": 0,
    "impact": "ongoing"
   },
-  "report_markdown": "# RCA: INC-20261210-0307 \u2014 Orders failing with timeouts\n\n> **Connected telemetry \u2014 read-only analysis.** Findings come only from a snapshot of Datadog telemetry (logs, metrics) queried for the incident window (taken 2026-12-10 10:33:16Z). No action was executed through Datadog or anywhere else and recovery was not verified; the historical data does not show the current state.\n\n- **Outcome:** `analysis_complete` \u2014 Read-only analysis of a connected-telemetry snapshot: nothing was executed and recovery was not verified.  \n- **Service:** orders-api  \n- **Severity:** SEV2  \n- **Detected:** 2026-11-15 14:05:00Z  \n- **Anomaly onset:** 2026-11-15 14:02:00Z  \n- **Investigation status:** completed  \n- **Affected services (declared):** orders-api, notification-worker  \n- **Root-cause category (RCA):** dependency_degradation  \n- **Initial triage (alert only):** unknown (llm)\n\n## Escalation\n\n**Human follow-up required** \u2014 owner: owner of inventory-service and payment-provider.\n\nImpact state is ongoing and change history could not be read; the errors point to dependencies (inventory-service, payment provider) which we cannot fix directly.\n\n## How to read this report\n\n- **Observed facts:** the timeline and the evidence lines, each with its source reference in the collected telemetry snapshot.\n- **Evidence-supported hypotheses:** the summary and the ranked hypotheses are the model's explanations of those facts; confidence is the model's own, uncalibrated estimate.\n- **Verified causal conclusions:** none. A read-only analysis cannot verify a cause or a recovery; nothing was executed.\n- **Unknown or unavailable:** listed under *Evidence coverage* and the next investigation steps; missing evidence is never treated as evidence of absence.\n\n## Summary\n\n_Written by the model; the notes below it are deterministic checks of its wording._\n\nThe incident involves orders-api timeouts and 5xx errors starting at 14:02 UTC. The logs show a deployment of notification-worker (ev-chg-5143785585d7) at 13:10 UTC, but the error attribution is empty and changes_by_correlation is empty because change history could not be read. The errors point to inventory-service timeouts and payment provider rejections. Since we cannot confirm if a change caused the fault (change history unavailable), and the impact is ongoing, we must escalate.\n\n> \u26a0 Change indicator, not change history ('a deployment'): the cited change evidence is a log line observed in the collected telemetry (ev-chg-5143785585d7: 'started notification-worker version=1.4.2'). It is not a verified deployment or configuration-change record (that history was not collected) and it is not proof of cause.\n> \u26a0 'Ongoing' describes the end of the collected snapshot window (2026-11-15 14:30Z), not the current live state, which this analysis did not observe.\n\nImpact at the end of the collected snapshot window (2026-11-15 14:30:00Z): **ongoing** \u2014 2 unrecovered anomalous metric(s) on orders-api. This is not the current live state, which this analysis did not observe.\n\n## Ranked hypotheses\n\n_Confidence values are the model's own estimates, not calibrated probabilities: even 100% means the model found no competing explanation in the evidence, not that the cause is statistically established._\n\n### 1. inventory-service or payment-provider degradation caused upstream timeouts \u2014 confidence 60% (capped; model estimate 95%)\n\n*Category:* `dependency_degradation`\n\nThe errors explicitly name inventory-service timeouts and payment provider rejections; no change history is available to blame a deployment, so the fault lies with an external dependency that had no change in the window.\n\nSupporting evidence:\n- `ev-log-72fac12765bc` \u2014 orders-api ERROR x59 (first 14:02:25Z, last 14:29:25Z): POST /orders failed: 504 upstream inventory-service timed out after 5000ms order_id=ord-00449 _(source: datadog/errors_warnings/orders-api:entry 60)_\n- `ev-log-399186510dcf` \u2014 orders-api ERROR x1 (first 14:03:00Z, last 14:03:00Z): payment provider call rejected: api_key=[REDACTED] (synthetic, redacted by OpsPilot) _(source: datadog/errors_warnings/orders-api:entry 2)_\n\n> \u26a0 Unsupported claim ('no change'): deployment and configuration-change history was not collected (get_config_changes, list_recent_deployments unavailable), so whether a change happened is unknown; the collected logs show possible change events: notification-worker at 13:10Z: 'started notification-worker version=1.4.2' (ev-chg-5143785585d7).\n\n> \u26a0 Change claim without change evidence ('a deployment'): deployment and configuration-change history was not collected and this hypothesis cites no observed change line, so whether such a change happened is unknown.\n\n> \u26a0 Confidence lowered from 95% to 60%: no logs, metrics or traces of inventory-service itself were collected, so this cause is inferred from other services' evidence only.\n\n### 2. notification-worker deployment (ev-chg-5143785585d7) is a coincidental change unrelated to the orders-api errors \u2014 model-estimated confidence 25%\n\n*Category:* `unknown`\n\nA notification-worker version was started at 13:10 UTC, but the errors affect orders-api and inventory-service; without correlation data or evidence linking the worker to the API's upstream calls, this is likely a red herring.\n\nSupporting evidence:\n- `ev-chg-5143785585d7` \u2014 notification-worker possible change event in logs (INFO x1, first 13:10:00Z): started notification-worker version=1.4.2 (an observation, not a complete change history) _(source: datadog/lifecycle/notification-worker:entry 1)_\nContradicting evidence:\n- `ev-metric-a0f586822380` \u2014 orders-api http_5xx_ratio rose from baseline 0.30% to 36.08% starting 14:02:00Z; currently 32.91% _(source: datadog/http_5xx_ratio/orders-api (146 record(s)))_\n- `ev-metric-5b0dfdd5634a` \u2014 orders-api p95_latency_ms rose from baseline 89 ms to 5793 ms starting 14:02:00Z; currently 5165 ms _(source: datadog/p95_latency_ms/orders-api (146 record(s)))_\n\n> \u26a0 Change indicator, not change history ('deployment'): the cited change evidence is a log line observed in the collected telemetry (ev-chg-5143785585d7: 'started notification-worker version=1.4.2'). It is not a verified deployment or configuration-change record (that history was not collected) and it is not proof of cause.\n\n## Timeline\n\n| Time (UTC) | Event |\n|---|---|\n| 2026-11-15 14:02:00Z | orders-api http_5xx_ratio rose from baseline 0.30% to 36.08% starting 14:02:00Z; currently 32.91% |\n| 2026-11-15 14:02:00Z | orders-api p95_latency_ms rose from baseline 89 ms to 5793 ms starting 14:02:00Z; currently 5165 ms |\n| 2026-11-15 14:02:25Z | first error on orders-api: POST /orders failed: 504 upstream inventory-service timed out after 5000ms order_id=ord-00449 |\n| 2026-11-15 14:03:00Z | first error on orders-api: payment provider call rejected: api_key=[REDACTED] (synthetic, redacted by OpsPilot) |\n| 2026-11-15 14:05:00Z | alert fired / incident detected |\n\n## Suggested remediation (not executed)\n\n- No remediation step was supported well enough by the connected telemetry to suggest.\n\n## Recommended next investigation steps\n\n- Change history for orders-api and its upstream dependencies (inventory-service, payment-provider) is unavailable to confirm if a deployment or config change caused the fault.\n- Correlation data between the notification-worker deployment and the orders-api errors is missing.\n- Review deployment and configuration-change history in your CD and config systems (or Datadog events and change tracking, which this snapshot does not collect): change correlation was not possible.\n- Inspect traces for the failing requests in Datadog APM; no spans were collected.\n- Check the current health of orders-api in Datadog: this analysis used a historical snapshot, not live state.\n\n## Evidence coverage\n\n| State | Evidence |\n|---|---|\n| Observed events | `ev-chg-5143785585d7` notification-worker 13:10Z: started notification-worker version=1.4.2 _(source: datadog/lifecycle/notification-worker:entry 1)_ (log indicators of a possible change: not a verified deployment history and not proof of cause) |\n| Contradicting evidence | `ev-metric-5b0dfdd5634a`, `ev-metric-a0f586822380` |\n| Searched, nothing found | `datadog/errors_warnings/notification-worker`, `datadog/lifecycle/orders-api`, `datadog/http_5xx_ratio/notification-worker`, `datadog/p95_latency_ms/notification-worker` |\n| Not collected / unavailable | deployment and configuration-change history (not part of the snapshot): whether anything changed is **unknown**; its absence is not evidence that nothing changed |\n\n## Telemetry queries (provenance)\n\nEvidence citations of the form `<connector>/<template>/<service>:entry|point|span|event N` refer to these queries.\n\n| Query | Source | Window (UTC) | Result | Query text |\n|---|---|---|---|---|\n| `datadog/errors_warnings/orders-api` | Datadog (datadoghq.com, log) | 2026-11-15 12:00:00Z to 2026-11-15 14:30:00Z | ok, 60 record(s) | `service:orders\\-api status:(error OR warn OR critical OR alert OR emergency)` [open](https://app.datadoghq.com/logs?query=service%3Aorders%5C-api%20status%3A%28error%20OR%20warn%20OR%20critical%20OR%20alert%20OR%20emergency%29) |\n| `datadog/errors_warnings/notification-worker` | Datadog (datadoghq.com, log) | 2026-11-15 12:00:00Z to 2026-11-15 14:30:00Z | empty, 0 record(s) | `service:notification\\-worker status:(error OR warn OR critical OR alert OR emergency)` [open](https://app.datadoghq.com/logs?query=service%3Anotification%5C-worker%20status%3A%28error%20OR%20warn%20OR%20critical%20OR%20alert%20OR%20emergency%29) |\n| `datadog/lifecycle/orders-api` | Datadog (datadoghq.com, log) | 2026-11-15 12:00:00Z to 2026-11-15 14:30:00Z | empty, 0 record(s) | `service:orders\\-api (starting OR started OR shutdown OR version OR deploy OR rollout OR config OR restart)` [open](https://app.datadoghq.com/logs?query=service%3Aorders%5C-api%20%28starting%20OR%20started%20OR%20shutdown%20OR%20version%20OR%20deploy%20OR%20rollout%20OR%20config%20OR%20restart%29) |\n| `datadog/lifecycle/notification-worker` | Datadog (datadoghq.com, log) | 2026-11-15 12:00:00Z to 2026-11-15 14:30:00Z | ok, 1 record(s) | `service:notification\\-worker (starting OR started OR shutdown OR version OR deploy OR rollout OR config OR restart)` [open](https://app.datadoghq.com/logs?query=service%3Anotification%5C-worker%20%28starting%20OR%20started%20OR%20shutdown%20OR%20version%20OR%20deploy%20OR%20rollout%20OR%20config%20OR%20restart%29) |\n| `datadog/http_5xx_ratio/orders-api` | Datadog (datadoghq.com, metric) | 2026-11-15 12:00:00Z to 2026-11-15 14:30:00Z, step 60 s | ok, 146 record(s) | `a = sum:trace.http.request.hits.by_http_status{service:orders-api,http.status_class:5xx}.as_count(); b = sum:trace.http.request.hits{service:orders-api}.as_cou\u2026` |\n| `datadog/http_5xx_ratio/notification-worker` | Datadog (datadoghq.com, metric) | 2026-11-15 12:00:00Z to 2026-11-15 14:30:00Z, step 45 s | empty, 0 record(s) | `a = sum:trace.http.request.hits.by_http_status{service:notification-worker,http.status_class:5xx}.as_count(); b = sum:trace.http.request.hits{service:notificat\u2026` |\n| `datadog/p95_latency_ms/orders-api` | Datadog (datadoghq.com, metric) | 2026-11-15 12:00:00Z to 2026-11-15 14:30:00Z, step 60 s | ok, 146 record(s) | `a = p95:trace.http.request{service:orders-api}; a * 1000` |\n| `datadog/p95_latency_ms/notification-worker` | Datadog (datadoghq.com, metric) | 2026-11-15 12:00:00Z to 2026-11-15 14:30:00Z, step 45 s | empty, 0 record(s) | `a = p95:trace.http.request{service:notification-worker}; a * 1000` |\n\n## Knowledge sources\n\n- `ev-kb-f467b5c4cd71` Payment Platform Architecture Overview > Payment Platform Architecture Overview > Request path (`architecture/payment-platform-overview.md`, chunk `f467b5c4`, v1, sha256 `3d17ece010b9`)\n- `ev-kb-6b2d1d1ff5ab` Postmortem PM-2026-017: Payment timeouts from FX provider degradation > Postmortem PM-2026-017: Payment timeouts from FX provider degradation > Summary (`incidents/2026-07-09-fx-provider-latency.md`, chunk `6b2d1d1f`, v1, sha256 `7895a037f1b9`)\n- `ev-kb-40ee9a6008d1` Transaction API Service > Transaction API Service > Error handling (`architecture/transaction-api.md`, chunk `40ee9a60`, v1, sha256 `94e0d76a86f1`)\n- `ev-kb-d0d8b2bc0f58` Postmortem PM-2026-017: Payment timeouts from FX provider degradation > Postmortem PM-2026-017: Payment timeouts from FX provider degradation > Resolution (`incidents/2026-07-09-fx-provider-latency.md`, chunk `d0d8b2bc`, v1, sha256 `0d3d77377b6c`)\n- `ev-kb-75cb4aa27768` Payment Platform Architecture Overview > Payment Platform Architecture Overview > Failure propagation (`architecture/payment-platform-overview.md`, chunk `75cb4aa2`, v1, sha256 `8ed6ff942148`)\n- `ev-kb-0739a7dab23f` Postmortem PM-2026-017: Payment timeouts from FX provider degradation > Postmortem PM-2026-017: Payment timeouts from FX provider degradation > Lessons (`incidents/2026-07-09-fx-provider-latency.md`, chunk `0739a7da`, v1, sha256 `3cb1d310f06c`)\n- `ev-kb-548e2b47a092` Transaction API Service > Transaction API Service > Operational notes (`architecture/transaction-api.md`, chunk `548e2b47`, v1, sha256 `1e36693dc1bf`)\n- `ev-kb-99bfbc7fe9af` Transaction API Service > Transaction API Service > Endpoints (`architecture/transaction-api.md`, chunk `99bfbc7f`, v1, sha256 `aa6c72e3d240`)\n\n## Investigation trace\n\n- Tool calls: 17 (6 non-ok), total tool latency 0.3s\n- LLM calls: 2, total 25.7s, tokens in/out 4630/764\n- Evidence items: 13; rounds: 1\n",
+  "report_markdown": "# RCA: INC-20261210-0434 \u2014 Orders failing with timeouts\n\n> **Connected telemetry \u2014 read-only analysis.** Findings come only from a snapshot of Datadog telemetry (logs, metrics) queried for the incident window (taken 2026-12-10 11:22:24Z). No action was executed through Datadog or anywhere else and recovery was not verified; the historical data does not show the current state.\n\n- **Outcome:** `analysis_complete` \u2014 Read-only analysis of a connected-telemetry snapshot: nothing was executed and recovery was not verified.  \n- **Service:** orders-api  \n- **Severity:** SEV2  \n- **Detected:** 2026-11-15 14:05:00Z  \n- **Anomaly onset:** 2026-11-15 14:02:00Z  \n- **Investigation status:** completed  \n- **Affected services (declared):** orders-api, notification-worker  \n- **Root-cause category (RCA):** dependency_degradation  \n- **Initial triage (alert only):** unknown (llm)\n\n## Escalation\n\n**Human follow-up required**.\n\nThe errors name a dependency (inventory-service) that had no change in the window. Per decision step 2, this is a dependency_degradation and nothing we can change fixes it.\n\n## How to read this report\n\n- **Observed facts:** the timeline and the evidence lines, each with its source reference in the collected telemetry snapshot.\n- **Evidence-supported hypotheses:** the summary and the ranked hypotheses are the model's explanations of those facts; confidence is the model's own, uncalibrated estimate.\n- **Verified causal conclusions:** none. A read-only analysis cannot verify a cause or a recovery; nothing was executed.\n- **Unknown or unavailable:** listed under *Evidence coverage* and the next investigation steps; missing evidence is never treated as evidence of absence.\n\n## Summary\n\n_Written by the model; the notes below it are deterministic checks of its wording._\n\nThe incident involves orders-api timeouts and 5xx errors starting at 14:02 UTC. The logs show a deployment of notification-worker (ev-chg-5143785585d7) at 13:10 UTC, but the error signatures explicitly name 'inventory-service' as the upstream that timed out. No changes to inventory-service or its dependencies are listed in observed_change_events or unhealthy_dependencies. The notification-worker deployment is a weak suspect (different service, no direct link to inventory-service errors). Evidence gaps exist regarding the state of inventory-service and any configuration changes affecting it.\n\n> \u26a0 The summary states 'No changes', but change history was not collected; whether a change happened is unknown.\n> \u26a0 Change indicator, not change history ('a deployment'): the cited change evidence is a log line observed in the collected telemetry (ev-chg-5143785585d7: 'started notification-worker version=1.4.2'). It is not a verified deployment or configuration-change record (that history was not collected) and it is not proof of cause.\n\nImpact at the end of the collected snapshot window (2026-11-15 14:30:00Z): **ongoing** \u2014 2 unrecovered anomalous metric(s) on orders-api. This is not the current live state, which this analysis did not observe.\n\n## Ranked hypotheses\n\n_Confidence values are the model's own estimates, not calibrated probabilities: even 100% means the model found no competing explanation in the evidence, not that the cause is statistically established._\n\n### 1. inventory-service degraded or unavailable causing upstream timeouts on orders-api \u2014 confidence 60% (capped; model estimate 90%)\n\n*Category:* `dependency_degradation`\n\nThe error logs (ev-log-72fac12765bc) explicitly state 'upstream inventory-service timed out'. The dependency agent reports no changes to dependencies. This matches the definition of a dependency becoming slow/unavailable on its own.\n\nSupporting evidence:\n- `ev-log-72fac12765bc` \u2014 orders-api ERROR x59 (first 14:02:25Z, last 14:29:25Z): POST /orders failed: 504 upstream inventory-service timed out after 5000ms order_id=ord-00449 _(source: datadog/errors_warnings/orders-api:entry 60)_\n- `ev-metric-a0f586822380` \u2014 orders-api http_5xx_ratio rose from baseline 0.30% to 36.08% starting 14:02:00Z; currently 32.91% _(source: datadog/http_5xx_ratio/orders-api (146 record(s)))_\n- `ev-metric-5b0dfdd5634a` \u2014 orders-api p95_latency_ms rose from baseline 89 ms to 5793 ms starting 14:02:00Z; currently 5165 ms _(source: datadog/p95_latency_ms/orders-api (146 record(s)))_\n\n> \u26a0 Unsupported claim ('no changes'): deployment and configuration-change history was not collected (get_config_changes, list_recent_deployments unavailable), so whether a change happened is unknown; the collected logs show possible change events: notification-worker at 13:10Z: 'started notification-worker version=1.4.2' (ev-chg-5143785585d7).\n\n> \u26a0 Confidence lowered from 90% to 60%: no logs, metrics or traces of inventory-service itself were collected, so this cause is inferred from other services' evidence only.\n\n### 2. notification-worker deployment (ev-chg-5143785585d7) is unrelated to the orders-api failures \u2014 model-estimated confidence 20%\n\n*Category:* `unknown`\n\nA deployment of notification-worker occurred at 13:10 UTC, but the errors are on orders-api involving inventory-service. There is no evidence linking notification-worker to inventory-service or orders-api write paths.\n\nSupporting evidence:\n- `ev-chg-5143785585d7` \u2014 notification-worker possible change event in logs (INFO x1, first 13:10:00Z): started notification-worker version=1.4.2 (an observation, not a complete change history) _(source: datadog/lifecycle/notification-worker:entry 1)_\n\n> \u26a0 Change indicator, not change history ('deployment'): the cited change evidence is a log line observed in the collected telemetry (ev-chg-5143785585d7: 'started notification-worker version=1.4.2'). It is not a verified deployment or configuration-change record (that history was not collected) and it is not proof of cause.\n\n## Timeline\n\n| Time (UTC) | Event |\n|---|---|\n| 2026-11-15 14:02:00Z | orders-api http_5xx_ratio rose from baseline 0.30% to 36.08% starting 14:02:00Z; currently 32.91% |\n| 2026-11-15 14:02:00Z | orders-api p95_latency_ms rose from baseline 89 ms to 5793 ms starting 14:02:00Z; currently 5165 ms |\n| 2026-11-15 14:02:25Z | first error on orders-api: POST /orders failed: 504 upstream inventory-service timed out after 5000ms order_id=ord-00449 |\n| 2026-11-15 14:03:00Z | first error on orders-api: payment provider call rejected: api_key=[REDACTED] (synthetic, redacted by OpsPilot) |\n| 2026-11-15 14:05:00Z | alert fired / incident detected |\n\n## Suggested remediation (not executed)\n\n- No remediation step was supported well enough by the connected telemetry to suggest.\n\n## Recommended next investigation steps\n\n- Current state of inventory-service (health, latency, error rates)\n- Any configuration changes or deployments to inventory-service or its upstreams\n- Network connectivity between orders-api and inventory-service\n- Review deployment and configuration-change history in your CD and config systems (or Datadog events and change tracking, which this snapshot does not collect): change correlation was not possible.\n- Inspect traces for the failing requests in Datadog APM; no spans were collected.\n- Check the current health of orders-api in Datadog: this analysis used a historical snapshot, not live state.\n\n## Evidence coverage\n\n| State | Evidence |\n|---|---|\n| Observed events | `ev-chg-5143785585d7` notification-worker 13:10Z: started notification-worker version=1.4.2 _(source: datadog/lifecycle/notification-worker:entry 1)_ (log indicators of a possible change: not a verified deployment history and not proof of cause) |\n| Contradicting evidence | none cited by the model |\n| Searched, nothing found | `datadog/errors_warnings/notification-worker`, `datadog/lifecycle/orders-api`, `datadog/http_5xx_ratio/notification-worker`, `datadog/p95_latency_ms/notification-worker` |\n| Not collected / unavailable | deployment and configuration-change history (not part of the snapshot): whether anything changed is **unknown**; its absence is not evidence that nothing changed |\n\n## Telemetry queries (provenance)\n\nEvidence citations of the form `<connector>/<template>/<service>:entry|point|span|event N` refer to these queries.\n\n| Query | Source | Window (UTC) | Result | Query text |\n|---|---|---|---|---|\n| `datadog/errors_warnings/orders-api` | Datadog (datadoghq.com, log) | 2026-11-15 12:00:00Z to 2026-11-15 14:30:00Z | ok, 60 record(s) | `service:orders\\-api status:(error OR warn OR critical OR alert OR emergency)` [open](https://app.datadoghq.com/logs?query=service%3Aorders%5C-api%20status%3A%28error%20OR%20warn%20OR%20critical%20OR%20alert%20OR%20emergency%29) |\n| `datadog/errors_warnings/notification-worker` | Datadog (datadoghq.com, log) | 2026-11-15 12:00:00Z to 2026-11-15 14:30:00Z | empty, 0 record(s) | `service:notification\\-worker status:(error OR warn OR critical OR alert OR emergency)` [open](https://app.datadoghq.com/logs?query=service%3Anotification%5C-worker%20status%3A%28error%20OR%20warn%20OR%20critical%20OR%20alert%20OR%20emergency%29) |\n| `datadog/lifecycle/orders-api` | Datadog (datadoghq.com, log) | 2026-11-15 12:00:00Z to 2026-11-15 14:30:00Z | empty, 0 record(s) | `service:orders\\-api (starting OR started OR shutdown OR version OR deploy OR rollout OR config OR restart)` [open](https://app.datadoghq.com/logs?query=service%3Aorders%5C-api%20%28starting%20OR%20started%20OR%20shutdown%20OR%20version%20OR%20deploy%20OR%20rollout%20OR%20config%20OR%20restart%29) |\n| `datadog/lifecycle/notification-worker` | Datadog (datadoghq.com, log) | 2026-11-15 12:00:00Z to 2026-11-15 14:30:00Z | ok, 1 record(s) | `service:notification\\-worker (starting OR started OR shutdown OR version OR deploy OR rollout OR config OR restart)` [open](https://app.datadoghq.com/logs?query=service%3Anotification%5C-worker%20%28starting%20OR%20started%20OR%20shutdown%20OR%20version%20OR%20deploy%20OR%20rollout%20OR%20config%20OR%20restart%29) |\n| `datadog/http_5xx_ratio/orders-api` | Datadog (datadoghq.com, metric) | 2026-11-15 12:00:00Z to 2026-11-15 14:30:00Z, step 60 s | ok, 146 record(s) | `a = sum:trace.http.request.hits.by_http_status{service:orders-api,http.status_class:5xx}.as_count(); b = sum:trace.http.request.hits{service:orders-api}.as_cou\u2026` |\n| `datadog/http_5xx_ratio/notification-worker` | Datadog (datadoghq.com, metric) | 2026-11-15 12:00:00Z to 2026-11-15 14:30:00Z, step 45 s | empty, 0 record(s) | `a = sum:trace.http.request.hits.by_http_status{service:notification-worker,http.status_class:5xx}.as_count(); b = sum:trace.http.request.hits{service:notificat\u2026` |\n| `datadog/p95_latency_ms/orders-api` | Datadog (datadoghq.com, metric) | 2026-11-15 12:00:00Z to 2026-11-15 14:30:00Z, step 60 s | ok, 146 record(s) | `a = p95:trace.http.request{service:orders-api}; a * 1000` |\n| `datadog/p95_latency_ms/notification-worker` | Datadog (datadoghq.com, metric) | 2026-11-15 12:00:00Z to 2026-11-15 14:30:00Z, step 45 s | empty, 0 record(s) | `a = p95:trace.http.request{service:notification-worker}; a * 1000` |\n\n## Knowledge sources\n\n- `ev-kb-05e770058d57` Payment Platform Architecture Overview > Payment Platform Architecture Overview > Request path (`architecture/payment-platform-overview.md`, chunk `f467b5c4`, v1, sha256 `3d17ece010b9`)\n- `ev-kb-5ea1fb722c2a` Postmortem PM-2026-017: Payment timeouts from FX provider degradation > Postmortem PM-2026-017: Payment timeouts from FX provider degradation > Summary (`incidents/2026-07-09-fx-provider-latency.md`, chunk `6b2d1d1f`, v1, sha256 `7895a037f1b9`)\n- `ev-kb-069747694fc4` Transaction API Service > Transaction API Service > Error handling (`architecture/transaction-api.md`, chunk `40ee9a60`, v1, sha256 `94e0d76a86f1`)\n- `ev-kb-cde2a5dbe7b5` Postmortem PM-2026-017: Payment timeouts from FX provider degradation > Postmortem PM-2026-017: Payment timeouts from FX provider degradation > Resolution (`incidents/2026-07-09-fx-provider-latency.md`, chunk `d0d8b2bc`, v1, sha256 `0d3d77377b6c`)\n- `ev-kb-d12b4601ceef` Payment Platform Architecture Overview > Payment Platform Architecture Overview > Failure propagation (`architecture/payment-platform-overview.md`, chunk `75cb4aa2`, v1, sha256 `8ed6ff942148`)\n- `ev-kb-051c2a00602b` Postmortem PM-2026-017: Payment timeouts from FX provider degradation > Postmortem PM-2026-017: Payment timeouts from FX provider degradation > Lessons (`incidents/2026-07-09-fx-provider-latency.md`, chunk `0739a7da`, v1, sha256 `3cb1d310f06c`)\n- `ev-kb-eacd6ec930c8` Transaction API Service > Transaction API Service > Operational notes (`architecture/transaction-api.md`, chunk `548e2b47`, v1, sha256 `1e36693dc1bf`)\n- `ev-kb-ffc527cd3c03` Transaction API Service > Transaction API Service > Endpoints (`architecture/transaction-api.md`, chunk `99bfbc7f`, v1, sha256 `aa6c72e3d240`)\n\n## Investigation trace\n\n- Tool calls: 17 (6 non-ok), total tool latency 0.2s\n- LLM calls: 2, total 21.4s, tokens in/out 4624/742\n- Evidence items: 13; rounds: 1\n",
   "error": null
  }
 }

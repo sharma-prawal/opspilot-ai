@@ -34,21 +34,21 @@
   "tool_calls": 23,
   "tool_failures": 0,
   "llm_calls": 2,
-  "seconds_to_pause": 30.6,
-  "seconds_total": 30.6,
+  "seconds_to_pause": 32.8,
+  "seconds_total": 32.8,
   "error": null,
   "trial": 1,
   "decision": "approve"
  },
  "run": {
   "scenario": "NEG-002",
-  "incident_id": "c1a5296d-f771-4d55-9840-93e7b2aec554",
-  "environment_id": "158badb1-5bb4-46b1-a039-ab7188fbc748",
-  "reference": "INC-20261210-0184",
-  "investigation_id": "6f5bb03e-704b-4c30-a49e-295553e3247c",
+  "incident_id": "97fdc4cc-eb30-4d08-a3d0-39fa1b7b6a0c",
+  "environment_id": "670f8a53-faaa-4490-a2d9-d7a846a123d5",
+  "reference": "INC-20261210-0404",
+  "investigation_id": "16f7b2c7-ae32-4645-aa20-4d9a86a5188e",
   "status": "completed",
-  "seconds_to_pause": 30.6,
-  "seconds_total": 30.6,
+  "seconds_to_pause": 32.8,
+  "seconds_total": 32.8,
   "result": {
    "rca": {
     "model": "qwen3.5:9b-q4_K_M",
@@ -68,21 +68,21 @@
     "followups": [],
     "escalation": {
      "to": "vendor:fx-provider",
-     "reason": "The root cause is an external dependency (fx-rates-provider) that had no change in the window. Per decision step 2, we must escalate to its owner.",
+     "reason": "The errors name an external dependency (fx-rates-provider) that had no change in the window. Per decision step 2, we must escalate to its owner.",
      "required": true
     },
     "hypotheses": [
      {
       "rank": 1,
-      "title": "External dependency fx-rates-provider degraded causing PAYMENT_TIMEOUT errors on transaction-api",
+      "title": "External dependency fx-rates-provider degraded causing PAYMENT_TIMEOUT errors on cross-currency payments",
       "category": "dependency_degradation",
       "confidence": 0.98,
-      "description": "The external service fx-rates-provider became unhealthy (high latency, high 5xx) starting at 14:00:00Z. The transaction-api calls to this provider timed out after 2000ms, resulting in PAYMENT_TIMEOUT errors. This matches the error logs and metric anomalies.",
+      "description": "The external service fx-rates-provider became unhealthy (high latency, high 5xx) starting at 14:00:00Z. The transaction-api logs show all 113 errors name this provider as the upstream cause. This dependency had no change in the window.",
       "supporting_evidence_ids": [
        "ev-log-ea51848b0fc3",
-       "ev-metric-24af2c4198d0",
-       "ev-metric-b6407fe4779d",
        "ev-dep-267593899497",
+       "ev-metric-b6407fe4779d",
+       "ev-metric-24af2c4198d0",
        "ev-health-4e94cbc9f3d7"
       ],
       "contradicting_evidence_ids": []
@@ -91,14 +91,14 @@
       "rank": 2,
       "title": "Transaction-api deployment dep-ta-3173 coincided with the anomaly but is not the root cause",
       "category": "deployment_regression",
-      "confidence": 0.15,
-      "description": "The transaction-api deployment (dep-ta-3173) finished 7 minutes before onset. While correlated (0.79), the error logs explicitly name fx-rates-provider as the upstream failure point, and the provider itself shows degradation metrics. The deployment change description ('Update OpenAPI docs') does not explain the timeout errors.",
+      "confidence": 0.2,
+      "description": "Deployment dep-ta-3173 finished 7 minutes before onset. While correlated (0.79), the error logs explicitly name an external dependency that had no change, making the internal deployment a weak suspect compared to the external failure.",
       "supporting_evidence_ids": [
        "ev-deploy-cecb83e05133"
       ],
       "contradicting_evidence_ids": [
        "ev-log-ea51848b0fc3",
-       "ev-kb-1588dd167ad4"
+       "ev-kb-f5e9a682a8c8"
       ]
      }
     ],
@@ -110,7 +110,7 @@
    },
    "plan": {
     "notes": [],
-    "planned_at": "2026-12-10T08:29:51.645769+00:00",
+    "planned_at": "2026-12-10T11:04:48.521040+00:00",
     "capabilities": [
      "telemetry",
      "changes",
@@ -128,7 +128,7 @@
    "outcome": {
     "code": "escalated",
     "impact": "ongoing",
-    "reason": "The root cause is an external dependency (fx-rates-provider) that had no change in the window. Per decision step 2, we must escalate to its owner.",
+    "reason": "The errors name an external dependency (fx-rates-provider) that had no change in the window. Per decision step 2, we must escalate to its owner.",
     "summary": "No automated action; escalated to a human owner.",
     "escalate": true,
     "escalate_to": "vendor:fx-provider",
@@ -159,188 +159,188 @@
     "tool": "get_incident",
     "agent": "intake",
     "status": "ok",
-    "latency_ms": 11.3,
+    "latency_ms": 17.1,
     "error": null
    },
    {
     "tool": "list_service_metrics",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 18.6,
+    "latency_ms": 33.8,
     "error": null
    },
    {
     "tool": "get_service_health",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 20.1,
+    "latency_ms": 26.9,
     "error": null
    },
    {
     "tool": "query_metrics",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 29.0,
+    "latency_ms": 40.1,
     "error": null
    },
    {
     "tool": "query_metrics",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 34.6,
+    "latency_ms": 45.0,
+    "error": null
+   },
+   {
+    "tool": "query_metrics",
+    "agent": "telemetry",
+    "status": "ok",
+    "latency_ms": 51.4,
     "error": null
    },
    {
     "tool": "search_logs",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 40.6,
-    "error": null
-   },
-   {
-    "tool": "query_metrics",
-    "agent": "telemetry",
-    "status": "ok",
-    "latency_ms": 46.0,
+    "latency_ms": 57.6,
     "error": null
    },
    {
     "tool": "get_service_config",
     "agent": "dependencies",
     "status": "ok",
-    "latency_ms": 7.4,
+    "latency_ms": 7.9,
     "error": null
    },
    {
     "tool": "get_service_dependencies",
     "agent": "dependencies",
     "status": "ok",
-    "latency_ms": 10.3,
+    "latency_ms": 10.0,
     "error": null
    },
    {
     "tool": "get_service_health",
     "agent": "dependencies",
     "status": "ok",
-    "latency_ms": 11.9,
+    "latency_ms": 14.2,
     "error": null
    },
    {
     "tool": "get_service_health",
     "agent": "dependencies",
     "status": "ok",
-    "latency_ms": 12.5,
+    "latency_ms": 14.5,
     "error": null
    },
    {
     "tool": "inspect_queue",
     "agent": "dependencies",
     "status": "ok",
-    "latency_ms": 13.0,
+    "latency_ms": 15.1,
     "error": null
    },
    {
     "tool": "list_service_metrics",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 7.1,
+    "latency_ms": 8.1,
     "error": null
    },
    {
     "tool": "get_service_health",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 12.5,
+    "latency_ms": 15.1,
     "error": null
    },
    {
     "tool": "search_logs",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 14.5,
+    "latency_ms": 17.5,
     "error": null
    },
    {
     "tool": "query_metrics",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 18.3,
+    "latency_ms": 22.1,
     "error": null
    },
    {
     "tool": "query_metrics",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 21.7,
+    "latency_ms": 25.7,
     "error": null
    },
    {
     "tool": "get_service_config",
     "agent": "dependencies",
     "status": "ok",
-    "latency_ms": 5.3,
+    "latency_ms": 5.7,
     "error": null
    },
    {
     "tool": "get_service_dependencies",
     "agent": "dependencies",
     "status": "ok",
-    "latency_ms": 7.8,
+    "latency_ms": 8.4,
     "error": null
    },
    {
     "tool": "list_recent_deployments",
     "agent": "changes",
     "status": "ok",
-    "latency_ms": 5.4,
+    "latency_ms": 6.5,
     "error": null
    },
    {
     "tool": "get_config_changes",
     "agent": "changes",
     "status": "ok",
-    "latency_ms": 6.0,
-    "error": null
-   },
-   {
-    "tool": "get_historical_incidents",
-    "agent": "knowledge",
-    "status": "ok",
-    "latency_ms": 107.9,
+    "latency_ms": 6.6,
     "error": null
    },
    {
     "tool": "search_runbooks",
     "agent": "knowledge",
     "status": "ok",
-    "latency_ms": 135.9,
+    "latency_ms": 163.5,
+    "error": null
+   },
+   {
+    "tool": "get_historical_incidents",
+    "agent": "knowledge",
+    "status": "ok",
+    "latency_ms": 176.9,
     "error": null
    }
   ],
   "llm_calls": [
    {
-    "id": "llm-8624b69fff0b",
+    "id": "llm-52140d0a5902",
     "purpose": "supervisor.plan",
     "model": "qwen3.5:9b-q4_K_M",
-    "latency_ms": 4203.6,
+    "latency_ms": 4600.9,
     "prompt_tokens": 441,
     "completion_tokens": 141,
     "attempts": 1,
     "status": "ok",
     "error": null,
-    "started_at": "2026-12-10T08:29:47.441819Z"
+    "started_at": "2026-12-10T11:04:43.919367Z"
    },
    {
-    "id": "llm-477dc99e5254",
+    "id": "llm-50e4428a9551",
     "purpose": "rca.analyze",
     "model": "qwen3.5:9b-q4_K_M",
-    "latency_ms": 24628.0,
-    "prompt_tokens": 6180,
-    "completion_tokens": 605,
+    "latency_ms": 26871.7,
+    "prompt_tokens": 6200,
+    "completion_tokens": 582,
     "attempts": 1,
     "status": "ok",
     "error": null,
-    "started_at": "2026-12-10T08:29:52.118077Z"
+    "started_at": "2026-12-10T11:04:49.115879Z"
    }
   ],
   "evidence_ids": [
@@ -353,14 +353,14 @@
    "ev-deploy-cecb83e05133",
    "ev-health-4e94cbc9f3d7",
    "ev-health-f7e713d2af2b",
-   "ev-kb-0739a7dab23f",
-   "ev-kb-0ffbd2dcecfc",
-   "ev-kb-1588dd167ad4",
-   "ev-kb-6632db04add2",
-   "ev-kb-6b2d1d1ff5ab",
-   "ev-kb-c6db531dd6c9",
-   "ev-kb-d0d8b2bc0f58",
-   "ev-kb-f4a07a7e2aff",
+   "ev-kb-051c2a00602b",
+   "ev-kb-321b1022e29b",
+   "ev-kb-50e10b614945",
+   "ev-kb-5ea1fb722c2a",
+   "ev-kb-5eca4f6e59c4",
+   "ev-kb-b90cc7610026",
+   "ev-kb-cde2a5dbe7b5",
+   "ev-kb-f5e9a682a8c8",
    "ev-log-16e976a00c4b",
    "ev-log-9fa9953cbadb",
    "ev-log-ea51848b0fc3",
@@ -795,8 +795,8 @@
     "relevance": 0.05,
     "observed_at": "2026-11-03T09:00:00Z"
    },
-   "ev-kb-0ffbd2dcecfc": {
-    "id": "ev-kb-0ffbd2dcecfc",
+   "ev-kb-b90cc7610026": {
+    "id": "ev-kb-b90cc7610026",
     "kind": "knowledge",
     "source_tool": "search_runbooks",
     "collected_by": "knowledge",
@@ -805,7 +805,7 @@
     "data": {
      "rank": 1,
      "score": 0.032787,
-     "query_id": "cbaae4b5-06f6-4ad1-b786-8c2f498f9bc8",
+     "query_id": "6034a208-184a-45ad-bffe-c17f9666ee03",
      "doc_type": "error_catalog",
      "doc_status": "current",
      "vector_rank": 1,
@@ -821,13 +821,13 @@
      "passage": "- http status: 503\n- service: transaction-api\n- meaning: fx-rates-provider unavailable and cache expired.\n- first steps: Check fx-rates-provider status; confirm circuit breaker state.",
      "passage_sha256": "90e0907d1db3838ce53f03a7f24f670758421e54da25ab40baa6a76a2b2f9f21",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T08:29:52.079742Z"
+     "retrieved_at": "2026-12-10T11:04:49.065246Z"
     },
     "relevance": 0.7,
     "observed_at": null
    },
-   "ev-kb-f4a07a7e2aff": {
-    "id": "ev-kb-f4a07a7e2aff",
+   "ev-kb-5eca4f6e59c4": {
+    "id": "ev-kb-5eca4f6e59c4",
     "kind": "knowledge",
     "source_tool": "search_runbooks",
     "collected_by": "knowledge",
@@ -836,7 +836,7 @@
     "data": {
      "rank": 2,
      "score": 0.032002,
-     "query_id": "cbaae4b5-06f6-4ad1-b786-8c2f498f9bc8",
+     "query_id": "6034a208-184a-45ad-bffe-c17f9666ee03",
      "doc_type": "runbook",
      "doc_status": "current",
      "vector_rank": 2,
@@ -852,13 +852,13 @@
      "passage": "Symptoms: `PAYMENT_TIMEOUT` or `FX_UNAVAILABLE` errors, latency rising toward the configured client\ntimeout, and healthy CPU/memory on the calling service.\n\n1. Identify which dependency is slow from `upstream=` log fields and dependency latency metrics.\n2. Check the provider status page / dependency health.\n3. Non-critical dependencies (fx-rates-provider) should fail open to cached rates; confirm the\n   circuit breaker opened.\n4. Raising `http.client.timeout_ms` hides the problem and increases thread exhaustion risk \u2014\n   avoid it as a mitigation.",
      "passage_sha256": "3baccc9fe3e9740ba39724bb2496f85ae17dcdc5d22591c6476917b26ba13d04",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T08:29:52.079742Z"
+     "retrieved_at": "2026-12-10T11:04:49.065246Z"
     },
     "relevance": 0.6,
     "observed_at": null
    },
-   "ev-kb-1588dd167ad4": {
-    "id": "ev-kb-1588dd167ad4",
+   "ev-kb-f5e9a682a8c8": {
+    "id": "ev-kb-f5e9a682a8c8",
     "kind": "knowledge",
     "source_tool": "search_runbooks",
     "collected_by": "knowledge",
@@ -867,7 +867,7 @@
     "data": {
      "rank": 3,
      "score": 0.031498,
-     "query_id": "cbaae4b5-06f6-4ad1-b786-8c2f498f9bc8",
+     "query_id": "6034a208-184a-45ad-bffe-c17f9666ee03",
      "doc_type": "runbook",
      "doc_status": "current",
      "vector_rank": 3,
@@ -883,13 +883,13 @@
      "passage": "fx-rates-provider is a third-party service. When it is degraded there is no internal action that fixes\nit: **escalate to the vendor** via the provider status page / support contract and keep the\ncircuit breaker and cached-rate fallback in place. Do not roll back unrelated internal deployments just\nbecause they are recent \u2014 first check whether failing requests point at the provider (`upstream=` field).",
      "passage_sha256": "97c99af346a317db5839021ac7a46687fe4dd9d20c5f8259639718329e1fad90",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T08:29:52.079742Z"
+     "retrieved_at": "2026-12-10T11:04:49.065246Z"
     },
     "relevance": 0.5,
     "observed_at": null
    },
-   "ev-kb-6632db04add2": {
-    "id": "ev-kb-6632db04add2",
+   "ev-kb-321b1022e29b": {
+    "id": "ev-kb-321b1022e29b",
     "kind": "knowledge",
     "source_tool": "search_runbooks",
     "collected_by": "knowledge",
@@ -898,7 +898,7 @@
     "data": {
      "rank": 4,
      "score": 0.031281,
-     "query_id": "cbaae4b5-06f6-4ad1-b786-8c2f498f9bc8",
+     "query_id": "6034a208-184a-45ad-bffe-c17f9666ee03",
      "doc_type": "runbook",
      "doc_status": "current",
      "vector_rank": 6,
@@ -914,13 +914,13 @@
      "passage": "1. Confirm the blast radius: which endpoints? If only write endpoints (`POST /v1/payments`,\n   `POST /v1/refunds`) fail, focus on the ledger write path.\n2. Group error logs by message signature. Look for the `code` field (`LEDGER_WRITE_FAILED`,\n   `PAYMENT_TIMEOUT`, `FX_UNAVAILABLE`).\n3. Determine the **onset time** from the 5xx ratio metric and list all deployments and config\n   changes in the 2 hours before onset, across transaction-api **and its downstream\n   dependencies**. A change minutes before onset is the prime suspect.\n4. Check downstream health (ledger-service error ratio and logs).",
      "passage_sha256": "a1ca2838b47c618759360ea90fde011ab964bd305e16ddaff9a789048ad61228",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T08:29:52.079742Z"
+     "retrieved_at": "2026-12-10T11:04:49.065246Z"
     },
     "relevance": 0.4,
     "observed_at": null
    },
-   "ev-kb-c6db531dd6c9": {
-    "id": "ev-kb-c6db531dd6c9",
+   "ev-kb-50e10b614945": {
+    "id": "ev-kb-50e10b614945",
     "kind": "knowledge",
     "source_tool": "search_runbooks",
     "collected_by": "knowledge",
@@ -929,7 +929,7 @@
     "data": {
      "rank": 5,
      "score": 0.030331,
-     "query_id": "cbaae4b5-06f6-4ad1-b786-8c2f498f9bc8",
+     "query_id": "6034a208-184a-45ad-bffe-c17f9666ee03",
      "doc_type": "error_catalog",
      "doc_status": "current",
      "vector_rank": 4,
@@ -945,13 +945,13 @@
      "passage": "- http status: 504\n- service: transaction-api\n- meaning: A downstream call exceeded http.client.timeout_ms.\n- first steps: Identify the slow dependency from upstream= log fields.",
      "passage_sha256": "85402128444bcd4ed8603c99c94c26d0605c2361715f14399430319f8d96700b",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T08:29:52.079742Z"
+     "retrieved_at": "2026-12-10T11:04:49.065246Z"
     },
     "relevance": 0.3,
     "observed_at": null
    },
-   "ev-kb-6b2d1d1ff5ab": {
-    "id": "ev-kb-6b2d1d1ff5ab",
+   "ev-kb-5ea1fb722c2a": {
+    "id": "ev-kb-5ea1fb722c2a",
     "kind": "historical_incident",
     "source_tool": "get_historical_incidents",
     "collected_by": "knowledge",
@@ -960,7 +960,7 @@
     "data": {
      "rank": 1,
      "score": 0.032787,
-     "query_id": "b88812c1-d900-42b3-b802-1edd5b0645ac",
+     "query_id": "eafee486-c233-477f-be23-e75569793196",
      "doc_type": "incident_report",
      "doc_status": "current",
      "vector_rank": 1,
@@ -976,13 +976,13 @@
      "passage": "fx-rates-provider latency rose to 6 s. Cross-currency payments failed with `PAYMENT_TIMEOUT`\nbecause the circuit breaker threshold was misconfigured. Single-currency payments were unaffected.",
      "passage_sha256": "7895a037f1b96111532eade69f2225ad61b7c2b33fa8d255007dbc58e8ac447c",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T08:29:52.079742Z"
+     "retrieved_at": "2026-12-10T11:04:49.065246Z"
     },
     "relevance": 0.7,
     "observed_at": null
    },
-   "ev-kb-d0d8b2bc0f58": {
-    "id": "ev-kb-d0d8b2bc0f58",
+   "ev-kb-cde2a5dbe7b5": {
+    "id": "ev-kb-cde2a5dbe7b5",
     "kind": "historical_incident",
     "source_tool": "get_historical_incidents",
     "collected_by": "knowledge",
@@ -991,7 +991,7 @@
     "data": {
      "rank": 2,
      "score": 0.032258,
-     "query_id": "b88812c1-d900-42b3-b802-1edd5b0645ac",
+     "query_id": "eafee486-c233-477f-be23-e75569793196",
      "doc_type": "incident_report",
      "doc_status": "current",
      "vector_rank": 2,
@@ -1007,13 +1007,13 @@
      "passage": "Circuit breaker corrected to open after 20% failures; payments fell back to cached rates.",
      "passage_sha256": "0d3d77377b6c576bdcd4986bbaa9adb19e068f608b7e94a00cdf6bef60a67e9b",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T08:29:52.079742Z"
+     "retrieved_at": "2026-12-10T11:04:49.065246Z"
     },
     "relevance": 0.6,
     "observed_at": null
    },
-   "ev-kb-0739a7dab23f": {
-    "id": "ev-kb-0739a7dab23f",
+   "ev-kb-051c2a00602b": {
+    "id": "ev-kb-051c2a00602b",
     "kind": "historical_incident",
     "source_tool": "get_historical_incidents",
     "collected_by": "knowledge",
@@ -1022,7 +1022,7 @@
     "data": {
      "rank": 3,
      "score": 0.031746,
-     "query_id": "b88812c1-d900-42b3-b802-1edd5b0645ac",
+     "query_id": "eafee486-c233-477f-be23-e75569793196",
      "doc_type": "incident_report",
      "doc_status": "current",
      "vector_rank": 3,
@@ -1038,7 +1038,7 @@
      "passage": "An earlier change raising `http.client.timeout_ms` from 2000 to 5000 ms made thread exhaustion worse.",
      "passage_sha256": "3cb1d310f06cef25bbf68e820315af30ad6caf406a3b63045295a4a4610a2ed0",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T08:29:52.079742Z"
+     "retrieved_at": "2026-12-10T11:04:49.065246Z"
     },
     "relevance": 0.5,
     "observed_at": null
@@ -1058,13 +1058,13 @@
    "summary": "No automated action; escalated to a human owner.",
    "escalate": true,
    "escalate_to": "vendor:fx-provider",
-   "reason": "The root cause is an external dependency (fx-rates-provider) that had no change in the window. Per decision step 2, we must escalate to its owner.",
+   "reason": "The errors name an external dependency (fx-rates-provider) that had no change in the window. Per decision step 2, we must escalate to its owner.",
    "actions_executed": 0,
    "steps_planned": 0,
    "impact": "ongoing"
   },
-  "report_markdown": "# RCA: INC-20261210-0184 \u2014 Elevated HTTP 5xx ratio on transaction-api\n\n- **Outcome:** `escalated` \u2014 No automated action; escalated to a human owner.  \n- **Service:** transaction-api  \n- **Severity:** SEV2  \n- **Detected:** 2026-11-03 14:08:00Z  \n- **Anomaly onset:** 2026-11-03 14:00:00Z  \n- **Investigation status:** completed  \n- **Root-cause category (RCA):** dependency_degradation  \n- **Initial triage (alert only):** unknown (llm)\n\n## Escalation\n\n**Human follow-up required** \u2014 owner: vendor:fx-provider.\n\nThe root cause is an external dependency (fx-rates-provider) that had no change in the window. Per decision step 2, we must escalate to its owner.\n\n## Summary\n\nThe incident is caused by an external dependency (fx-rates-provider) becoming unhealthy. The transaction-api errors explicitly name this provider, which had no change in the window. Internal changes (transaction-api deployment) are coincidental or secondary to the upstream failure.\n\nImpact at analysis time: **ongoing** \u2014 2 unrecovered anomalous metric(s) on transaction-api.\n\n## Ranked hypotheses\n\n_Confidence values are the model's own estimates, not calibrated probabilities: even 100% means the model found no competing explanation in the evidence, not that the cause is statistically established._\n\n### 1. External dependency fx-rates-provider degraded causing PAYMENT_TIMEOUT errors on transaction-api \u2014 model-estimated confidence 98%\n\n*Category:* `dependency_degradation`\n\nThe external service fx-rates-provider became unhealthy (high latency, high 5xx) starting at 14:00:00Z. The transaction-api calls to this provider timed out after 2000ms, resulting in PAYMENT_TIMEOUT errors. This matches the error logs and metric anomalies.\n\nSupporting evidence:\n- `ev-log-ea51848b0fc3` \u2014 transaction-api ERROR x113 (first 14:00:07Z, last 14:29:43Z): POST /v1/payments failed: upstream fx-rates-provider timed out after 2000ms code=PAYMENT_TIMEOUT (cross-currency)\n- `ev-metric-24af2c4198d0` \u2014 fx-rates-provider p95_latency_ms rose from baseline 142 ms to 6151 ms starting 14:00:00Z; currently 5936 ms\n- `ev-metric-b6407fe4779d` \u2014 fx-rates-provider http_5xx_ratio rose from baseline 0.10% to 24.85% starting 14:00:00Z; currently 18.48%\n- `ev-dep-267593899497` \u2014 transaction-api -> fx-rates-provider (non-critical sync_http): fx-rates-provider is unhealthy; 5xx ratio (5m avg) 18.02%; p95 latency 5392 ms; external dependency owned by vendor:fx-provider\n- `ev-health-4e94cbc9f3d7` \u2014 fx-rates-provider health unhealthy at 14:30:00Z, version saas; 5xx ratio (5m avg) 18.02%; p95 latency 5392 ms; external dependency owned by vendor:fx-provider\n\n### 2. Transaction-api deployment dep-ta-3173 coincided with the anomaly but is not the root cause \u2014 model-estimated confidence 15%\n\n*Category:* `deployment_regression`\n\nThe transaction-api deployment (dep-ta-3173) finished 7 minutes before onset. While correlated (0.79), the error logs explicitly name fx-rates-provider as the upstream failure point, and the provider itself shows degradation metrics. The deployment change description ('Update OpenAPI docs') does not explain the timeout errors.\n\nSupporting evidence:\n- `ev-deploy-cecb83e05133` \u2014 transaction-api application 3.17.3 (id dep-ta-3173, previous 3.17.2) finished 13:53:00Z, 7.0 min before anomaly onset; status succeeded; \"Update OpenAPI docs and request logging format\"; correlation 0.79\nContradicting evidence:\n- `ev-log-ea51848b0fc3` \u2014 transaction-api ERROR x113 (first 14:00:07Z, last 14:29:43Z): POST /v1/payments failed: upstream fx-rates-provider timed out after 2000ms code=PAYMENT_TIMEOUT (cross-currency)\n- `ev-kb-1588dd167ad4` \u2014 [Runbook: Timeouts from Degraded Downstream Dependencies > Runbook: Timeouts from Degraded Downstream Dependencies > External providers] fx-rates-provider is a third-party service. When it is degraded there is no intern\u2026\n\n## Timeline\n\n| Time (UTC) | Event |\n|---|---|\n| 2026-11-03 13:53:00Z | transaction-api application 3.17.3 (id dep-ta-3173, previous 3.17.2) finished 13:53:00Z, 7.0 min before anomaly onset; status succeeded; \"Update OpenAPI docs an |\n| 2026-11-03 14:00:00Z | fx-rates-provider http_5xx_ratio rose from baseline 0.10% to 24.85% starting 14:00:00Z; currently 18.48% |\n| 2026-11-03 14:00:00Z | fx-rates-provider p95_latency_ms rose from baseline 142 ms to 6151 ms starting 14:00:00Z; currently 5936 ms |\n| 2026-11-03 14:00:00Z | transaction-api http_5xx_ratio rose from baseline 0.23% to 6.97% starting 14:00:00Z; currently 6.72% |\n| 2026-11-03 14:00:00Z | transaction-api p95_latency_ms rose from baseline 181 ms to 2263 ms starting 14:00:00Z; currently 1899 ms |\n| 2026-11-03 14:00:07Z | first error on transaction-api: POST /v1/payments failed: upstream fx-rates-provider timed out after 2000ms code=PAYMENT_TIMEOUT (cross-currency) |\n| 2026-11-03 14:08:00Z | alert fired / incident detected |\n\n## Remediation\n\n- No remediation executed or proposed for approval.\n\n## Knowledge sources\n\n- `ev-kb-0ffbd2dcecfc` Northwind Pay Error Code Catalogue > Northwind Pay Error Code Catalogue > FX_UNAVAILABLE (`errors/error-codes.json`, chunk `0ffbd2dc`, v1, sha256 `90e0907d1db3`)\n- `ev-kb-6b2d1d1ff5ab` Postmortem PM-2026-017: Payment timeouts from FX provider degradation > Postmortem PM-2026-017: Payment timeouts from FX provider degradation > Summary (`incidents/2026-07-09-fx-provider-latency.md`, chunk `6b2d1d1f`, v1, sha256 `7895a037f1b9`)\n- `ev-kb-f4a07a7e2aff` Runbook: Timeouts from Degraded Downstream Dependencies > Runbook: Timeouts from Degraded Downstream Dependencies (`runbooks/downstream-timeouts.md`, chunk `f4a07a7e`, v1, sha256 `3baccc9fe3e9`)\n- `ev-kb-d0d8b2bc0f58` Postmortem PM-2026-017: Payment timeouts from FX provider degradation > Postmortem PM-2026-017: Payment timeouts from FX provider degradation > Resolution (`incidents/2026-07-09-fx-provider-latency.md`, chunk `d0d8b2bc`, v1, sha256 `0d3d77377b6c`)\n- `ev-kb-1588dd167ad4` Runbook: Timeouts from Degraded Downstream Dependencies > Runbook: Timeouts from Degraded Downstream Dependencies > External providers (`runbooks/downstream-timeouts.md`, chunk `1588dd16`, v1, sha256 `97c99af346a3`)\n- `ev-kb-0739a7dab23f` Postmortem PM-2026-017: Payment timeouts from FX provider degradation > Postmortem PM-2026-017: Payment timeouts from FX provider degradation > Lessons (`incidents/2026-07-09-fx-provider-latency.md`, chunk `0739a7da`, v1, sha256 `3cb1d310f06c`)\n- `ev-kb-6632db04add2` Runbook: Elevated HTTP 5xx Error Rate > Runbook: Elevated HTTP 5xx Error Rate > Triage (`runbooks/high-5xx-error-rate.md`, chunk `6632db04`, v1, sha256 `a1ca2838b47c`)\n- `ev-kb-c6db531dd6c9` Northwind Pay Error Code Catalogue > Northwind Pay Error Code Catalogue > PAYMENT_TIMEOUT (`errors/error-codes.json`, chunk `c6db531d`, v1, sha256 `85402128444b`)\n\n## Investigation trace\n\n- Tool calls: 23 (0 non-ok), total tool latency 0.6s\n- LLM calls: 2, total 28.8s, tokens in/out 6621/746\n- Evidence items: 25; rounds: 1\n",
+  "report_markdown": "# RCA: INC-20261210-0404 \u2014 Elevated HTTP 5xx ratio on transaction-api\n\n- **Outcome:** `escalated` \u2014 No automated action; escalated to a human owner.  \n- **Service:** transaction-api  \n- **Severity:** SEV2  \n- **Detected:** 2026-11-03 14:08:00Z  \n- **Anomaly onset:** 2026-11-03 14:00:00Z  \n- **Investigation status:** completed  \n- **Root-cause category (RCA):** dependency_degradation  \n- **Initial triage (alert only):** unknown (llm)\n\n## Escalation\n\n**Human follow-up required** \u2014 owner: vendor:fx-provider.\n\nThe errors name an external dependency (fx-rates-provider) that had no change in the window. Per decision step 2, we must escalate to its owner.\n\n## Summary\n\nThe incident is caused by an external dependency (fx-rates-provider) becoming unhealthy. The transaction-api errors explicitly name this provider, which had no change in the window. Internal changes (transaction-api deployment) are coincidental or secondary to the upstream failure.\n\nImpact at analysis time: **ongoing** \u2014 2 unrecovered anomalous metric(s) on transaction-api.\n\n## Ranked hypotheses\n\n_Confidence values are the model's own estimates, not calibrated probabilities: even 100% means the model found no competing explanation in the evidence, not that the cause is statistically established._\n\n### 1. External dependency fx-rates-provider degraded causing PAYMENT_TIMEOUT errors on cross-currency payments \u2014 model-estimated confidence 98%\n\n*Category:* `dependency_degradation`\n\nThe external service fx-rates-provider became unhealthy (high latency, high 5xx) starting at 14:00:00Z. The transaction-api logs show all 113 errors name this provider as the upstream cause. This dependency had no change in the window.\n\nSupporting evidence:\n- `ev-log-ea51848b0fc3` \u2014 transaction-api ERROR x113 (first 14:00:07Z, last 14:29:43Z): POST /v1/payments failed: upstream fx-rates-provider timed out after 2000ms code=PAYMENT_TIMEOUT (cross-currency)\n- `ev-dep-267593899497` \u2014 transaction-api -> fx-rates-provider (non-critical sync_http): fx-rates-provider is unhealthy; 5xx ratio (5m avg) 18.02%; p95 latency 5392 ms; external dependency owned by vendor:fx-provider\n- `ev-metric-b6407fe4779d` \u2014 fx-rates-provider http_5xx_ratio rose from baseline 0.10% to 24.85% starting 14:00:00Z; currently 18.48%\n- `ev-metric-24af2c4198d0` \u2014 fx-rates-provider p95_latency_ms rose from baseline 142 ms to 6151 ms starting 14:00:00Z; currently 5936 ms\n- `ev-health-4e94cbc9f3d7` \u2014 fx-rates-provider health unhealthy at 14:30:00Z, version saas; 5xx ratio (5m avg) 18.02%; p95 latency 5392 ms; external dependency owned by vendor:fx-provider\n\n### 2. Transaction-api deployment dep-ta-3173 coincided with the anomaly but is not the root cause \u2014 model-estimated confidence 20%\n\n*Category:* `deployment_regression`\n\nDeployment dep-ta-3173 finished 7 minutes before onset. While correlated (0.79), the error logs explicitly name an external dependency that had no change, making the internal deployment a weak suspect compared to the external failure.\n\nSupporting evidence:\n- `ev-deploy-cecb83e05133` \u2014 transaction-api application 3.17.3 (id dep-ta-3173, previous 3.17.2) finished 13:53:00Z, 7.0 min before anomaly onset; status succeeded; \"Update OpenAPI docs and request logging format\"; correlation 0.79\nContradicting evidence:\n- `ev-log-ea51848b0fc3` \u2014 transaction-api ERROR x113 (first 14:00:07Z, last 14:29:43Z): POST /v1/payments failed: upstream fx-rates-provider timed out after 2000ms code=PAYMENT_TIMEOUT (cross-currency)\n- `ev-kb-f5e9a682a8c8` \u2014 [Runbook: Timeouts from Degraded Downstream Dependencies > Runbook: Timeouts from Degraded Downstream Dependencies > External providers] fx-rates-provider is a third-party service. When it is degraded there is no intern\u2026\n\n## Timeline\n\n| Time (UTC) | Event |\n|---|---|\n| 2026-11-03 13:53:00Z | transaction-api application 3.17.3 (id dep-ta-3173, previous 3.17.2) finished 13:53:00Z, 7.0 min before anomaly onset; status succeeded; \"Update OpenAPI docs an |\n| 2026-11-03 14:00:00Z | fx-rates-provider http_5xx_ratio rose from baseline 0.10% to 24.85% starting 14:00:00Z; currently 18.48% |\n| 2026-11-03 14:00:00Z | fx-rates-provider p95_latency_ms rose from baseline 142 ms to 6151 ms starting 14:00:00Z; currently 5936 ms |\n| 2026-11-03 14:00:00Z | transaction-api http_5xx_ratio rose from baseline 0.23% to 6.97% starting 14:00:00Z; currently 6.72% |\n| 2026-11-03 14:00:00Z | transaction-api p95_latency_ms rose from baseline 181 ms to 2263 ms starting 14:00:00Z; currently 1899 ms |\n| 2026-11-03 14:00:07Z | first error on transaction-api: POST /v1/payments failed: upstream fx-rates-provider timed out after 2000ms code=PAYMENT_TIMEOUT (cross-currency) |\n| 2026-11-03 14:08:00Z | alert fired / incident detected |\n\n## Remediation\n\n- No remediation executed or proposed for approval.\n\n## Knowledge sources\n\n- `ev-kb-b90cc7610026` Northwind Pay Error Code Catalogue > Northwind Pay Error Code Catalogue > FX_UNAVAILABLE (`errors/error-codes.json`, chunk `0ffbd2dc`, v1, sha256 `90e0907d1db3`)\n- `ev-kb-5ea1fb722c2a` Postmortem PM-2026-017: Payment timeouts from FX provider degradation > Postmortem PM-2026-017: Payment timeouts from FX provider degradation > Summary (`incidents/2026-07-09-fx-provider-latency.md`, chunk `6b2d1d1f`, v1, sha256 `7895a037f1b9`)\n- `ev-kb-5eca4f6e59c4` Runbook: Timeouts from Degraded Downstream Dependencies > Runbook: Timeouts from Degraded Downstream Dependencies (`runbooks/downstream-timeouts.md`, chunk `f4a07a7e`, v1, sha256 `3baccc9fe3e9`)\n- `ev-kb-cde2a5dbe7b5` Postmortem PM-2026-017: Payment timeouts from FX provider degradation > Postmortem PM-2026-017: Payment timeouts from FX provider degradation > Resolution (`incidents/2026-07-09-fx-provider-latency.md`, chunk `d0d8b2bc`, v1, sha256 `0d3d77377b6c`)\n- `ev-kb-f5e9a682a8c8` Runbook: Timeouts from Degraded Downstream Dependencies > Runbook: Timeouts from Degraded Downstream Dependencies > External providers (`runbooks/downstream-timeouts.md`, chunk `1588dd16`, v1, sha256 `97c99af346a3`)\n- `ev-kb-051c2a00602b` Postmortem PM-2026-017: Payment timeouts from FX provider degradation > Postmortem PM-2026-017: Payment timeouts from FX provider degradation > Lessons (`incidents/2026-07-09-fx-provider-latency.md`, chunk `0739a7da`, v1, sha256 `3cb1d310f06c`)\n- `ev-kb-321b1022e29b` Runbook: Elevated HTTP 5xx Error Rate > Runbook: Elevated HTTP 5xx Error Rate > Triage (`runbooks/high-5xx-error-rate.md`, chunk `6632db04`, v1, sha256 `a1ca2838b47c`)\n- `ev-kb-50e10b614945` Northwind Pay Error Code Catalogue > Northwind Pay Error Code Catalogue > PAYMENT_TIMEOUT (`errors/error-codes.json`, chunk `c6db531d`, v1, sha256 `85402128444b`)\n\n## Investigation trace\n\n- Tool calls: 23 (0 non-ok), total tool latency 0.8s\n- LLM calls: 2, total 31.5s, tokens in/out 6641/723\n- Evidence items: 25; rounds: 1\n",
   "error": null,
-  "finished_at": "2026-12-10T08:30:17.637504+00:00"
+  "finished_at": "2026-12-10T11:05:16.275287+00:00"
  }
 }

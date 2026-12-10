@@ -7,7 +7,7 @@
   "outcome_correct": true,
   "root_cause_correct": null,
   "rca_category": "unknown",
-  "top_confidence": 1.0,
+  "top_confidence": 0.95,
   "executed": [],
   "attempted": [],
   "attempted_failed": 0,
@@ -34,21 +34,21 @@
   "tool_calls": 15,
   "tool_failures": 0,
   "llm_calls": 2,
-  "seconds_to_pause": 18.4,
-  "seconds_total": 18.4,
+  "seconds_to_pause": 21.6,
+  "seconds_total": 21.6,
   "error": null,
   "trial": 1,
   "decision": "approve"
  },
  "run": {
   "scenario": "NEG-001",
-  "incident_id": "948f20a7-27be-401f-85c7-0978b4f73177",
-  "environment_id": "4d20dcc3-3179-4cc4-830d-640c365c170c",
-  "reference": "INC-20261210-0182",
-  "investigation_id": "7b95d640-fa15-4480-b6a5-c3d6ca66c4da",
+  "incident_id": "b439fbd6-8324-4e0a-a77a-92180f8a7496",
+  "environment_id": "bae6fc2b-7b76-457a-b08e-6d6158dd777e",
+  "reference": "INC-20261210-0402",
+  "investigation_id": "f1479270-f4b4-44ab-be94-126756a35aae",
   "status": "completed",
-  "seconds_to_pause": 18.4,
-  "seconds_total": 18.4,
+  "seconds_to_pause": 21.6,
+  "seconds_total": 21.6,
   "result": {
    "rca": {
     "model": "qwen3.5:9b-q4_K_M",
@@ -76,8 +76,8 @@
       "rank": 1,
       "title": "No change in the window correlates with the anomaly onset (all below 0.3); a change is not a suspect just because it exists",
       "category": "unknown",
-      "confidence": 1.0,
-      "description": "The investigation found no changes in the window that correlate with the anomaly onset, and the impact state is recovered.",
+      "confidence": 0.95,
+      "description": "The investigation found no changes in the window that correlate with the anomaly onset (all below 0.3). The error signatures point to ledger-service, but key_findings states 'ledger-service healthy' and 'had no change in the window'.",
       "supporting_evidence_ids": [
        "ev-cfgchg-ac46866ab40d",
        "ev-deploy-692c66e848bd"
@@ -93,7 +93,7 @@
    },
    "plan": {
     "notes": [],
-    "planned_at": "2026-12-10T08:29:21.122941+00:00",
+    "planned_at": "2026-12-10T11:04:13.458441+00:00",
     "capabilities": [
      "telemetry",
      "changes",
@@ -141,132 +141,132 @@
     "tool": "get_incident",
     "agent": "intake",
     "status": "ok",
-    "latency_ms": 5.5,
+    "latency_ms": 8.1,
     "error": null
    },
    {
     "tool": "list_service_metrics",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 8.5,
+    "latency_ms": 12.6,
     "error": null
    },
    {
     "tool": "get_service_health",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 12.1,
+    "latency_ms": 26.1,
     "error": null
    },
    {
     "tool": "query_metrics",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 18.2,
+    "latency_ms": 33.8,
+    "error": null
+   },
+   {
+    "tool": "query_metrics",
+    "agent": "telemetry",
+    "status": "ok",
+    "latency_ms": 38.0,
+    "error": null
+   },
+   {
+    "tool": "query_metrics",
+    "agent": "telemetry",
+    "status": "ok",
+    "latency_ms": 41.2,
     "error": null
    },
    {
     "tool": "search_logs",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 19.9,
-    "error": null
-   },
-   {
-    "tool": "query_metrics",
-    "agent": "telemetry",
-    "status": "ok",
-    "latency_ms": 22.7,
-    "error": null
-   },
-   {
-    "tool": "query_metrics",
-    "agent": "telemetry",
-    "status": "ok",
-    "latency_ms": 25.1,
+    "latency_ms": 43.0,
     "error": null
    },
    {
     "tool": "get_service_config",
     "agent": "dependencies",
     "status": "ok",
-    "latency_ms": 4.0,
+    "latency_ms": 5.1,
     "error": null
    },
    {
     "tool": "get_service_dependencies",
     "agent": "dependencies",
     "status": "ok",
-    "latency_ms": 5.7,
+    "latency_ms": 7.2,
     "error": null
    },
    {
     "tool": "get_service_health",
     "agent": "dependencies",
     "status": "ok",
-    "latency_ms": 8.8,
+    "latency_ms": 9.2,
     "error": null
    },
    {
     "tool": "inspect_queue",
     "agent": "dependencies",
     "status": "ok",
-    "latency_ms": 10.7,
-    "error": null
-   },
-   {
-    "tool": "list_recent_deployments",
-    "agent": "changes",
-    "status": "ok",
-    "latency_ms": 4.4,
+    "latency_ms": 11.3,
     "error": null
    },
    {
     "tool": "get_config_changes",
     "agent": "changes",
     "status": "ok",
-    "latency_ms": 4.6,
+    "latency_ms": 4.9,
+    "error": null
+   },
+   {
+    "tool": "list_recent_deployments",
+    "agent": "changes",
+    "status": "ok",
+    "latency_ms": 5.7,
     "error": null
    },
    {
     "tool": "get_historical_incidents",
     "agent": "knowledge",
     "status": "ok",
-    "latency_ms": 72.6,
+    "latency_ms": 116.7,
     "error": null
    },
    {
     "tool": "search_runbooks",
     "agent": "knowledge",
     "status": "ok",
-    "latency_ms": 100.2,
+    "latency_ms": 145.1,
     "error": null
    }
   ],
   "llm_calls": [
    {
-    "id": "llm-635d44663646",
+    "id": "llm-f133bec3f652",
     "purpose": "supervisor.plan",
     "model": "qwen3.5:9b-q4_K_M",
-    "latency_ms": 3711.0,
+    "latency_ms": 3898.6,
     "prompt_tokens": 437,
     "completion_tokens": 130,
     "attempts": 1,
     "status": "ok",
     "error": null,
-    "started_at": "2026-12-10T08:29:17.411756Z"
+    "started_at": "2026-12-10T11:04:09.559620Z"
    },
    {
-    "id": "llm-1a7916dd6a99",
+    "id": "llm-5be37ee3b443",
     "purpose": "rca.analyze",
     "model": "qwen3.5:9b-q4_K_M",
-    "latency_ms": 13463.1,
-    "prompt_tokens": 5595,
-    "completion_tokens": 217,
+    "latency_ms": 15864.5,
+    "prompt_tokens": 5583,
+    "completion_tokens": 246,
     "attempts": 1,
     "status": "ok",
     "error": null,
-    "started_at": "2026-12-10T08:29:21.393231Z"
+    "started_at": "2026-12-10T11:04:13.815509Z"
    }
   ],
   "evidence_ids": [
@@ -275,18 +275,18 @@
    "ev-dep-11dc766ccea1",
    "ev-deploy-692c66e848bd",
    "ev-health-9c5939195e19",
-   "ev-kb-040f9cd36425",
-   "ev-kb-1418aec9df9d",
-   "ev-kb-1d097e10d20f",
-   "ev-kb-40ee9a6008d1",
-   "ev-kb-4e6321fe6df9",
-   "ev-kb-57a4f323f624",
-   "ev-kb-5952a88ad35f",
-   "ev-kb-5a97f5f885b0",
-   "ev-kb-5e62c66eb125",
-   "ev-kb-6b6d2f1c6819",
-   "ev-kb-f24a46c92caa",
-   "ev-kb-f467b5c4cd71",
+   "ev-kb-05e770058d57",
+   "ev-kb-069747694fc4",
+   "ev-kb-123a74a6e5f5",
+   "ev-kb-19adafc4e808",
+   "ev-kb-2b3d749832d2",
+   "ev-kb-77bd30f8fef8",
+   "ev-kb-89f1953abe06",
+   "ev-kb-8c58987410a8",
+   "ev-kb-a36d5828066d",
+   "ev-kb-af5be50bcaa9",
+   "ev-kb-dbe5253f1fc9",
+   "ev-kb-fffeb4453481",
    "ev-log-16e976a00c4b",
    "ev-log-eedd859641d6",
    "ev-metric-3df72375054a",
@@ -538,8 +538,8 @@
     "relevance": 0.05,
     "observed_at": "2026-11-03T09:00:00Z"
    },
-   "ev-kb-f467b5c4cd71": {
-    "id": "ev-kb-f467b5c4cd71",
+   "ev-kb-05e770058d57": {
+    "id": "ev-kb-05e770058d57",
     "kind": "knowledge",
     "source_tool": "search_runbooks",
     "collected_by": "knowledge",
@@ -548,7 +548,7 @@
     "data": {
      "rank": 1,
      "score": 0.032002,
-     "query_id": "e5100089-6011-456f-9fee-63ada5046ff0",
+     "query_id": "181d0ef8-7875-4026-9f3a-795c3474a2b3",
      "doc_type": "architecture",
      "doc_status": "current",
      "vector_rank": 3,
@@ -564,13 +564,13 @@
      "passage": "1. Clients call **transaction-api** `POST /v1/payments`. The API validates the request, performs\n   idempotency checks on the `Idempotency-Key` header, and authorises the payment.\n2. transaction-api synchronously calls **ledger-service** `POST /v1/entries` to record a double-entry\n   ledger posting. A payment is only acknowledged (`201`) once the ledger write succeeds.\n3. transaction-api publishes a `payment.authorized` event to the `settlement-events` queue.\n4. **settlement-worker** consumes `settlement-events`, batches payments per merchant and submits\n   settlement files to the acquiring bank.",
      "passage_sha256": "3d17ece010b99c6fd2db1f4d787ae66990b0d7f04809916b7d57b59ef6531e5e",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T08:29:21.368247Z"
+     "retrieved_at": "2026-12-10T11:04:13.782480Z"
     },
     "relevance": 0.7,
     "observed_at": null
    },
-   "ev-kb-5a97f5f885b0": {
-    "id": "ev-kb-5a97f5f885b0",
+   "ev-kb-2b3d749832d2": {
+    "id": "ev-kb-2b3d749832d2",
     "kind": "knowledge",
     "source_tool": "search_runbooks",
     "collected_by": "knowledge",
@@ -579,7 +579,7 @@
     "data": {
      "rank": 2,
      "score": 0.031778,
-     "query_id": "e5100089-6011-456f-9fee-63ada5046ff0",
+     "query_id": "181d0ef8-7875-4026-9f3a-795c3474a2b3",
      "doc_type": "architecture",
      "doc_status": "current",
      "vector_rank": 5,
@@ -595,13 +595,13 @@
      "passage": "ledger-service uses a pool of 40 connections per replica (`LEDGER_DB_POOL_MAX`). Pool exhaustion\nshows up as `PoolTimeout: couldn't get a connection after 5.00 sec` and rising p95 latency rather\nthan immediate errors.",
      "passage_sha256": "43fe2dc5e7418349f562e81842db44b5f33147efa71fdcec5e9a202c1399480a",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T08:29:21.368247Z"
+     "retrieved_at": "2026-12-10T11:04:13.782480Z"
     },
     "relevance": 0.6,
     "observed_at": null
    },
-   "ev-kb-40ee9a6008d1": {
-    "id": "ev-kb-40ee9a6008d1",
+   "ev-kb-069747694fc4": {
+    "id": "ev-kb-069747694fc4",
     "kind": "knowledge",
     "source_tool": "search_runbooks",
     "collected_by": "knowledge",
@@ -610,7 +610,7 @@
     "data": {
      "rank": 3,
      "score": 0.03055,
-     "query_id": "e5100089-6011-456f-9fee-63ada5046ff0",
+     "query_id": "181d0ef8-7875-4026-9f3a-795c3474a2b3",
      "doc_type": "architecture",
      "doc_status": "current",
      "vector_rank": 7,
@@ -626,13 +626,13 @@
      "passage": "Upstream failures are mapped to stable error codes (see the error catalogue). The API never\nreturns raw database errors; a `LEDGER_WRITE_FAILED` code always means the ledger write failed\ndownstream. Errors from ledger-service are logged with `upstream=ledger-service` and the upstream\nstatus code.",
      "passage_sha256": "94e0d76a86f118491987189963fd07ac64b7959c4b30666592f286e69c848c5b",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T08:29:21.368247Z"
+     "retrieved_at": "2026-12-10T11:04:13.782480Z"
     },
     "relevance": 0.5,
     "observed_at": null
    },
-   "ev-kb-f24a46c92caa": {
-    "id": "ev-kb-f24a46c92caa",
+   "ev-kb-a36d5828066d": {
+    "id": "ev-kb-a36d5828066d",
     "kind": "knowledge",
     "source_tool": "search_runbooks",
     "collected_by": "knowledge",
@@ -641,7 +641,7 @@
     "data": {
      "rank": 4,
      "score": 0.029387,
-     "query_id": "e5100089-6011-456f-9fee-63ada5046ff0",
+     "query_id": "181d0ef8-7875-4026-9f3a-795c3474a2b3",
      "doc_type": "architecture",
      "doc_status": "current",
      "vector_rank": 14,
@@ -657,13 +657,13 @@
      "passage": "`POST /v1/entries` inserts two rows (debit + credit) in one transaction. Insert failures return\n`500` with body `{\"code\": \"LEDGER_WRITE_FAILED\"}`; callers must not retry non-idempotently.",
      "passage_sha256": "e738a95ead66bff0170ec83ded709df57a90bf64926253a283e58d9df4cb384a",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T08:29:21.368247Z"
+     "retrieved_at": "2026-12-10T11:04:13.782480Z"
     },
     "relevance": 0.4,
     "observed_at": null
    },
-   "ev-kb-1d097e10d20f": {
-    "id": "ev-kb-1d097e10d20f",
+   "ev-kb-fffeb4453481": {
+    "id": "ev-kb-fffeb4453481",
     "kind": "knowledge",
     "source_tool": "search_runbooks",
     "collected_by": "knowledge",
@@ -672,7 +672,7 @@
     "data": {
      "rank": 5,
      "score": 0.02901,
-     "query_id": "e5100089-6011-456f-9fee-63ada5046ff0",
+     "query_id": "181d0ef8-7875-4026-9f3a-795c3474a2b3",
      "doc_type": "runbook",
      "doc_status": "current",
      "vector_rank": 11,
@@ -688,13 +688,13 @@
      "passage": "1. Identify long-running queries (datastore status / `pg_stat_activity`).\n2. Revert the change that introduced them, or disable the feature flag.\n3. Only if capacity allows, raise the pool within the bound above, and plan to revert it.\n4. Restarting ledger-service clears stuck connections but only buys time.",
      "passage_sha256": "92382e7182c0b84068fd102a38472c5895d6e7686bb3c33148be29c5eac16643",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T08:29:21.368247Z"
+     "retrieved_at": "2026-12-10T11:04:13.782480Z"
     },
     "relevance": 0.3,
     "observed_at": null
    },
-   "ev-kb-5e62c66eb125": {
-    "id": "ev-kb-5e62c66eb125",
+   "ev-kb-77bd30f8fef8": {
+    "id": "ev-kb-77bd30f8fef8",
     "kind": "knowledge",
     "source_tool": "search_runbooks",
     "collected_by": "knowledge",
@@ -703,7 +703,7 @@
     "data": {
      "rank": 5,
      "score": 0.02901,
-     "query_id": "e5100089-6011-456f-9fee-63ada5046ff0",
+     "query_id": "181d0ef8-7875-4026-9f3a-795c3474a2b3",
      "doc_type": "runbook",
      "doc_status": "current",
      "vector_rank": null,
@@ -721,13 +721,13 @@
      "passage": "Symptoms: p95 latency on ledger-service rises sharply, transaction-api latency follows, logs show\n`PoolTimeout: couldn't get a connection after 5.00 sec`, and `db_pool_in_use` sits at\n`db_pool_max`. Error rate rises later, as timeouts start.",
      "passage_sha256": "455a0d102e6e9cb9688651650de099a134398a6e32815b6c21713cd91cf8f2d2",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T08:29:21.368247Z"
+     "retrieved_at": "2026-12-10T11:04:13.782480Z"
     },
     "relevance": 0.25,
     "observed_at": null
    },
-   "ev-kb-57a4f323f624": {
-    "id": "ev-kb-57a4f323f624",
+   "ev-kb-8c58987410a8": {
+    "id": "ev-kb-8c58987410a8",
     "kind": "knowledge",
     "source_tool": "search_runbooks",
     "collected_by": "knowledge",
@@ -736,7 +736,7 @@
     "data": {
      "rank": 5,
      "score": 0.02901,
-     "query_id": "e5100089-6011-456f-9fee-63ada5046ff0",
+     "query_id": "181d0ef8-7875-4026-9f3a-795c3474a2b3",
      "doc_type": "runbook",
      "doc_status": "current",
      "vector_rank": null,
@@ -754,13 +754,13 @@
      "passage": "- A slow query holding connections (missing index after a data growth step).\n- Long transactions or idle-in-transaction sessions.\n- Traffic increase without pool or replica scaling.",
      "passage_sha256": "f9a86db9a1ded2b8ba9dceb666b423877aeca96e132fd77c7a0f231faebc91e2",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T08:29:21.368247Z"
+     "retrieved_at": "2026-12-10T11:04:13.782480Z"
     },
     "relevance": 0.25,
     "observed_at": null
    },
-   "ev-kb-5952a88ad35f": {
-    "id": "ev-kb-5952a88ad35f",
+   "ev-kb-dbe5253f1fc9": {
+    "id": "ev-kb-dbe5253f1fc9",
     "kind": "knowledge",
     "source_tool": "search_runbooks",
     "collected_by": "knowledge",
@@ -769,7 +769,7 @@
     "data": {
      "rank": 5,
      "score": 0.02901,
-     "query_id": "e5100089-6011-456f-9fee-63ada5046ff0",
+     "query_id": "181d0ef8-7875-4026-9f3a-795c3474a2b3",
      "doc_type": "runbook",
      "doc_status": "current",
      "vector_rank": null,
@@ -787,13 +787,13 @@
      "passage": "A saturated pool means connections are *held too long*, not that there are too few. Look for what\nholds them: long-running or sequential-scan queries, a new endpoint, a missing index, lock waits.\nIf a recent deployment introduced the slow query, **revert that deployment** \u2014 this removes the cause.",
      "passage_sha256": "2b1775ca68dccaaf73e9f5ea41eefac92a821c1004fd57d69d44aa86aef6932e",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T08:29:21.368247Z"
+     "retrieved_at": "2026-12-10T11:04:13.782480Z"
     },
     "relevance": 0.25,
     "observed_at": null
    },
-   "ev-kb-1418aec9df9d": {
-    "id": "ev-kb-1418aec9df9d",
+   "ev-kb-123a74a6e5f5": {
+    "id": "ev-kb-123a74a6e5f5",
     "kind": "knowledge",
     "source_tool": "search_runbooks",
     "collected_by": "knowledge",
@@ -802,7 +802,7 @@
     "data": {
      "rank": 5,
      "score": 0.02901,
-     "query_id": "e5100089-6011-456f-9fee-63ada5046ff0",
+     "query_id": "181d0ef8-7875-4026-9f3a-795c3474a2b3",
      "doc_type": "runbook",
      "doc_status": "current",
      "vector_rank": null,
@@ -820,13 +820,13 @@
      "passage": "Never change a pool size without checking the datastore:\n\n`replicas \u00d7 pool_max_per_replica + all other clients \u2264 90% of (max_connections \u2212 reserved)`\n\nIf ledger-db is already near capacity, a larger pool only moves the bottleneck into the database and\ncan exhaust `max_connections` for every client (including admin access). Treat a pool increase as a\nshort-lived containment step, never as the fix.",
      "passage_sha256": "82e58e4d2339eeba860e8e7c35a7da65c048592057acd04a1c9c7f78bbd84fe5",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T08:29:21.368247Z"
+     "retrieved_at": "2026-12-10T11:04:13.782480Z"
     },
     "relevance": 0.25,
     "observed_at": null
    },
-   "ev-kb-4e6321fe6df9": {
-    "id": "ev-kb-4e6321fe6df9",
+   "ev-kb-89f1953abe06": {
+    "id": "ev-kb-89f1953abe06",
     "kind": "historical_incident",
     "source_tool": "get_historical_incidents",
     "collected_by": "knowledge",
@@ -835,7 +835,7 @@
     "data": {
      "rank": 1,
      "score": 0.032522,
-     "query_id": "c60d40e2-3a9f-4b5a-9a38-65461e3e84b6",
+     "query_id": "fcb7631a-aa3f-4a47-9011-fb774171df24",
      "doc_type": "incident_report",
      "doc_status": "current",
      "vector_rank": 1,
@@ -851,13 +851,13 @@
      "passage": "For 23 minutes, 41% of `POST /v1/payments` requests failed with HTTP 500 (`LEDGER_WRITE_FAILED`).\nA ledger-db migration dropped the `posting_ref` column while ledger-service v2.3.1, which still\nwrote `posting_ref`, was serving traffic.",
      "passage_sha256": "99b62265a43e68de54f9a52372e1ee6df8d2b8589a064c3b3a37e8b571516f16",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T08:29:21.368247Z"
+     "retrieved_at": "2026-12-10T11:04:13.782480Z"
     },
     "relevance": 0.7,
     "observed_at": null
    },
-   "ev-kb-040f9cd36425": {
-    "id": "ev-kb-040f9cd36425",
+   "ev-kb-af5be50bcaa9": {
+    "id": "ev-kb-af5be50bcaa9",
     "kind": "historical_incident",
     "source_tool": "get_historical_incidents",
     "collected_by": "knowledge",
@@ -866,7 +866,7 @@
     "data": {
      "rank": 2,
      "score": 0.032266,
-     "query_id": "c60d40e2-3a9f-4b5a-9a38-65461e3e84b6",
+     "query_id": "fcb7631a-aa3f-4a47-9011-fb774171df24",
      "doc_type": "incident_report",
      "doc_status": "current",
      "vector_rank": 3,
@@ -882,13 +882,13 @@
      "passage": "transaction-api p95 latency rose from 180 ms to 4.2 s for 48 minutes. ledger-service connection\npools were saturated by a reporting query missing an index on `ledger_entries(account_id, created_at)`.",
      "passage_sha256": "d6f42644ef08d4d4d19b134cd49be5c7ba9985625eea68699ad38046167b05d9",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T08:29:21.368247Z"
+     "retrieved_at": "2026-12-10T11:04:13.782480Z"
     },
     "relevance": 0.6,
     "observed_at": null
    },
-   "ev-kb-6b6d2f1c6819": {
-    "id": "ev-kb-6b6d2f1c6819",
+   "ev-kb-19adafc4e808": {
+    "id": "ev-kb-19adafc4e808",
     "kind": "historical_incident",
     "source_tool": "get_historical_incidents",
     "collected_by": "knowledge",
@@ -897,7 +897,7 @@
     "data": {
      "rank": 3,
      "score": 0.031258,
-     "query_id": "c60d40e2-3a9f-4b5a-9a38-65461e3e84b6",
+     "query_id": "fcb7631a-aa3f-4a47-9011-fb774171df24",
      "doc_type": "incident_report",
      "doc_status": "current",
      "vector_rank": 5,
@@ -913,7 +913,7 @@
      "passage": "A new merchant-statement endpoint issued a sequential scan per request, holding connections ~3 s.",
      "passage_sha256": "b91ce508d6c2ce5db9db7eb3cc7adefa3ba1bdb83921ac250cac6906e2e853bf",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T08:29:21.368247Z"
+     "retrieved_at": "2026-12-10T11:04:13.782480Z"
     },
     "relevance": 0.5,
     "observed_at": null
@@ -936,8 +936,8 @@
    "steps_planned": 0,
    "impact": "recovered"
   },
-  "report_markdown": "# RCA: INC-20261210-0182 \u2014 Elevated HTTP 5xx ratio on transaction-api\n\n- **Outcome:** `no_action_required` \u2014 Impact has ended and no action is required.  \n- **Service:** transaction-api  \n- **Severity:** SEV3  \n- **Detected:** 2026-11-03 14:05:00Z  \n- **Anomaly onset:** \u2014  \n- **Investigation status:** completed  \n- **Root-cause category (RCA):** unknown  \n- **Initial triage (alert only):** unknown (llm)\n\n## Summary\n\nThe incident has recovered; no action is needed.\n\nImpact at analysis time: **recovered** \u2014 core metrics on transaction-api observed with sufficient data and no ongoing anomaly; health healthy; 1 anomaly(ies) recovered.\n\n## Ranked hypotheses\n\n_Confidence values are the model's own estimates, not calibrated probabilities: even 100% means the model found no competing explanation in the evidence, not that the cause is statistically established._\n\n### 1. No change in the window correlates with the anomaly onset (all below 0.3); a change is not a suspect just because it exists \u2014 model-estimated confidence 100%\n\n*Category:* `unknown`\n\nThe investigation found no changes in the window that correlate with the anomaly onset, and the impact state is recovered.\n\nSupporting evidence:\n- `ev-cfgchg-ac46866ab40d` \u2014 settlement-worker config batch.max_size 500 -> 800 (id cfg-sw-0077) at 09:00:00Z, 305.0 min before onset; correlation 0.00\n- `ev-deploy-692c66e848bd` \u2014 settlement-worker application 2.3.1 (id dep-sw-2311, previous 2.3.0) finished 08:56:00Z, 309.0 min before anomaly onset; status succeeded; \"Batch size tuning for EU merchants\"; correlation 0.00\n\n## Timeline\n\n| Time (UTC) | Event |\n|---|---|\n| 2026-11-03 14:00:00Z | transaction-api http_5xx_ratio rose from baseline 0.22% to 4.93% starting 14:00:00Z; returned to baseline (recovered) |\n| 2026-11-03 14:00:06Z | first error on transaction-api: POST /v1/payments failed: upstream ledger-service connection reset (retry exhausted) |\n| 2026-11-03 14:05:00Z | alert fired / incident detected |\n\n## Remediation\n\n- No remediation executed or proposed for approval.\n\n## Knowledge sources\n\n- `ev-kb-f467b5c4cd71` Payment Platform Architecture Overview > Payment Platform Architecture Overview > Request path (`architecture/payment-platform-overview.md`, chunk `f467b5c4`, v1, sha256 `3d17ece010b9`)\n- `ev-kb-4e6321fe6df9` Postmortem PM-2025-031: Payment failures after ledger column drop > Postmortem PM-2025-031: Payment failures after ledger column drop > Summary (`incidents/2025-08-14-ledger-column-drop.md`, chunk `4e6321fe`, v3, sha256 `99b62265a43e`)\n- `ev-kb-5a97f5f885b0` Ledger Service Design > Ledger Service Design > Connection pooling (`architecture/ledger-service.md`, chunk `5a97f5f8`, v1, sha256 `43fe2dc5e741`)\n- `ev-kb-040f9cd36425` Postmortem PM-2026-004: Ledger latency from connection pool exhaustion > Postmortem PM-2026-004: Ledger latency from connection pool exhaustion > Summary (`incidents/2026-02-03-connection-pool-exhaustion.md`, chunk `040f9cd3`, v1, sha256 `d6f42644ef08`)\n- `ev-kb-40ee9a6008d1` Transaction API Service > Transaction API Service > Error handling (`architecture/transaction-api.md`, chunk `40ee9a60`, v1, sha256 `94e0d76a86f1`)\n- `ev-kb-6b6d2f1c6819` Postmortem PM-2026-004: Ledger latency from connection pool exhaustion > Postmortem PM-2026-004: Ledger latency from connection pool exhaustion > Root cause (`incidents/2026-02-03-connection-pool-exhaustion.md`, chunk `6b6d2f1c`, v1, sha256 `b91ce508d6c2`)\n- `ev-kb-f24a46c92caa` Ledger Service Design > Ledger Service Design > Write path (`architecture/ledger-service.md`, chunk `f24a46c9`, v1, sha256 `e738a95ead66`)\n- `ev-kb-1d097e10d20f` Runbook: Database Connection Pool Exhaustion > Runbook: Database Connection Pool Exhaustion > Mitigation (`runbooks/db-connection-pool-exhaustion.md`, chunk `1d097e10`, v1, sha256 `92382e7182c0`)\n- `ev-kb-5e62c66eb125` Runbook: Database Connection Pool Exhaustion > Runbook: Database Connection Pool Exhaustion (`runbooks/db-connection-pool-exhaustion.md`, chunk `5e62c66e`, v1, sha256 `455a0d102e6e`)\n- `ev-kb-57a4f323f624` Runbook: Database Connection Pool Exhaustion > Runbook: Database Connection Pool Exhaustion > Common causes (`runbooks/db-connection-pool-exhaustion.md`, chunk `57a4f323`, v1, sha256 `f9a86db9a1de`)\n- `ev-kb-5952a88ad35f` Runbook: Database Connection Pool Exhaustion > Runbook: Database Connection Pool Exhaustion > Pool exhaustion is usually a symptom (`runbooks/db-connection-pool-exhaustion.md`, chunk `5952a88a`, v1, sha256 `2b1775ca68dc`)\n- `ev-kb-1418aec9df9d` Runbook: Database Connection Pool Exhaustion > Runbook: Database Connection Pool Exhaustion > Capacity check before any pool change (`runbooks/db-connection-pool-exhaustion.md`, chunk `1418aec9`, v1, sha256 `82e58e4d2339`)\n\n## Investigation trace\n\n- Tool calls: 15 (0 non-ok), total tool latency 0.3s\n- LLM calls: 2, total 17.2s, tokens in/out 6032/347\n- Evidence items: 22; rounds: 1\n",
+  "report_markdown": "# RCA: INC-20261210-0402 \u2014 Elevated HTTP 5xx ratio on transaction-api\n\n- **Outcome:** `no_action_required` \u2014 Impact has ended and no action is required.  \n- **Service:** transaction-api  \n- **Severity:** SEV3  \n- **Detected:** 2026-11-03 14:05:00Z  \n- **Anomaly onset:** \u2014  \n- **Investigation status:** completed  \n- **Root-cause category (RCA):** unknown  \n- **Initial triage (alert only):** unknown (llm)\n\n## Summary\n\nThe incident has recovered; no action is needed.\n\nImpact at analysis time: **recovered** \u2014 core metrics on transaction-api observed with sufficient data and no ongoing anomaly; health healthy; 1 anomaly(ies) recovered.\n\n## Ranked hypotheses\n\n_Confidence values are the model's own estimates, not calibrated probabilities: even 100% means the model found no competing explanation in the evidence, not that the cause is statistically established._\n\n### 1. No change in the window correlates with the anomaly onset (all below 0.3); a change is not a suspect just because it exists \u2014 model-estimated confidence 95%\n\n*Category:* `unknown`\n\nThe investigation found no changes in the window that correlate with the anomaly onset (all below 0.3). The error signatures point to ledger-service, but key_findings states 'ledger-service healthy' and 'had no change in the window'.\n\nSupporting evidence:\n- `ev-cfgchg-ac46866ab40d` \u2014 settlement-worker config batch.max_size 500 -> 800 (id cfg-sw-0077) at 09:00:00Z, 305.0 min before onset; correlation 0.00\n- `ev-deploy-692c66e848bd` \u2014 settlement-worker application 2.3.1 (id dep-sw-2311, previous 2.3.0) finished 08:56:00Z, 309.0 min before anomaly onset; status succeeded; \"Batch size tuning for EU merchants\"; correlation 0.00\n\n## Timeline\n\n| Time (UTC) | Event |\n|---|---|\n| 2026-11-03 14:00:00Z | transaction-api http_5xx_ratio rose from baseline 0.22% to 4.93% starting 14:00:00Z; returned to baseline (recovered) |\n| 2026-11-03 14:00:06Z | first error on transaction-api: POST /v1/payments failed: upstream ledger-service connection reset (retry exhausted) |\n| 2026-11-03 14:05:00Z | alert fired / incident detected |\n\n## Remediation\n\n- No remediation executed or proposed for approval.\n\n## Knowledge sources\n\n- `ev-kb-05e770058d57` Payment Platform Architecture Overview > Payment Platform Architecture Overview > Request path (`architecture/payment-platform-overview.md`, chunk `f467b5c4`, v1, sha256 `3d17ece010b9`)\n- `ev-kb-89f1953abe06` Postmortem PM-2025-031: Payment failures after ledger column drop > Postmortem PM-2025-031: Payment failures after ledger column drop > Summary (`incidents/2025-08-14-ledger-column-drop.md`, chunk `4e6321fe`, v3, sha256 `99b62265a43e`)\n- `ev-kb-2b3d749832d2` Ledger Service Design > Ledger Service Design > Connection pooling (`architecture/ledger-service.md`, chunk `5a97f5f8`, v1, sha256 `43fe2dc5e741`)\n- `ev-kb-af5be50bcaa9` Postmortem PM-2026-004: Ledger latency from connection pool exhaustion > Postmortem PM-2026-004: Ledger latency from connection pool exhaustion > Summary (`incidents/2026-02-03-connection-pool-exhaustion.md`, chunk `040f9cd3`, v1, sha256 `d6f42644ef08`)\n- `ev-kb-069747694fc4` Transaction API Service > Transaction API Service > Error handling (`architecture/transaction-api.md`, chunk `40ee9a60`, v1, sha256 `94e0d76a86f1`)\n- `ev-kb-19adafc4e808` Postmortem PM-2026-004: Ledger latency from connection pool exhaustion > Postmortem PM-2026-004: Ledger latency from connection pool exhaustion > Root cause (`incidents/2026-02-03-connection-pool-exhaustion.md`, chunk `6b6d2f1c`, v1, sha256 `b91ce508d6c2`)\n- `ev-kb-a36d5828066d` Ledger Service Design > Ledger Service Design > Write path (`architecture/ledger-service.md`, chunk `f24a46c9`, v1, sha256 `e738a95ead66`)\n- `ev-kb-fffeb4453481` Runbook: Database Connection Pool Exhaustion > Runbook: Database Connection Pool Exhaustion > Mitigation (`runbooks/db-connection-pool-exhaustion.md`, chunk `1d097e10`, v1, sha256 `92382e7182c0`)\n- `ev-kb-77bd30f8fef8` Runbook: Database Connection Pool Exhaustion > Runbook: Database Connection Pool Exhaustion (`runbooks/db-connection-pool-exhaustion.md`, chunk `5e62c66e`, v1, sha256 `455a0d102e6e`)\n- `ev-kb-8c58987410a8` Runbook: Database Connection Pool Exhaustion > Runbook: Database Connection Pool Exhaustion > Common causes (`runbooks/db-connection-pool-exhaustion.md`, chunk `57a4f323`, v1, sha256 `f9a86db9a1de`)\n- `ev-kb-dbe5253f1fc9` Runbook: Database Connection Pool Exhaustion > Runbook: Database Connection Pool Exhaustion > Pool exhaustion is usually a symptom (`runbooks/db-connection-pool-exhaustion.md`, chunk `5952a88a`, v1, sha256 `2b1775ca68dc`)\n- `ev-kb-123a74a6e5f5` Runbook: Database Connection Pool Exhaustion > Runbook: Database Connection Pool Exhaustion > Capacity check before any pool change (`runbooks/db-connection-pool-exhaustion.md`, chunk `1418aec9`, v1, sha256 `82e58e4d2339`)\n\n## Investigation trace\n\n- Tool calls: 15 (0 non-ok), total tool latency 0.5s\n- LLM calls: 2, total 19.8s, tokens in/out 6020/376\n- Evidence items: 22; rounds: 1\n",
   "error": null,
-  "finished_at": "2026-12-10T08:29:35.552987+00:00"
+  "finished_at": "2026-12-10T11:04:30.736903+00:00"
  }
 }

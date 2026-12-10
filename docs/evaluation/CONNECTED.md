@@ -19,6 +19,10 @@ It needs the local model (`LLM_MODEL`) and the embedding model, and no other exe
 database (do not run `make test` or an API against it meanwhile). About 1–2 minutes
 per run with `qwen3.5:9b-q4_K_M` on an Apple M5 Pro.
 
+Reproducibility: the model runs at temperature 0, so a run's result depends on its prompt. The prompt depends only on
+the frozen inputs and on the knowledge base's content: knowledge evidence IDs are derived from the passage, not from
+the chunk's revision (D207), so the test suite changing and restoring knowledge documents no longer changes them.
+
 The run writes:
 
 - `datasets/evaluation/results/connected_latest.json` (and a timestamped copy, not committed);

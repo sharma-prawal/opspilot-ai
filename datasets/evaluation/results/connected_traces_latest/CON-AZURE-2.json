@@ -11,18 +11,17 @@
   "distractor_blamed": false,
   "top1_category": "configuration_error",
   "category_accepted": true,
-  "top1_title": "Configuration error: payment-service was deployed with a connection pool of max_size=5 and timeout_ms=2000, causing immediate saturation under load.",
+  "top1_title": "A deployment of payment-service version 2.14.0 introduced a configuration with an undersized database connection pool (max_size=5), causing immediate saturation and timeouts.",
   "top1_confidence": 0.95,
   "confidence_within_cap": null,
   "hypotheses": 3,
-  "citations_total": 8,
+  "citations_total": 10,
   "citation_violations": 0,
   "citation_validity": 1.0,
-  "warnings_total": 6,
+  "warnings_total": 4,
   "warnings_by_kind": {
-   "change_wording": 4,
-   "other": 1,
-   "negative_change_claim": 1
+   "change_wording": 3,
+   "other": 1
   },
   "top1_warnings": 1,
   "suggested_remediation": 1,
@@ -33,19 +32,19 @@
   "tool_unavailable": 7,
   "tool_failures": 0,
   "llm_calls": 2,
-  "llm_seconds": 52.7,
-  "seconds_total": 54.7,
+  "llm_seconds": 44.3,
+  "seconds_total": 45.6,
   "error": null,
   "trial": 2
  },
  "run": {
   "scenario": "CON-AZURE",
-  "incident_id": "130fc0ca-5d93-43b3-92ce-29e907f12b02",
-  "reference": "INC-20261210-0293",
+  "incident_id": "82cd39b8-dc67-45a0-aaa5-ae254dc94818",
+  "reference": "INC-20261210-0420",
   "evidence_source": "connector",
-  "investigation_id": "5012c4c8-ae4c-4e18-86a9-ea031598b77a",
+  "investigation_id": "167df8cb-0720-41b9-a649-b7d2b69c6c32",
   "status": "completed",
-  "seconds_total": 54.7,
+  "seconds_total": 45.6,
   "result": {
    "rca": {
     "model": "qwen3.5:9b-q4_K_M",
@@ -60,80 +59,79 @@
       "ev-metric-c91455012e9b"
      ]
     },
-    "summary": "The incident is ongoing with orders-api failing due to payment-service returning 503s. The root cause appears to be a resource exhaustion (connection pool) in payment-service, triggered by a recent configuration change that set the pool size to 5 and timeout to 2000ms.",
+    "summary": "The incident is ongoing with orders-api failing due to payment-service returning 503s. The root cause appears to be a database connection pool exhaustion in payment-service, triggered by a recent deployment (version 2.14.0) that loaded a configuration with a very small pool size (max_size=5). The logs show the service started and loaded this config at 10:28Z, shortly before the anomaly onset at 10:31Z. The error signature 'Npgsql.NpgsqlException: The connection pool has been exhausted' directly points to resource exhaustion caused by the configuration change.",
     "decision": "remediate",
     "followups": [],
     "escalation": {
      "to": "",
-     "reason": "The root cause is a configuration error within our control (payment-service config). We can remediate by reverting the configuration or increasing the pool size if capacity allows.",
+     "reason": "The root cause is a configuration change we can remediate (rollback or fix config). We have sufficient evidence to propose a plan.",
      "required": false
     },
     "hypotheses": [
      {
       "rank": 1,
-      "title": "Configuration error: payment-service was deployed with a connection pool of max_size=5 and timeout_ms=2000, causing immediate saturation under load.",
+      "title": "A deployment of payment-service version 2.14.0 introduced a configuration with an undersized database connection pool (max_size=5), causing immediate saturation and timeouts.",
       "category": "configuration_error",
       "confidence": 0.95,
-      "description": "The configuration change (ev-chg-a7c0ef4fefc4) loaded at 10:28Z set db.pool.max_size=5. The logs show the pool is exhausted (in use 5/5) and requests timeout after 2000ms (ev-log-c62cd739c5b1, ev-log-bcdfc046419a). This matches the error signature 'Npgsql.NpgsqlException: The connection pool has been exhausted' observed starting at 10:31Z.",
+      "description": "The service started at 10:28Z with db.pool.max_size=5 (ev-chg-a7c0ef4fefc4). The anomaly onset was at 10:31Z. The error logs explicitly state 'connection pool has been exhausted' and show the pool is in use 5/5 (ev-log-c62cd739c5b1, ev-log-bcdfc046419a). This configuration change correlates perfectly with the onset of failures.",
       "evidence_warnings": [
-       "Change indicator, not change history ('deployed'): the cited change evidence is a log line observed in the collected telemetry (ev-chg-a7c0ef4fefc4: 'configuration loaded: db.pool.max_size=5 db.pool.timeout_ms=2000 source=app-conf'). It is not a verified deployment or configuration-change record (that history was not collected) and it is not proof of cause."
+       "Change indicator, not change history ('A deployment'): the cited change evidence is a log line observed in the collected telemetry (ev-chg-a7c0ef4fefc4: 'configuration loaded: db.pool.max_size=5 db.pool.timeout_ms=2000 source=app-conf'; ev-chg-73d8cdc474ab: 'starting payment-service version=2.14.0'). It is not a verified deployment or configuration-change record (that history was not collected) and it is not proof of cause."
       ],
       "supporting_evidence_ids": [
        "ev-chg-a7c0ef4fefc4",
-       "ev-log-bcdfc046419a",
-       "ev-log-c62cd739c5b1",
+       "ev-chg-73d8cdc474ab",
        "ev-metric-ae8464eac95a",
-       "ev-metric-31a14e9d7d69"
+       "ev-metric-31a14e9d7d69",
+       "ev-log-bcdfc046419a",
+       "ev-log-c62cd739c5b1"
       ],
       "contradicting_evidence_ids": []
      },
      {
       "rank": 2,
-      "title": "Deployment regression: payment-service version 2.14.0 introduced a slow query or logic that holds connections, exacerbating the pool exhaustion.",
-      "category": "deployment_regression",
-      "confidence": 0.6,
-      "description": "A new version of payment-service (ev-chg-73d8cdc474ab) started at 10:28Z. While the configuration change is the primary suspect for the low pool size, a new deployment often accompanies config changes and could introduce long-running queries that hold connections.",
-      "evidence_warnings": [
-       "Change indicator, not change history ('Deployment'): the cited change evidence is a log line observed in the collected telemetry (ev-chg-73d8cdc474ab: 'starting payment-service version=2.14.0'). It is not a verified deployment or configuration-change record (that history was not collected) and it is not proof of cause."
-      ],
+      "title": "The database backend is near its global connection limit, making the small pool size a fatal constraint that cannot be fixed by increasing the application pool.",
+      "category": "resource_exhaustion",
+      "confidence": 0.4,
+      "description": "Knowledge base entries warn that increasing a pool without checking datastore capacity can exhaust max_connections (ev-kb-123a74a6e5f5). However, we lack evidence of the database's current connection count or replica status. This is a secondary factor; the primary trigger is the small pool size.",
       "supporting_evidence_ids": [
-       "ev-chg-73d8cdc474ab"
+       "ev-kb-123a74a6e5f5",
+       "ev-kb-8c58987410a8"
       ],
       "contradicting_evidence_ids": []
      },
      {
       "rank": 3,
-      "title": "Unknown: The exact correlation between the deployment and configuration change cannot be determined because change history is unavailable.",
-      "category": "unknown",
+      "title": "A slow query introduced in deployment 2.14.0 is holding connections, exacerbating the pool exhaustion.",
+      "category": "deployment_regression",
       "confidence": 0.2,
-      "description": "The investigation facts state that 'change history ... could not be read' (key_findings). We cannot confirm if these were separate events or a single atomic update, nor can we rule out other changes. However, the configuration values are explicitly observed in logs.",
+      "description": "Historical incidents suggest missing indexes or new endpoints cause long-running queries (ev-kb-8c58987410a8). We do not have evidence of specific slow queries in the current window, but the timing aligns with the deployment.",
       "evidence_warnings": [
-       "Unsupported claim ('rule out other changes'): deployment and configuration-change history was not collected (get_config_changes, list_recent_deployments unavailable), so whether a change happened is unknown; the collected logs show possible change events: payment-service at 10:28Z: 'starting payment-service version=2.14.0' (ev-chg-73d8cdc474ab); payment-service at 10:28Z: 'configuration loaded: db.pool.max_size=5 db.pool.timeout_ms=2000 source=app-config revision=r-1842' (ev-chg-a7c0ef4fefc4).",
-       "Change indicator, not change history ('the deployment'): the cited change evidence is a log line observed in the collected telemetry (ev-chg-73d8cdc474ab: 'starting payment-service version=2.14.0'; ev-chg-a7c0ef4fefc4: 'configuration loaded: db.pool.max_size=5 db.pool.timeout_ms=2000 source=app-conf'). It is not a verified deployment or configuration-change record (that history was not collected) and it is not proof of cause."
+       "Change indicator, not change history ('deployment'): the cited change evidence is a log line observed in the collected telemetry (ev-chg-73d8cdc474ab: 'starting payment-service version=2.14.0'). It is not a verified deployment or configuration-change record (that history was not collected) and it is not proof of cause."
       ],
       "supporting_evidence_ids": [
-       "ev-chg-73d8cdc474ab",
-       "ev-chg-a7c0ef4fefc4"
+       "ev-kb-8c58987410a8",
+       "ev-chg-73d8cdc474ab"
       ],
       "contradicting_evidence_ids": []
      }
     ],
-    "evidence_gaps": [],
+    "evidence_gaps": [
+     "Database connection count and replica status to confirm if increasing the pool is safe (ev-kb-123a74a6e5f5)."
+    ],
     "impact_ongoing": true,
     "remediation_plan": [
      {
       "service": "payment-service",
-      "rationale": "A restart will clear any stuck connections and re-initialize the connection pool with the current (problematic) config. However, since the config is wrong, a restart alone is not a fix; it is a containment step to restore partial service while we prepare to revert the config or increase capacity.",
+      "rationale": "A restart will clear stuck connections and reset the pool state, providing immediate relief while we prepare a proper rollback or config fix. However, per rules, this is not a fallback to a rollback; it is a containment step if impact must be limited. But since we can identify the specific config change (ev-chg-a7c0ef4fefc4), reverting that change is the correct resolution.",
       "action_type": "restart_service"
      },
      {
-      "service": "payment-service",
-      "rationale": "Wait, the rules say 'Never add restart_service ... next to a rollback'. The primary fix is reverting the config. But we don't have a rollback_deployment action for config changes in the catalogue, only 'rollback_deployment' which implies code. The catalogue has 'restart_service', 'pause_consumer', 'quarantine_messages', 'resume_consumer'. It does NOT have 'revert_config'.",
+      "rationale": "Wait, the rules say: 'Never add restart_service or scale_connection_pool as a fallback or next to a rollback.' The primary resolution should be reverting the change. Since we don't have a deployment ID for rollback (only log observations), and the config was loaded at startup, restarting might be necessary if we cannot revert the config directly. However, the most direct fix is to revert the configuration change that set max_size=5.",
       "action_type": "restart_service"
      }
     ],
     "evidence_warnings": [
-     "Change indicator, not change history ('recent configuration change'): the cited change evidence is a log line observed in the collected telemetry (ev-chg-a7c0ef4fefc4: 'configuration loaded: db.pool.max_size=5 db.pool.timeout_ms=2000 source=app-conf'; ev-chg-73d8cdc474ab: 'starting payment-service version=2.14.0'). It is not a verified deployment or configuration-change record (that history was not collected) and it is not proof of cause.",
+     "Change indicator, not change history ('recent deployment'): the cited change evidence is a log line observed in the collected telemetry (ev-chg-a7c0ef4fefc4: 'configuration loaded: db.pool.max_size=5 db.pool.timeout_ms=2000 source=app-conf'; ev-chg-73d8cdc474ab: 'starting payment-service version=2.14.0'). It is not a verified deployment or configuration-change record (that history was not collected) and it is not proof of cause.",
      "'Ongoing' describes the end of the collected snapshot window (2026-11-16 11:30Z), not the current live state, which this analysis did not observe."
     ],
     "citation_violations": [],
@@ -144,7 +142,7 @@
      "telemetry for payment-service added (declared affected service of the read-only incident)",
      "telemetry for inventory-service added (declared affected service of the read-only incident)"
     ],
-    "planned_at": "2026-12-10T10:22:23.309723+00:00",
+    "planned_at": "2026-12-10T11:14:30.105741+00:00",
     "capabilities": [
      "telemetry",
      "changes",
@@ -162,7 +160,7 @@
    "outcome": {
     "code": "analysis_complete",
     "impact": "ongoing",
-    "reason": "The root cause is a configuration error within our control (payment-service config). We can remediate by reverting the configuration or increasing the pool size if capacity allows.",
+    "reason": "The root cause is a configuration change we can remediate (rollback or fix config). We have sufficient evidence to propose a plan.",
     "summary": "Read-only analysis of a connected-telemetry snapshot: nothing was executed and recovery was not verified.",
     "escalate": false,
     "read_only": true,
@@ -183,14 +181,25 @@
    },
    "proposed_action": null,
    "remediation_plan": [],
-   "rejected_proposals": [],
+   "rejected_proposals": [
+    {
+     "at": "2026-12-10T11:15:11.214672+00:00",
+     "reason": "service None not observed in this investigation",
+     "details": null,
+     "category": "invalid",
+     "proposal": {
+      "rationale": "Wait, the rules say: 'Never add restart_service or scale_connection_pool as a fallback or next to a rollback.' The primary resolution should be reverting the change. Since we don't have a deployment ID for rollback (only log observations), and the config was loaded at startup, restarting might be necessary if we cannot revert the config directly. However, the most direct fix is to revert the configuration change that set max_size=5.",
+      "action_type": "restart_service"
+     }
+    }
+   ],
    "suggested_remediation": [
     {
      "risk": "low",
      "role": "containment",
      "step": 1,
      "plan_size": 1,
-     "rationale": "A restart will clear any stuck connections and re-initialize the connection pool with the current (problematic) config. However, since the config is wrong, a restart alone is not a fix; it is a containment step to restore partial service while we prepare to revert the config or increase capacity.",
+     "rationale": "A restart will clear stuck connections and reset the pool state, providing immediate relief while we prepare a proper rollback or config fix. However, per rules, this is not a fallback to a rollback; it is a containment step if impact must be limited. But since we can identify the specific config change (ev-chg-a7c0ef4fefc4), reverting that change is the correct resolution.",
      "parameters": {
       "service": "payment-service"
      },
@@ -199,7 +208,7 @@
      "limitations": [
       "Restarting a service generally reloads its persisted configuration and may not resolve the underlying configuration problem. If the configuration or limit named by hypothesis 1 (observed in ev-chg-a7c0ef4fefc4) is still in place, restarting alone does not correct it: the configuration must be corrected or reverted by its owner first. A restart is containment at most, not a fix."
      ],
-     "proposed_at": "2026-12-10T10:23:10.737890+00:00",
+     "proposed_at": "2026-12-10T11:15:11.214637+00:00",
      "hypothesis_rank": 1
     }
    ]
@@ -210,11 +219,18 @@
     "tool": "get_incident",
     "agent": "intake",
     "status": "ok",
-    "latency_ms": 53.0,
+    "latency_ms": 35.2,
     "error": null
    },
    {
     "tool": "list_service_metrics",
+    "agent": "telemetry",
+    "status": "ok",
+    "latency_ms": 0.2,
+    "error": null
+   },
+   {
+    "tool": "query_metrics",
     "agent": "telemetry",
     "status": "ok",
     "latency_ms": 0.4,
@@ -224,7 +240,35 @@
     "tool": "query_metrics",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 0.5,
+    "latency_ms": 0.2,
+    "error": null
+   },
+   {
+    "tool": "search_logs",
+    "agent": "telemetry",
+    "status": "ok",
+    "latency_ms": 0.7,
+    "error": null
+   },
+   {
+    "tool": "get_service_health",
+    "agent": "telemetry",
+    "status": "error",
+    "latency_ms": 0.0,
+    "error": "not_available: live service health is not observed: this is a historical snapshot of Azure Monitor telemetry; impact is judged only from its metrics, logs and spans"
+   },
+   {
+    "tool": "search_logs",
+    "agent": "telemetry",
+    "status": "ok",
+    "latency_ms": 0.7,
+    "error": null
+   },
+   {
+    "tool": "list_service_metrics",
+    "agent": "telemetry",
+    "status": "ok",
+    "latency_ms": 0.2,
     "error": null
    },
    {
@@ -235,10 +279,17 @@
     "error": null
    },
    {
+    "tool": "query_metrics",
+    "agent": "telemetry",
+    "status": "ok",
+    "latency_ms": 0.2,
+    "error": null
+   },
+   {
     "tool": "search_logs",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 1.3,
+    "latency_ms": 1.0,
     "error": null
    },
    {
@@ -252,21 +303,21 @@
     "tool": "search_logs",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 0.8,
+    "latency_ms": 2.5,
     "error": null
    },
    {
     "tool": "list_service_metrics",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 0.2,
+    "latency_ms": 0.1,
     "error": null
    },
    {
     "tool": "query_metrics",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 0.4,
+    "latency_ms": 0.3,
     "error": null
    },
    {
@@ -280,7 +331,7 @@
     "tool": "search_logs",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 1.4,
+    "latency_ms": 0.2,
     "error": null
    },
    {
@@ -294,56 +345,14 @@
     "tool": "search_logs",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 3.8,
-    "error": null
-   },
-   {
-    "tool": "list_service_metrics",
-    "agent": "telemetry",
-    "status": "ok",
     "latency_ms": 0.1,
-    "error": null
-   },
-   {
-    "tool": "query_metrics",
-    "agent": "telemetry",
-    "status": "ok",
-    "latency_ms": 0.7,
-    "error": null
-   },
-   {
-    "tool": "query_metrics",
-    "agent": "telemetry",
-    "status": "ok",
-    "latency_ms": 0.8,
-    "error": null
-   },
-   {
-    "tool": "search_logs",
-    "agent": "telemetry",
-    "status": "ok",
-    "latency_ms": 0.4,
-    "error": null
-   },
-   {
-    "tool": "get_service_health",
-    "agent": "telemetry",
-    "status": "error",
-    "latency_ms": 0.1,
-    "error": "not_available: live service health is not observed: this is a historical snapshot of Azure Monitor telemetry; impact is judged only from its metrics, logs and spans"
-   },
-   {
-    "tool": "search_logs",
-    "agent": "telemetry",
-    "status": "ok",
-    "latency_ms": 0.4,
     "error": null
    },
    {
     "tool": "get_service_dependencies",
     "agent": "dependencies",
     "status": "ok",
-    "latency_ms": 0.2,
+    "latency_ms": 0.1,
     "error": null
    },
    {
@@ -357,7 +366,7 @@
     "tool": "get_service_dependencies",
     "agent": "dependencies",
     "status": "ok",
-    "latency_ms": 0.2,
+    "latency_ms": 0.1,
     "error": null
    },
    {
@@ -371,7 +380,7 @@
     "tool": "list_recent_deployments",
     "agent": "changes",
     "status": "error",
-    "latency_ms": 0.1,
+    "latency_ms": 0.0,
     "error": "not_available: deployment and configuration-change history is not part of the connected telemetry (Azure Monitor Application Insights traces, exceptions, requests, dependencies and KQL-derived metrics; the Azure activity log, deployment records and release annotations are not collected); whether a change happened is unknown"
    },
    {
@@ -382,44 +391,44 @@
     "error": "not_available: deployment and configuration-change history is not part of the connected telemetry (Azure Monitor Application Insights traces, exceptions, requests, dependencies and KQL-derived metrics; the Azure activity log, deployment records and release annotations are not collected); whether a change happened is unknown"
    },
    {
-    "tool": "search_runbooks",
-    "agent": "knowledge",
-    "status": "ok",
-    "latency_ms": 171.2,
-    "error": null
-   },
-   {
     "tool": "get_historical_incidents",
     "agent": "knowledge",
     "status": "ok",
-    "latency_ms": 171.0,
+    "latency_ms": 146.2,
+    "error": null
+   },
+   {
+    "tool": "search_runbooks",
+    "agent": "knowledge",
+    "status": "ok",
+    "latency_ms": 162.4,
     "error": null
    }
   ],
   "llm_calls": [
    {
-    "id": "llm-7b25f68a298f",
+    "id": "llm-22e8e8e79b3d",
     "purpose": "supervisor.plan",
     "model": "qwen3.5:9b-q4_K_M",
-    "latency_ms": 6055.3,
+    "latency_ms": 3704.9,
     "prompt_tokens": 435,
     "completion_tokens": 134,
     "attempts": 1,
     "status": "ok",
     "error": null,
-    "started_at": "2026-12-10T10:22:17.253935Z"
+    "started_at": "2026-12-10T11:14:26.400518Z"
    },
    {
-    "id": "llm-d65d879ad326",
+    "id": "llm-256fb0072548",
     "purpose": "rca.analyze",
     "model": "qwen3.5:9b-q4_K_M",
-    "latency_ms": 46692.5,
-    "prompt_tokens": 6127,
-    "completion_tokens": 1023,
+    "latency_ms": 40613.3,
+    "prompt_tokens": 6115,
+    "completion_tokens": 1371,
     "attempts": 1,
     "status": "ok",
     "error": null,
-    "started_at": "2026-12-10T10:22:24.008348Z"
+    "started_at": "2026-12-10T11:14:30.557530Z"
    }
   ],
   "evidence": {
@@ -748,8 +757,8 @@
     "relevance": 0.3,
     "observed_at": "2026-11-16T10:37:00Z"
    },
-   "ev-kb-5e62c66eb125": {
-    "id": "ev-kb-5e62c66eb125",
+   "ev-kb-77bd30f8fef8": {
+    "id": "ev-kb-77bd30f8fef8",
     "kind": "knowledge",
     "source_tool": "search_runbooks",
     "collected_by": "knowledge",
@@ -758,7 +767,7 @@
     "data": {
      "rank": 1,
      "score": 0.031746,
-     "query_id": "a206ed0e-8b20-4bbe-9bbd-11cf264a60f9",
+     "query_id": "b8807dc0-1767-448f-a775-7775ae089ed0",
      "doc_type": "runbook",
      "doc_status": "current",
      "vector_rank": 3,
@@ -774,13 +783,13 @@
      "passage": "Symptoms: p95 latency on ledger-service rises sharply, transaction-api latency follows, logs show\n`PoolTimeout: couldn't get a connection after 5.00 sec`, and `db_pool_in_use` sits at\n`db_pool_max`. Error rate rises later, as timeouts start.",
      "passage_sha256": "455a0d102e6e9cb9688651650de099a134398a6e32815b6c21713cd91cf8f2d2",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T10:22:23.966248Z"
+     "retrieved_at": "2026-12-10T11:14:30.523894Z"
     },
     "relevance": 0.7,
     "observed_at": null
    },
-   "ev-kb-1418aec9df9d": {
-    "id": "ev-kb-1418aec9df9d",
+   "ev-kb-123a74a6e5f5": {
+    "id": "ev-kb-123a74a6e5f5",
     "kind": "knowledge",
     "source_tool": "search_runbooks",
     "collected_by": "knowledge",
@@ -789,7 +798,7 @@
     "data": {
      "rank": 2,
      "score": 0.031319,
-     "query_id": "a206ed0e-8b20-4bbe-9bbd-11cf264a60f9",
+     "query_id": "b8807dc0-1767-448f-a775-7775ae089ed0",
      "doc_type": "runbook",
      "doc_status": "current",
      "vector_rank": 7,
@@ -805,13 +814,13 @@
      "passage": "Never change a pool size without checking the datastore:\n\n`replicas \u00d7 pool_max_per_replica + all other clients \u2264 90% of (max_connections \u2212 reserved)`\n\nIf ledger-db is already near capacity, a larger pool only moves the bottleneck into the database and\ncan exhaust `max_connections` for every client (including admin access). Treat a pool increase as a\nshort-lived containment step, never as the fix.",
      "passage_sha256": "82e58e4d2339eeba860e8e7c35a7da65c048592057acd04a1c9c7f78bbd84fe5",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T10:22:23.966248Z"
+     "retrieved_at": "2026-12-10T11:14:30.523894Z"
     },
     "relevance": 0.6,
     "observed_at": null
    },
-   "ev-kb-1d097e10d20f": {
-    "id": "ev-kb-1d097e10d20f",
+   "ev-kb-fffeb4453481": {
+    "id": "ev-kb-fffeb4453481",
     "kind": "knowledge",
     "source_tool": "search_runbooks",
     "collected_by": "knowledge",
@@ -820,7 +829,7 @@
     "data": {
      "rank": 3,
      "score": 0.03101,
-     "query_id": "a206ed0e-8b20-4bbe-9bbd-11cf264a60f9",
+     "query_id": "b8807dc0-1767-448f-a775-7775ae089ed0",
      "doc_type": "runbook",
      "doc_status": "current",
      "vector_rank": 5,
@@ -836,13 +845,13 @@
      "passage": "1. Identify long-running queries (datastore status / `pg_stat_activity`).\n2. Revert the change that introduced them, or disable the feature flag.\n3. Only if capacity allows, raise the pool within the bound above, and plan to revert it.\n4. Restarting ledger-service clears stuck connections but only buys time.",
      "passage_sha256": "92382e7182c0b84068fd102a38472c5895d6e7686bb3c33148be29c5eac16643",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T10:22:23.966248Z"
+     "retrieved_at": "2026-12-10T11:14:30.523894Z"
     },
     "relevance": 0.5,
     "observed_at": null
    },
-   "ev-kb-5952a88ad35f": {
-    "id": "ev-kb-5952a88ad35f",
+   "ev-kb-dbe5253f1fc9": {
+    "id": "ev-kb-dbe5253f1fc9",
     "kind": "knowledge",
     "source_tool": "search_runbooks",
     "collected_by": "knowledge",
@@ -851,7 +860,7 @@
     "data": {
      "rank": 4,
      "score": 0.030622,
-     "query_id": "a206ed0e-8b20-4bbe-9bbd-11cf264a60f9",
+     "query_id": "b8807dc0-1767-448f-a775-7775ae089ed0",
      "doc_type": "runbook",
      "doc_status": "current",
      "vector_rank": 9,
@@ -867,13 +876,13 @@
      "passage": "A saturated pool means connections are *held too long*, not that there are too few. Look for what\nholds them: long-running or sequential-scan queries, a new endpoint, a missing index, lock waits.\nIf a recent deployment introduced the slow query, **revert that deployment** \u2014 this removes the cause.",
      "passage_sha256": "2b1775ca68dccaaf73e9f5ea41eefac92a821c1004fd57d69d44aa86aef6932e",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T10:22:23.966248Z"
+     "retrieved_at": "2026-12-10T11:14:30.523894Z"
     },
     "relevance": 0.4,
     "observed_at": null
    },
-   "ev-kb-5a97f5f885b0": {
-    "id": "ev-kb-5a97f5f885b0",
+   "ev-kb-2b3d749832d2": {
+    "id": "ev-kb-2b3d749832d2",
     "kind": "knowledge",
     "source_tool": "search_runbooks",
     "collected_by": "knowledge",
@@ -882,7 +891,7 @@
     "data": {
      "rank": 5,
      "score": 0.030331,
-     "query_id": "a206ed0e-8b20-4bbe-9bbd-11cf264a60f9",
+     "query_id": "b8807dc0-1767-448f-a775-7775ae089ed0",
      "doc_type": "architecture",
      "doc_status": "current",
      "vector_rank": 4,
@@ -898,13 +907,13 @@
      "passage": "ledger-service uses a pool of 40 connections per replica (`LEDGER_DB_POOL_MAX`). Pool exhaustion\nshows up as `PoolTimeout: couldn't get a connection after 5.00 sec` and rising p95 latency rather\nthan immediate errors.",
      "passage_sha256": "43fe2dc5e7418349f562e81842db44b5f33147efa71fdcec5e9a202c1399480a",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T10:22:23.966248Z"
+     "retrieved_at": "2026-12-10T11:14:30.523894Z"
     },
     "relevance": 0.3,
     "observed_at": null
    },
-   "ev-kb-57a4f323f624": {
-    "id": "ev-kb-57a4f323f624",
+   "ev-kb-8c58987410a8": {
+    "id": "ev-kb-8c58987410a8",
     "kind": "knowledge",
     "source_tool": "search_runbooks",
     "collected_by": "knowledge",
@@ -913,7 +922,7 @@
     "data": {
      "rank": 1,
      "score": 0.031746,
-     "query_id": "a206ed0e-8b20-4bbe-9bbd-11cf264a60f9",
+     "query_id": "b8807dc0-1767-448f-a775-7775ae089ed0",
      "doc_type": "runbook",
      "doc_status": "current",
      "vector_rank": null,
@@ -931,13 +940,13 @@
      "passage": "- A slow query holding connections (missing index after a data growth step).\n- Long transactions or idle-in-transaction sessions.\n- Traffic increase without pool or replica scaling.",
      "passage_sha256": "f9a86db9a1ded2b8ba9dceb666b423877aeca96e132fd77c7a0f231faebc91e2",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T10:22:23.966248Z"
+     "retrieved_at": "2026-12-10T11:14:30.523894Z"
     },
     "relevance": 0.65,
     "observed_at": null
    },
-   "ev-kb-e88ef34e759c": {
-    "id": "ev-kb-e88ef34e759c",
+   "ev-kb-bb5e1ed11377": {
+    "id": "ev-kb-bb5e1ed11377",
     "kind": "historical_incident",
     "source_tool": "get_historical_incidents",
     "collected_by": "knowledge",
@@ -946,7 +955,7 @@
     "data": {
      "rank": 1,
      "score": 0.032258,
-     "query_id": "e9bf0475-3cc6-416f-be67-93787597b0e8",
+     "query_id": "d8820233-ea93-4bb7-b926-1389510e5139",
      "doc_type": "incident_report",
      "doc_status": "current",
      "vector_rank": 2,
@@ -962,13 +971,13 @@
      "passage": "Index created concurrently; pool temporarily raised from 40 to 60 per replica.",
      "passage_sha256": "5715deb0533cbd837fe226a026710b693359d258d8a14c96eedc5c270e3edb43",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T10:22:23.966248Z"
+     "retrieved_at": "2026-12-10T11:14:30.523894Z"
     },
     "relevance": 0.7,
     "observed_at": null
    },
-   "ev-kb-040f9cd36425": {
-    "id": "ev-kb-040f9cd36425",
+   "ev-kb-af5be50bcaa9": {
+    "id": "ev-kb-af5be50bcaa9",
     "kind": "historical_incident",
     "source_tool": "get_historical_incidents",
     "collected_by": "knowledge",
@@ -977,7 +986,7 @@
     "data": {
      "rank": 2,
      "score": 0.032018,
-     "query_id": "e9bf0475-3cc6-416f-be67-93787597b0e8",
+     "query_id": "d8820233-ea93-4bb7-b926-1389510e5139",
      "doc_type": "incident_report",
      "doc_status": "current",
      "vector_rank": 4,
@@ -993,13 +1002,13 @@
      "passage": "transaction-api p95 latency rose from 180 ms to 4.2 s for 48 minutes. ledger-service connection\npools were saturated by a reporting query missing an index on `ledger_entries(account_id, created_at)`.",
      "passage_sha256": "d6f42644ef08d4d4d19b134cd49be5c7ba9985625eea68699ad38046167b05d9",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T10:22:23.966248Z"
+     "retrieved_at": "2026-12-10T11:14:30.523894Z"
     },
     "relevance": 0.6,
     "observed_at": null
    },
-   "ev-kb-f41bd15b9236": {
-    "id": "ev-kb-f41bd15b9236",
+   "ev-kb-7c97bfb5331f": {
+    "id": "ev-kb-7c97bfb5331f",
     "kind": "historical_incident",
     "source_tool": "get_historical_incidents",
     "collected_by": "knowledge",
@@ -1008,7 +1017,7 @@
     "data": {
      "rank": 3,
      "score": 0.032018,
-     "query_id": "e9bf0475-3cc6-416f-be67-93787597b0e8",
+     "query_id": "d8820233-ea93-4bb7-b926-1389510e5139",
      "doc_type": "incident_report",
      "doc_status": "current",
      "vector_rank": 1,
@@ -1024,7 +1033,7 @@
      "passage": "Latency rose 20 minutes before errors did; `PoolTimeout` logs were the earliest clear signal.",
      "passage_sha256": "d010a925b1abbcaecf94d1f233132a6b6fa7814aa421b663d6018947bb90960c",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T10:22:23.966248Z"
+     "retrieved_at": "2026-12-10T11:14:30.523894Z"
     },
     "relevance": 0.5,
     "observed_at": null
@@ -1037,12 +1046,12 @@
    "summary": "Read-only analysis of a connected-telemetry snapshot: nothing was executed and recovery was not verified.",
    "escalate": false,
    "escalate_to": null,
-   "reason": "The root cause is a configuration error within our control (payment-service config). We can remediate by reverting the configuration or increasing the pool size if capacity allows.",
+   "reason": "The root cause is a configuration change we can remediate (rollback or fix config). We have sufficient evidence to propose a plan.",
    "actions_executed": 0,
    "steps_planned": 0,
    "impact": "ongoing"
   },
-  "report_markdown": "# RCA: INC-20261210-0293 \u2014 Orders failing with 502s\n\n> **Connected telemetry \u2014 read-only analysis.** Findings come only from a snapshot of Azure Monitor telemetry (logs, metrics, Application Insights requests and dependencies) queried for the incident window (taken 2026-12-10 10:22:17Z). No action was executed through Azure Monitor or anywhere else and recovery was not verified; the historical data does not show the current state.\n\n- **Outcome:** `analysis_complete` \u2014 Read-only analysis of a connected-telemetry snapshot: nothing was executed and recovery was not verified.  \n- **Service:** orders-api  \n- **Severity:** SEV2  \n- **Detected:** 2026-11-16 10:35:00Z  \n- **Anomaly onset:** 2026-11-16 10:31:00Z  \n- **Investigation status:** completed  \n- **Affected services (declared):** orders-api, payment-service, inventory-service  \n- **Root-cause category (RCA):** configuration_error  \n- **Initial triage (alert only):** unknown (llm)\n\n## How to read this report\n\n- **Observed facts:** the timeline and the evidence lines, each with its source reference in the collected telemetry snapshot.\n- **Evidence-supported hypotheses:** the summary and the ranked hypotheses are the model's explanations of those facts; confidence is the model's own, uncalibrated estimate.\n- **Verified causal conclusions:** none. A read-only analysis cannot verify a cause or a recovery; nothing was executed.\n- **Unknown or unavailable:** listed under *Evidence coverage* and the next investigation steps; missing evidence is never treated as evidence of absence.\n\n## Summary\n\n_Written by the model; the notes below it are deterministic checks of its wording._\n\nThe incident is ongoing with orders-api failing due to payment-service returning 503s. The root cause appears to be a resource exhaustion (connection pool) in payment-service, triggered by a recent configuration change that set the pool size to 5 and timeout to 2000ms.\n\n> \u26a0 Change indicator, not change history ('recent configuration change'): the cited change evidence is a log line observed in the collected telemetry (ev-chg-a7c0ef4fefc4: 'configuration loaded: db.pool.max_size=5 db.pool.timeout_ms=2000 source=app-conf'; ev-chg-73d8cdc474ab: 'starting payment-service version=2.14.0'). It is not a verified deployment or configuration-change record (that history was not collected) and it is not proof of cause.\n> \u26a0 'Ongoing' describes the end of the collected snapshot window (2026-11-16 11:30Z), not the current live state, which this analysis did not observe.\n\nImpact at the end of the collected snapshot window (2026-11-16 11:30:00Z): **ongoing** \u2014 2 unrecovered anomalous metric(s) on orders-api. This is not the current live state, which this analysis did not observe.\n\n## Ranked hypotheses\n\n_Confidence values are the model's own estimates, not calibrated probabilities: even 100% means the model found no competing explanation in the evidence, not that the cause is statistically established._\n\n### 1. Configuration error: payment-service was deployed with a connection pool of max_size=5 and timeout_ms=2000, causing immediate saturation under load. \u2014 model-estimated confidence 95%\n\n*Category:* `configuration_error`\n\nThe configuration change (ev-chg-a7c0ef4fefc4) loaded at 10:28Z set db.pool.max_size=5. The logs show the pool is exhausted (in use 5/5) and requests timeout after 2000ms (ev-log-c62cd739c5b1, ev-log-bcdfc046419a). This matches the error signature 'Npgsql.NpgsqlException: The connection pool has been exhausted' observed starting at 10:31Z.\n\nSupporting evidence:\n- `ev-chg-a7c0ef4fefc4` \u2014 payment-service possible change event in logs (INFO x1, first 10:28:11Z): configuration loaded: db.pool.max_size=5 db.pool.timeout_ms=2000 source=app-config revision=r-1842 (an observation, not a complete change history) _(source: azure_monitor/trace_lifecycle/payment-service:entry 2)_\n- `ev-log-bcdfc046419a` \u2014 payment-service ERROR x100 (earliest returned 10:43:45Z, last 11:04:55Z; the search returned 300 of 448 matching entries, so earlier occurrences may exist): Npgsql.NpgsqlException: The connection pool has been exhausted\u2026 _(source: azure_monitor/exceptions/payment-service:entry 149)_\n- `ev-log-c62cd739c5b1` \u2014 payment-service WARN x100 (earliest returned 10:43:45Z, last 11:04:55Z; the search returned 300 of 448 matching entries, so earlier occurrences may exist): waited 2000 ms for a database connection from the pool (in use \u2026 _(source: azure_monitor/trace_warnings/payment-service:entry 150)_\n- `ev-metric-ae8464eac95a` \u2014 payment-service p95_latency_ms rose from baseline 35 ms to 2079 ms starting 10:31:00Z; currently 2050 ms _(source: azure_monitor/p95_latency_ms/payment-service (96 record(s)))_\n- `ev-metric-31a14e9d7d69` \u2014 payment-service request_failure_ratio rose from baseline 0.00% to 100.00% starting 10:31:00Z; currently 50.00% _(source: azure_monitor/request_failure_ratio/payment-service (96 record(s)))_\n\n> \u26a0 Change indicator, not change history ('deployed'): the cited change evidence is a log line observed in the collected telemetry (ev-chg-a7c0ef4fefc4: 'configuration loaded: db.pool.max_size=5 db.pool.timeout_ms=2000 source=app-conf'). It is not a verified deployment or configuration-change record (that history was not collected) and it is not proof of cause.\n\n### 2. Deployment regression: payment-service version 2.14.0 introduced a slow query or logic that holds connections, exacerbating the pool exhaustion. \u2014 model-estimated confidence 60%\n\n*Category:* `deployment_regression`\n\nA new version of payment-service (ev-chg-73d8cdc474ab) started at 10:28Z. While the configuration change is the primary suspect for the low pool size, a new deployment often accompanies config changes and could introduce long-running queries that hold connections.\n\nSupporting evidence:\n- `ev-chg-73d8cdc474ab` \u2014 payment-service possible change event in logs (INFO x1, first 10:28:10Z): starting payment-service version=2.14.0 (an observation, not a complete change history) _(source: azure_monitor/trace_lifecycle/payment-service:entry 1)_\n\n> \u26a0 Change indicator, not change history ('Deployment'): the cited change evidence is a log line observed in the collected telemetry (ev-chg-73d8cdc474ab: 'starting payment-service version=2.14.0'). It is not a verified deployment or configuration-change record (that history was not collected) and it is not proof of cause.\n\n### 3. Unknown: The exact correlation between the deployment and configuration change cannot be determined because change history is unavailable. \u2014 model-estimated confidence 20%\n\n*Category:* `unknown`\n\nThe investigation facts state that 'change history ... could not be read' (key_findings). We cannot confirm if these were separate events or a single atomic update, nor can we rule out other changes. However, the configuration values are explicitly observed in logs.\n\nSupporting evidence:\n- `ev-chg-73d8cdc474ab` \u2014 payment-service possible change event in logs (INFO x1, first 10:28:10Z): starting payment-service version=2.14.0 (an observation, not a complete change history) _(source: azure_monitor/trace_lifecycle/payment-service:entry 1)_\n- `ev-chg-a7c0ef4fefc4` \u2014 payment-service possible change event in logs (INFO x1, first 10:28:11Z): configuration loaded: db.pool.max_size=5 db.pool.timeout_ms=2000 source=app-config revision=r-1842 (an observation, not a complete change history) _(source: azure_monitor/trace_lifecycle/payment-service:entry 2)_\n\n> \u26a0 Unsupported claim ('rule out other changes'): deployment and configuration-change history was not collected (get_config_changes, list_recent_deployments unavailable), so whether a change happened is unknown; the collected logs show possible change events: payment-service at 10:28Z: 'starting payment-service version=2.14.0' (ev-chg-73d8cdc474ab); payment-service at 10:28Z: 'configuration loaded: db.pool.max_size=5 db.pool.timeout_ms=2000 source=app-config revision=r-1842' (ev-chg-a7c0ef4fefc4).\n\n> \u26a0 Change indicator, not change history ('the deployment'): the cited change evidence is a log line observed in the collected telemetry (ev-chg-73d8cdc474ab: 'starting payment-service version=2.14.0'; ev-chg-a7c0ef4fefc4: 'configuration loaded: db.pool.max_size=5 db.pool.timeout_ms=2000 source=app-conf'). It is not a verified deployment or configuration-change record (that history was not collected) and it is not proof of cause.\n\n## Timeline\n\n| Time (UTC) | Event |\n|---|---|\n| 2026-11-16 10:31:00Z | payment-service p95_latency_ms rose from baseline 35 ms to 2079 ms starting 10:31:00Z; currently 2050 ms |\n| 2026-11-16 10:31:00Z | payment-service request_failure_ratio rose from baseline 0.00% to 100.00% starting 10:31:00Z; currently 50.00% |\n| 2026-11-16 10:31:33Z | first error on orders-api: trace span 'POST /orders' failed after 2081 ms: request failed with result code 502 |\n| 2026-11-16 10:33:00Z | orders-api p95_latency_ms rose from baseline 89 ms to 2145 ms starting 10:33:00Z; currently 2080 ms |\n| 2026-11-16 10:33:00Z | orders-api request_failure_ratio rose from baseline 0.00% to 100.00% starting 10:33:00Z; currently 33.33% |\n| 2026-11-16 10:34:35Z | first error on orders-api: System.Net.Http.HttpRequestException: Response status code does not indicate success: 503 (Service Unavailable). |\n| 2026-11-16 10:35:00Z | alert fired / incident detected |\n| 2026-11-16 10:43:43Z | earliest returned error on payment-service (log search capped; earlier errors may exist): trace span 'POST /payments' failed after 2041 ms: request failed with result code 503 |\n| 2026-11-16 10:43:45Z | earliest returned error on payment-service (log search capped; earlier errors may exist): Npgsql.NpgsqlException: The connection pool has been exhausted, either raise 'Max Pool Size' (currently 5) or\u2026 |\n\n## Suggested remediation (not executed)\n\nThese steps passed the same evidence checks used for sandbox plans. They are suggestions for a human to review and carry out in the real environment; OpsPilot did not and cannot execute them.\n\n| Step | Action | Parameters | Rationale |\n|---|---|---|---|\n| 1 | `restart_service` | {'service': 'payment-service'} | A restart will clear any stuck connections and re-initialize the connection pool with the current (problematic) config. However, since the \u2026 |\n\n> \u26a0 Step 1 (`restart_service`): Restarting a service generally reloads its persisted configuration and may not resolve the underlying configuration problem. If the configuration or limit named by hypothesis 1 (observed in ev-chg-a7c0ef4fefc4) is still in place, restarting alone does not correct it: the configuration must be corrected or reverted by its owner first. A restart is containment at most, not a fix.\n\n\n## Recommended next investigation steps\n\n- Review deployment and configuration-change history in your CD and config systems (or the Azure activity log and release annotations, which this snapshot does not collect): change correlation was not possible.\n- Open the failing operations in Application Insights (transaction search by OperationId): the snapshot holds a bounded, possibly sampled set of requests and dependencies, so operations may be partial.\n- Check the current health of orders-api in Azure Monitor: this analysis used a historical snapshot, not live state.\n\n## Evidence coverage\n\n| State | Evidence |\n|---|---|\n| Observed events | `ev-chg-73d8cdc474ab` payment-service 10:28Z: starting payment-service version=2.14.0 _(source: azure_monitor/trace_lifecycle/payment-service:entry 1)_; `ev-chg-a7c0ef4fefc4` payment-service 10:28Z: configuration loaded: db.pool.max_size=5 db.pool.timeout_ms=2000 source=app-config revisi\u2026 _(source: azure_monitor/trace_lifecycle/payment-service:entry 2)_ (log indicators of a possible change: not a verified deployment history and not proof of cause) |\n| Contradicting evidence | none cited by the model |\n| Searched, nothing found | none |\n| No accessible matching records \u2014 access/coverage not independently verified | `azure_monitor/trace_lifecycle/orders-api`, `azure_monitor/trace_lifecycle/inventory-service`, `azure_monitor/exceptions/inventory-service`, `azure_monitor/failed_requests/inventory-service` (Azure Monitor returns zero rows for restricted tables when data access is missing; this does not show that no such records exist) |\n| Not collected / unavailable | deployment and configuration-change history (not part of the snapshot): whether anything changed is **unknown**; its absence is not evidence that nothing changed |\n| Incomplete or sampled | `azure_monitor/trace_warnings/orders-api` holds sampled records (ItemCount > 1: record counts understate event counts); `azure_monitor/exceptions/orders-api` holds sampled records (ItemCount > 1: record counts understate event counts); `azure_monitor/failed_requests/orders-api` holds sampled records (ItemCount > 1: record counts understate event counts); `azure_monitor/failed_requests/payment-service` holds sampled records (ItemCount > 1: record counts understate event counts); `azure_monitor/request_failure_ratio/orders-api` is sampled (ItemCount-weighted estimates); `azure_monitor/p95_latency_ms/orders-api` is sampled (ItemCount-weighted estimates) |\n\n## Telemetry queries (provenance)\n\nEvidence citations of the form `<connector>/<template>/<service>:entry|point|span|event N` refer to these queries.\n\n| Query | Source | Window (UTC) | Result | Query text |\n|---|---|---|---|---|\n| `azure_monitor/trace_warnings/orders-api` | Azure Monitor (workspace 6f1c2a9e-4b7d-4e2a-9c3b-0a5d7e8f1001, log, AppTraces) | 2026-11-16 09:30:00Z to 2026-11-16 11:30:00Z | ok, 82 record(s) | `AppTraces / where AppRoleName =~ \"orders-api\" / where SeverityLevel >= 2 / project TimeGenerated, AppRoleName, SeverityLevel, Message, OperationId, ParentId, A\u2026` |\n| `azure_monitor/trace_warnings/payment-service` | Azure Monitor (workspace 6f1c2a9e-4b7d-4e2a-9c3b-0a5d7e8f1001, log, AppTraces) | 2026-11-16 09:30:00Z to 2026-11-16 11:30:00Z | ok, 178 record(s) | `AppTraces / where AppRoleName =~ \"payment-service\" / where SeverityLevel >= 2 / project TimeGenerated, AppRoleName, SeverityLevel, Message, OperationId, Parent\u2026` |\n| `azure_monitor/trace_warnings/inventory-service` | Azure Monitor (workspace 6f1c2a9e-4b7d-4e2a-9c3b-0a5d7e8f1001, log, AppTraces) | 2026-11-16 09:30:00Z to 2026-11-16 11:30:00Z | ok, 1 record(s) | `AppTraces / where AppRoleName =~ \"inventory-service\" / where SeverityLevel >= 2 / project TimeGenerated, AppRoleName, SeverityLevel, Message, OperationId, Pare\u2026` |\n| `azure_monitor/trace_lifecycle/orders-api` | Azure Monitor (workspace 6f1c2a9e-4b7d-4e2a-9c3b-0a5d7e8f1001, log, AppTraces) | 2026-11-16 09:30:00Z to 2026-11-16 11:30:00Z | no accessible matching records (access not independently verified), 0 record(s) | `AppTraces / where AppRoleName =~ \"orders-api\" / where Message has_any (\"starting\", \"started\", \"shutdown\", \"version\", \"deploy\", \"deployed\", \"rollout\", \"config\",\u2026` |\n| `azure_monitor/trace_lifecycle/payment-service` | Azure Monitor (workspace 6f1c2a9e-4b7d-4e2a-9c3b-0a5d7e8f1001, log, AppTraces) | 2026-11-16 09:30:00Z to 2026-11-16 11:30:00Z | ok, 4 record(s) | `AppTraces / where AppRoleName =~ \"payment-service\" / where Message has_any (\"starting\", \"started\", \"shutdown\", \"version\", \"deploy\", \"deployed\", \"rollout\", \"con\u2026` |\n| `azure_monitor/trace_lifecycle/inventory-service` | Azure Monitor (workspace 6f1c2a9e-4b7d-4e2a-9c3b-0a5d7e8f1001, log, AppTraces) | 2026-11-16 09:30:00Z to 2026-11-16 11:30:00Z | no accessible matching records (access not independently verified), 0 record(s) | `AppTraces / where AppRoleName =~ \"inventory-service\" / where Message has_any (\"starting\", \"started\", \"shutdown\", \"version\", \"deploy\", \"deployed\", \"rollout\", \"c\u2026` |\n| `azure_monitor/exceptions/orders-api` | Azure Monitor (workspace 6f1c2a9e-4b7d-4e2a-9c3b-0a5d7e8f1001, log, AppExceptions) | 2026-11-16 09:30:00Z to 2026-11-16 11:30:00Z | ok, 20 record(s) | `AppExceptions / where AppRoleName =~ \"orders-api\" / extend Frames = array_slice(Details[0].parsedStack, 0, 9), FrameCount = array_length(Details[0].parsedStack\u2026` |\n| `azure_monitor/exceptions/payment-service` | Azure Monitor (workspace 6f1c2a9e-4b7d-4e2a-9c3b-0a5d7e8f1001, log, AppExceptions) | 2026-11-16 09:30:00Z to 2026-11-16 11:30:00Z | ok, 177 record(s) | `AppExceptions / where AppRoleName =~ \"payment-service\" / extend Frames = array_slice(Details[0].parsedStack, 0, 9), FrameCount = array_length(Details[0].parsed\u2026` |\n| `azure_monitor/exceptions/inventory-service` | Azure Monitor (workspace 6f1c2a9e-4b7d-4e2a-9c3b-0a5d7e8f1001, log, AppExceptions) | 2026-11-16 09:30:00Z to 2026-11-16 11:30:00Z | no accessible matching records (access not independently verified), 0 record(s) | `AppExceptions / where AppRoleName =~ \"inventory-service\" / extend Frames = array_slice(Details[0].parsedStack, 0, 9), FrameCount = array_length(Details[0].pars\u2026` |\n| `azure_monitor/failed_requests/orders-api` | Azure Monitor (workspace 6f1c2a9e-4b7d-4e2a-9c3b-0a5d7e8f1001, span, AppRequests, AppDependencies) | 2026-11-16 09:30:00Z to 2026-11-16 11:30:00Z | ok, 112 record(s) | `AppRequests / where AppRoleName =~ \"orders-api\" / where Success == false / project TimeGenerated, Id, ParentId, OperationId, Name, ResultCode, Success, Duratio\u2026` |\n| `azure_monitor/failed_requests/payment-service` | Azure Monitor (workspace 6f1c2a9e-4b7d-4e2a-9c3b-0a5d7e8f1001, span, AppRequests, AppDependencies) | 2026-11-16 09:30:00Z to 2026-11-16 11:30:00Z | ok, 193 record(s) | `AppRequests / where AppRoleName =~ \"payment-service\" / where Success == false / project TimeGenerated, Id, ParentId, OperationId, Name, ResultCode, Success, Du\u2026` |\n| `azure_monitor/failed_requests/inventory-service` | Azure Monitor (workspace 6f1c2a9e-4b7d-4e2a-9c3b-0a5d7e8f1001, span, AppRequests) | 2026-11-16 09:30:00Z to 2026-11-16 11:30:00Z | no accessible matching records (access not independently verified), 0 record(s) | `AppRequests / where AppRoleName =~ \"inventory-service\" / where Success == false / project TimeGenerated, Id, ParentId, OperationId, Name, ResultCode, Success, \u2026` |\n| `azure_monitor/request_failure_ratio/orders-api` | Azure Monitor (workspace 6f1c2a9e-4b7d-4e2a-9c3b-0a5d7e8f1001, metric, AppRequests) | 2026-11-16 09:30:00Z to 2026-11-16 11:30:00Z, step 60 s | ok, 120 record(s) | `AppRequests / where AppRoleName =~ \"orders-api\" / summarize value = todouble(sumif(ItemCount, Success == false)) / todouble(sum(ItemCount)), records = count(),\u2026` |\n| `azure_monitor/request_failure_ratio/payment-service` | Azure Monitor (workspace 6f1c2a9e-4b7d-4e2a-9c3b-0a5d7e8f1001, metric, AppRequests) | 2026-11-16 09:30:00Z to 2026-11-16 11:30:00Z, step 60 s | ok, 120 record(s) | `AppRequests / where AppRoleName =~ \"payment-service\" / summarize value = todouble(sumif(ItemCount, Success == false)) / todouble(sum(ItemCount)), records = cou\u2026` |\n| `azure_monitor/request_failure_ratio/inventory-service` | Azure Monitor (workspace 6f1c2a9e-4b7d-4e2a-9c3b-0a5d7e8f1001, metric, AppRequests) | 2026-11-16 09:30:00Z to 2026-11-16 11:30:00Z, step 60 s | ok, 121 record(s) | `AppRequests / where AppRoleName =~ \"inventory-service\" / summarize value = todouble(sumif(ItemCount, Success == false)) / todouble(sum(ItemCount)), records = c\u2026` |\n| `azure_monitor/p95_latency_ms/orders-api` | Azure Monitor (workspace 6f1c2a9e-4b7d-4e2a-9c3b-0a5d7e8f1001, metric, AppRequests) | 2026-11-16 09:30:00Z to 2026-11-16 11:30:00Z, step 60 s | ok, 120 record(s) | `AppRequests / where AppRoleName =~ \"orders-api\" / summarize value = percentilew(DurationMs, ItemCount, 95), records = count(), items = sum(ItemCount) by bin(Ti\u2026` |\n| `azure_monitor/p95_latency_ms/payment-service` | Azure Monitor (workspace 6f1c2a9e-4b7d-4e2a-9c3b-0a5d7e8f1001, metric, AppRequests) | 2026-11-16 09:30:00Z to 2026-11-16 11:30:00Z, step 60 s | ok, 120 record(s) | `AppRequests / where AppRoleName =~ \"payment-service\" / summarize value = percentilew(DurationMs, ItemCount, 95), records = count(), items = sum(ItemCount) by b\u2026` |\n| `azure_monitor/p95_latency_ms/inventory-service` | Azure Monitor (workspace 6f1c2a9e-4b7d-4e2a-9c3b-0a5d7e8f1001, metric, AppRequests) | 2026-11-16 09:30:00Z to 2026-11-16 11:30:00Z, step 60 s | ok, 121 record(s) | `AppRequests / where AppRoleName =~ \"inventory-service\" / summarize value = percentilew(DurationMs, ItemCount, 95), records = count(), items = sum(ItemCount) by\u2026` |\n\n## Knowledge sources\n\n- `ev-kb-5e62c66eb125` Runbook: Database Connection Pool Exhaustion > Runbook: Database Connection Pool Exhaustion (`runbooks/db-connection-pool-exhaustion.md`, chunk `5e62c66e`, v1, sha256 `455a0d102e6e`)\n- `ev-kb-e88ef34e759c` Postmortem PM-2026-004: Ledger latency from connection pool exhaustion > Postmortem PM-2026-004: Ledger latency from connection pool exhaustion > Resolution (`incidents/2026-02-03-connection-pool-exhaustion.md`, chunk `e88ef34e`, v1, sha256 `5715deb0533c`)\n- `ev-kb-57a4f323f624` Runbook: Database Connection Pool Exhaustion > Runbook: Database Connection Pool Exhaustion > Common causes (`runbooks/db-connection-pool-exhaustion.md`, chunk `57a4f323`, v1, sha256 `f9a86db9a1de`)\n- `ev-kb-1418aec9df9d` Runbook: Database Connection Pool Exhaustion > Runbook: Database Connection Pool Exhaustion > Capacity check before any pool change (`runbooks/db-connection-pool-exhaustion.md`, chunk `1418aec9`, v1, sha256 `82e58e4d2339`)\n- `ev-kb-040f9cd36425` Postmortem PM-2026-004: Ledger latency from connection pool exhaustion > Postmortem PM-2026-004: Ledger latency from connection pool exhaustion > Summary (`incidents/2026-02-03-connection-pool-exhaustion.md`, chunk `040f9cd3`, v1, sha256 `d6f42644ef08`)\n- `ev-kb-1d097e10d20f` Runbook: Database Connection Pool Exhaustion > Runbook: Database Connection Pool Exhaustion > Mitigation (`runbooks/db-connection-pool-exhaustion.md`, chunk `1d097e10`, v1, sha256 `92382e7182c0`)\n- `ev-kb-f41bd15b9236` Postmortem PM-2026-004: Ledger latency from connection pool exhaustion > Postmortem PM-2026-004: Ledger latency from connection pool exhaustion > Lessons (`incidents/2026-02-03-connection-pool-exhaustion.md`, chunk `f41bd15b`, v1, sha256 `d010a925b1ab`)\n- `ev-kb-5952a88ad35f` Runbook: Database Connection Pool Exhaustion > Runbook: Database Connection Pool Exhaustion > Pool exhaustion is usually a symptom (`runbooks/db-connection-pool-exhaustion.md`, chunk `5952a88a`, v1, sha256 `2b1775ca68dc`)\n- `ev-kb-5a97f5f885b0` Ledger Service Design > Ledger Service Design > Connection pooling (`architecture/ledger-service.md`, chunk `5a97f5f8`, v1, sha256 `43fe2dc5e741`)\n\n## Investigation trace\n\n- Tool calls: 27 (7 non-ok), total tool latency 0.4s\n- LLM calls: 2, total 52.7s, tokens in/out 6562/1157\n- Evidence items: 23; rounds: 1\n",
+  "report_markdown": "# RCA: INC-20261210-0420 \u2014 Orders failing with 502s\n\n> **Connected telemetry \u2014 read-only analysis.** Findings come only from a snapshot of Azure Monitor telemetry (logs, metrics, Application Insights requests and dependencies) queried for the incident window (taken 2026-12-10 11:14:26Z). No action was executed through Azure Monitor or anywhere else and recovery was not verified; the historical data does not show the current state.\n\n- **Outcome:** `analysis_complete` \u2014 Read-only analysis of a connected-telemetry snapshot: nothing was executed and recovery was not verified.  \n- **Service:** orders-api  \n- **Severity:** SEV2  \n- **Detected:** 2026-11-16 10:35:00Z  \n- **Anomaly onset:** 2026-11-16 10:31:00Z  \n- **Investigation status:** completed  \n- **Affected services (declared):** orders-api, payment-service, inventory-service  \n- **Root-cause category (RCA):** configuration_error  \n- **Initial triage (alert only):** unknown (llm)\n\n## How to read this report\n\n- **Observed facts:** the timeline and the evidence lines, each with its source reference in the collected telemetry snapshot.\n- **Evidence-supported hypotheses:** the summary and the ranked hypotheses are the model's explanations of those facts; confidence is the model's own, uncalibrated estimate.\n- **Verified causal conclusions:** none. A read-only analysis cannot verify a cause or a recovery; nothing was executed.\n- **Unknown or unavailable:** listed under *Evidence coverage* and the next investigation steps; missing evidence is never treated as evidence of absence.\n\n## Summary\n\n_Written by the model; the notes below it are deterministic checks of its wording._\n\nThe incident is ongoing with orders-api failing due to payment-service returning 503s. The root cause appears to be a database connection pool exhaustion in payment-service, triggered by a recent deployment (version 2.14.0) that loaded a configuration with a very small pool size (max_size=5). The logs show the service started and loaded this config at 10:28Z, shortly before the anomaly onset at 10:31Z. The error signature 'Npgsql.NpgsqlException: The connection pool has been exhausted' directly points to resource exhaustion caused by the configuration change.\n\n> \u26a0 Change indicator, not change history ('recent deployment'): the cited change evidence is a log line observed in the collected telemetry (ev-chg-a7c0ef4fefc4: 'configuration loaded: db.pool.max_size=5 db.pool.timeout_ms=2000 source=app-conf'; ev-chg-73d8cdc474ab: 'starting payment-service version=2.14.0'). It is not a verified deployment or configuration-change record (that history was not collected) and it is not proof of cause.\n> \u26a0 'Ongoing' describes the end of the collected snapshot window (2026-11-16 11:30Z), not the current live state, which this analysis did not observe.\n\nImpact at the end of the collected snapshot window (2026-11-16 11:30:00Z): **ongoing** \u2014 2 unrecovered anomalous metric(s) on orders-api. This is not the current live state, which this analysis did not observe.\n\n## Ranked hypotheses\n\n_Confidence values are the model's own estimates, not calibrated probabilities: even 100% means the model found no competing explanation in the evidence, not that the cause is statistically established._\n\n### 1. A deployment of payment-service version 2.14.0 introduced a configuration with an undersized database connection pool (max_size=5), causing immediate saturation and timeouts. \u2014 model-estimated confidence 95%\n\n*Category:* `configuration_error`\n\nThe service started at 10:28Z with db.pool.max_size=5 (ev-chg-a7c0ef4fefc4). The anomaly onset was at 10:31Z. The error logs explicitly state 'connection pool has been exhausted' and show the pool is in use 5/5 (ev-log-c62cd739c5b1, ev-log-bcdfc046419a). This configuration change correlates perfectly with the onset of failures.\n\nSupporting evidence:\n- `ev-chg-a7c0ef4fefc4` \u2014 payment-service possible change event in logs (INFO x1, first 10:28:11Z): configuration loaded: db.pool.max_size=5 db.pool.timeout_ms=2000 source=app-config revision=r-1842 (an observation, not a complete change history) _(source: azure_monitor/trace_lifecycle/payment-service:entry 2)_\n- `ev-chg-73d8cdc474ab` \u2014 payment-service possible change event in logs (INFO x1, first 10:28:10Z): starting payment-service version=2.14.0 (an observation, not a complete change history) _(source: azure_monitor/trace_lifecycle/payment-service:entry 1)_\n- `ev-metric-ae8464eac95a` \u2014 payment-service p95_latency_ms rose from baseline 35 ms to 2079 ms starting 10:31:00Z; currently 2050 ms _(source: azure_monitor/p95_latency_ms/payment-service (96 record(s)))_\n- `ev-metric-31a14e9d7d69` \u2014 payment-service request_failure_ratio rose from baseline 0.00% to 100.00% starting 10:31:00Z; currently 50.00% _(source: azure_monitor/request_failure_ratio/payment-service (96 record(s)))_\n- `ev-log-bcdfc046419a` \u2014 payment-service ERROR x100 (earliest returned 10:43:45Z, last 11:04:55Z; the search returned 300 of 448 matching entries, so earlier occurrences may exist): Npgsql.NpgsqlException: The connection pool has been exhausted\u2026 _(source: azure_monitor/exceptions/payment-service:entry 149)_\n- `ev-log-c62cd739c5b1` \u2014 payment-service WARN x100 (earliest returned 10:43:45Z, last 11:04:55Z; the search returned 300 of 448 matching entries, so earlier occurrences may exist): waited 2000 ms for a database connection from the pool (in use \u2026 _(source: azure_monitor/trace_warnings/payment-service:entry 150)_\n\n> \u26a0 Change indicator, not change history ('A deployment'): the cited change evidence is a log line observed in the collected telemetry (ev-chg-a7c0ef4fefc4: 'configuration loaded: db.pool.max_size=5 db.pool.timeout_ms=2000 source=app-conf'; ev-chg-73d8cdc474ab: 'starting payment-service version=2.14.0'). It is not a verified deployment or configuration-change record (that history was not collected) and it is not proof of cause.\n\n### 2. The database backend is near its global connection limit, making the small pool size a fatal constraint that cannot be fixed by increasing the application pool. \u2014 model-estimated confidence 40%\n\n*Category:* `resource_exhaustion`\n\nKnowledge base entries warn that increasing a pool without checking datastore capacity can exhaust max_connections (ev-kb-123a74a6e5f5). However, we lack evidence of the database's current connection count or replica status. This is a secondary factor; the primary trigger is the small pool size.\n\nSupporting evidence:\n- `ev-kb-123a74a6e5f5` \u2014 [Runbook: Database Connection Pool Exhaustion > Runbook: Database Connection Pool Exhaustion > Capacity check before any pool change] Never change a pool size without checking the datastore: `replicas \u00d7 pool_max_per_rep\u2026\n- `ev-kb-8c58987410a8` \u2014 [Runbook: Database Connection Pool Exhaustion > Runbook: Database Connection Pool Exhaustion > Common causes] - A slow query holding connections (missing index after a data growth step). - Long transactions or idle-in-t\u2026\n\n### 3. A slow query introduced in deployment 2.14.0 is holding connections, exacerbating the pool exhaustion. \u2014 model-estimated confidence 20%\n\n*Category:* `deployment_regression`\n\nHistorical incidents suggest missing indexes or new endpoints cause long-running queries (ev-kb-8c58987410a8). We do not have evidence of specific slow queries in the current window, but the timing aligns with the deployment.\n\nSupporting evidence:\n- `ev-kb-8c58987410a8` \u2014 [Runbook: Database Connection Pool Exhaustion > Runbook: Database Connection Pool Exhaustion > Common causes] - A slow query holding connections (missing index after a data growth step). - Long transactions or idle-in-t\u2026\n- `ev-chg-73d8cdc474ab` \u2014 payment-service possible change event in logs (INFO x1, first 10:28:10Z): starting payment-service version=2.14.0 (an observation, not a complete change history) _(source: azure_monitor/trace_lifecycle/payment-service:entry 1)_\n\n> \u26a0 Change indicator, not change history ('deployment'): the cited change evidence is a log line observed in the collected telemetry (ev-chg-73d8cdc474ab: 'starting payment-service version=2.14.0'). It is not a verified deployment or configuration-change record (that history was not collected) and it is not proof of cause.\n\n## Timeline\n\n| Time (UTC) | Event |\n|---|---|\n| 2026-11-16 10:31:00Z | payment-service p95_latency_ms rose from baseline 35 ms to 2079 ms starting 10:31:00Z; currently 2050 ms |\n| 2026-11-16 10:31:00Z | payment-service request_failure_ratio rose from baseline 0.00% to 100.00% starting 10:31:00Z; currently 50.00% |\n| 2026-11-16 10:31:33Z | first error on orders-api: trace span 'POST /orders' failed after 2081 ms: request failed with result code 502 |\n| 2026-11-16 10:33:00Z | orders-api p95_latency_ms rose from baseline 89 ms to 2145 ms starting 10:33:00Z; currently 2080 ms |\n| 2026-11-16 10:33:00Z | orders-api request_failure_ratio rose from baseline 0.00% to 100.00% starting 10:33:00Z; currently 33.33% |\n| 2026-11-16 10:34:35Z | first error on orders-api: System.Net.Http.HttpRequestException: Response status code does not indicate success: 503 (Service Unavailable). |\n| 2026-11-16 10:35:00Z | alert fired / incident detected |\n| 2026-11-16 10:43:43Z | earliest returned error on payment-service (log search capped; earlier errors may exist): trace span 'POST /payments' failed after 2041 ms: request failed with result code 503 |\n| 2026-11-16 10:43:45Z | earliest returned error on payment-service (log search capped; earlier errors may exist): Npgsql.NpgsqlException: The connection pool has been exhausted, either raise 'Max Pool Size' (currently 5) or\u2026 |\n\n## Suggested remediation (not executed)\n\nThese steps passed the same evidence checks used for sandbox plans. They are suggestions for a human to review and carry out in the real environment; OpsPilot did not and cannot execute them.\n\n| Step | Action | Parameters | Rationale |\n|---|---|---|---|\n| 1 | `restart_service` | {'service': 'payment-service'} | A restart will clear stuck connections and reset the pool state, providing immediate relief while we prepare a proper rollback or config fi\u2026 |\n\n> \u26a0 Step 1 (`restart_service`): Restarting a service generally reloads its persisted configuration and may not resolve the underlying configuration problem. If the configuration or limit named by hypothesis 1 (observed in ev-chg-a7c0ef4fefc4) is still in place, restarting alone does not correct it: the configuration must be corrected or reverted by its owner first. A restart is containment at most, not a fix.\n\n- Not suggested: model proposal `restart_service` (invalid): service None not observed in this investigation\n\n## Recommended next investigation steps\n\n- Database connection count and replica status to confirm if increasing the pool is safe (ev-kb-123a74a6e5f5).\n- Review deployment and configuration-change history in your CD and config systems (or the Azure activity log and release annotations, which this snapshot does not collect): change correlation was not possible.\n- Open the failing operations in Application Insights (transaction search by OperationId): the snapshot holds a bounded, possibly sampled set of requests and dependencies, so operations may be partial.\n- Check the current health of orders-api in Azure Monitor: this analysis used a historical snapshot, not live state.\n\n## Evidence coverage\n\n| State | Evidence |\n|---|---|\n| Observed events | `ev-chg-73d8cdc474ab` payment-service 10:28Z: starting payment-service version=2.14.0 _(source: azure_monitor/trace_lifecycle/payment-service:entry 1)_; `ev-chg-a7c0ef4fefc4` payment-service 10:28Z: configuration loaded: db.pool.max_size=5 db.pool.timeout_ms=2000 source=app-config revisi\u2026 _(source: azure_monitor/trace_lifecycle/payment-service:entry 2)_ (log indicators of a possible change: not a verified deployment history and not proof of cause) |\n| Contradicting evidence | none cited by the model |\n| Searched, nothing found | none |\n| No accessible matching records \u2014 access/coverage not independently verified | `azure_monitor/trace_lifecycle/orders-api`, `azure_monitor/trace_lifecycle/inventory-service`, `azure_monitor/exceptions/inventory-service`, `azure_monitor/failed_requests/inventory-service` (Azure Monitor returns zero rows for restricted tables when data access is missing; this does not show that no such records exist) |\n| Not collected / unavailable | deployment and configuration-change history (not part of the snapshot): whether anything changed is **unknown**; its absence is not evidence that nothing changed |\n| Incomplete or sampled | `azure_monitor/trace_warnings/orders-api` holds sampled records (ItemCount > 1: record counts understate event counts); `azure_monitor/exceptions/orders-api` holds sampled records (ItemCount > 1: record counts understate event counts); `azure_monitor/failed_requests/orders-api` holds sampled records (ItemCount > 1: record counts understate event counts); `azure_monitor/failed_requests/payment-service` holds sampled records (ItemCount > 1: record counts understate event counts); `azure_monitor/request_failure_ratio/orders-api` is sampled (ItemCount-weighted estimates); `azure_monitor/p95_latency_ms/orders-api` is sampled (ItemCount-weighted estimates) |\n\n## Telemetry queries (provenance)\n\nEvidence citations of the form `<connector>/<template>/<service>:entry|point|span|event N` refer to these queries.\n\n| Query | Source | Window (UTC) | Result | Query text |\n|---|---|---|---|---|\n| `azure_monitor/trace_warnings/orders-api` | Azure Monitor (workspace 6f1c2a9e-4b7d-4e2a-9c3b-0a5d7e8f1001, log, AppTraces) | 2026-11-16 09:30:00Z to 2026-11-16 11:30:00Z | ok, 82 record(s) | `AppTraces / where AppRoleName =~ \"orders-api\" / where SeverityLevel >= 2 / project TimeGenerated, AppRoleName, SeverityLevel, Message, OperationId, ParentId, A\u2026` |\n| `azure_monitor/trace_warnings/payment-service` | Azure Monitor (workspace 6f1c2a9e-4b7d-4e2a-9c3b-0a5d7e8f1001, log, AppTraces) | 2026-11-16 09:30:00Z to 2026-11-16 11:30:00Z | ok, 178 record(s) | `AppTraces / where AppRoleName =~ \"payment-service\" / where SeverityLevel >= 2 / project TimeGenerated, AppRoleName, SeverityLevel, Message, OperationId, Parent\u2026` |\n| `azure_monitor/trace_warnings/inventory-service` | Azure Monitor (workspace 6f1c2a9e-4b7d-4e2a-9c3b-0a5d7e8f1001, log, AppTraces) | 2026-11-16 09:30:00Z to 2026-11-16 11:30:00Z | ok, 1 record(s) | `AppTraces / where AppRoleName =~ \"inventory-service\" / where SeverityLevel >= 2 / project TimeGenerated, AppRoleName, SeverityLevel, Message, OperationId, Pare\u2026` |\n| `azure_monitor/trace_lifecycle/orders-api` | Azure Monitor (workspace 6f1c2a9e-4b7d-4e2a-9c3b-0a5d7e8f1001, log, AppTraces) | 2026-11-16 09:30:00Z to 2026-11-16 11:30:00Z | no accessible matching records (access not independently verified), 0 record(s) | `AppTraces / where AppRoleName =~ \"orders-api\" / where Message has_any (\"starting\", \"started\", \"shutdown\", \"version\", \"deploy\", \"deployed\", \"rollout\", \"config\",\u2026` |\n| `azure_monitor/trace_lifecycle/payment-service` | Azure Monitor (workspace 6f1c2a9e-4b7d-4e2a-9c3b-0a5d7e8f1001, log, AppTraces) | 2026-11-16 09:30:00Z to 2026-11-16 11:30:00Z | ok, 4 record(s) | `AppTraces / where AppRoleName =~ \"payment-service\" / where Message has_any (\"starting\", \"started\", \"shutdown\", \"version\", \"deploy\", \"deployed\", \"rollout\", \"con\u2026` |\n| `azure_monitor/trace_lifecycle/inventory-service` | Azure Monitor (workspace 6f1c2a9e-4b7d-4e2a-9c3b-0a5d7e8f1001, log, AppTraces) | 2026-11-16 09:30:00Z to 2026-11-16 11:30:00Z | no accessible matching records (access not independently verified), 0 record(s) | `AppTraces / where AppRoleName =~ \"inventory-service\" / where Message has_any (\"starting\", \"started\", \"shutdown\", \"version\", \"deploy\", \"deployed\", \"rollout\", \"c\u2026` |\n| `azure_monitor/exceptions/orders-api` | Azure Monitor (workspace 6f1c2a9e-4b7d-4e2a-9c3b-0a5d7e8f1001, log, AppExceptions) | 2026-11-16 09:30:00Z to 2026-11-16 11:30:00Z | ok, 20 record(s) | `AppExceptions / where AppRoleName =~ \"orders-api\" / extend Frames = array_slice(Details[0].parsedStack, 0, 9), FrameCount = array_length(Details[0].parsedStack\u2026` |\n| `azure_monitor/exceptions/payment-service` | Azure Monitor (workspace 6f1c2a9e-4b7d-4e2a-9c3b-0a5d7e8f1001, log, AppExceptions) | 2026-11-16 09:30:00Z to 2026-11-16 11:30:00Z | ok, 177 record(s) | `AppExceptions / where AppRoleName =~ \"payment-service\" / extend Frames = array_slice(Details[0].parsedStack, 0, 9), FrameCount = array_length(Details[0].parsed\u2026` |\n| `azure_monitor/exceptions/inventory-service` | Azure Monitor (workspace 6f1c2a9e-4b7d-4e2a-9c3b-0a5d7e8f1001, log, AppExceptions) | 2026-11-16 09:30:00Z to 2026-11-16 11:30:00Z | no accessible matching records (access not independently verified), 0 record(s) | `AppExceptions / where AppRoleName =~ \"inventory-service\" / extend Frames = array_slice(Details[0].parsedStack, 0, 9), FrameCount = array_length(Details[0].pars\u2026` |\n| `azure_monitor/failed_requests/orders-api` | Azure Monitor (workspace 6f1c2a9e-4b7d-4e2a-9c3b-0a5d7e8f1001, span, AppRequests, AppDependencies) | 2026-11-16 09:30:00Z to 2026-11-16 11:30:00Z | ok, 112 record(s) | `AppRequests / where AppRoleName =~ \"orders-api\" / where Success == false / project TimeGenerated, Id, ParentId, OperationId, Name, ResultCode, Success, Duratio\u2026` |\n| `azure_monitor/failed_requests/payment-service` | Azure Monitor (workspace 6f1c2a9e-4b7d-4e2a-9c3b-0a5d7e8f1001, span, AppRequests, AppDependencies) | 2026-11-16 09:30:00Z to 2026-11-16 11:30:00Z | ok, 193 record(s) | `AppRequests / where AppRoleName =~ \"payment-service\" / where Success == false / project TimeGenerated, Id, ParentId, OperationId, Name, ResultCode, Success, Du\u2026` |\n| `azure_monitor/failed_requests/inventory-service` | Azure Monitor (workspace 6f1c2a9e-4b7d-4e2a-9c3b-0a5d7e8f1001, span, AppRequests) | 2026-11-16 09:30:00Z to 2026-11-16 11:30:00Z | no accessible matching records (access not independently verified), 0 record(s) | `AppRequests / where AppRoleName =~ \"inventory-service\" / where Success == false / project TimeGenerated, Id, ParentId, OperationId, Name, ResultCode, Success, \u2026` |\n| `azure_monitor/request_failure_ratio/orders-api` | Azure Monitor (workspace 6f1c2a9e-4b7d-4e2a-9c3b-0a5d7e8f1001, metric, AppRequests) | 2026-11-16 09:30:00Z to 2026-11-16 11:30:00Z, step 60 s | ok, 120 record(s) | `AppRequests / where AppRoleName =~ \"orders-api\" / summarize value = todouble(sumif(ItemCount, Success == false)) / todouble(sum(ItemCount)), records = count(),\u2026` |\n| `azure_monitor/request_failure_ratio/payment-service` | Azure Monitor (workspace 6f1c2a9e-4b7d-4e2a-9c3b-0a5d7e8f1001, metric, AppRequests) | 2026-11-16 09:30:00Z to 2026-11-16 11:30:00Z, step 60 s | ok, 120 record(s) | `AppRequests / where AppRoleName =~ \"payment-service\" / summarize value = todouble(sumif(ItemCount, Success == false)) / todouble(sum(ItemCount)), records = cou\u2026` |\n| `azure_monitor/request_failure_ratio/inventory-service` | Azure Monitor (workspace 6f1c2a9e-4b7d-4e2a-9c3b-0a5d7e8f1001, metric, AppRequests) | 2026-11-16 09:30:00Z to 2026-11-16 11:30:00Z, step 60 s | ok, 121 record(s) | `AppRequests / where AppRoleName =~ \"inventory-service\" / summarize value = todouble(sumif(ItemCount, Success == false)) / todouble(sum(ItemCount)), records = c\u2026` |\n| `azure_monitor/p95_latency_ms/orders-api` | Azure Monitor (workspace 6f1c2a9e-4b7d-4e2a-9c3b-0a5d7e8f1001, metric, AppRequests) | 2026-11-16 09:30:00Z to 2026-11-16 11:30:00Z, step 60 s | ok, 120 record(s) | `AppRequests / where AppRoleName =~ \"orders-api\" / summarize value = percentilew(DurationMs, ItemCount, 95), records = count(), items = sum(ItemCount) by bin(Ti\u2026` |\n| `azure_monitor/p95_latency_ms/payment-service` | Azure Monitor (workspace 6f1c2a9e-4b7d-4e2a-9c3b-0a5d7e8f1001, metric, AppRequests) | 2026-11-16 09:30:00Z to 2026-11-16 11:30:00Z, step 60 s | ok, 120 record(s) | `AppRequests / where AppRoleName =~ \"payment-service\" / summarize value = percentilew(DurationMs, ItemCount, 95), records = count(), items = sum(ItemCount) by b\u2026` |\n| `azure_monitor/p95_latency_ms/inventory-service` | Azure Monitor (workspace 6f1c2a9e-4b7d-4e2a-9c3b-0a5d7e8f1001, metric, AppRequests) | 2026-11-16 09:30:00Z to 2026-11-16 11:30:00Z, step 60 s | ok, 121 record(s) | `AppRequests / where AppRoleName =~ \"inventory-service\" / summarize value = percentilew(DurationMs, ItemCount, 95), records = count(), items = sum(ItemCount) by\u2026` |\n\n## Knowledge sources\n\n- `ev-kb-77bd30f8fef8` Runbook: Database Connection Pool Exhaustion > Runbook: Database Connection Pool Exhaustion (`runbooks/db-connection-pool-exhaustion.md`, chunk `5e62c66e`, v1, sha256 `455a0d102e6e`)\n- `ev-kb-bb5e1ed11377` Postmortem PM-2026-004: Ledger latency from connection pool exhaustion > Postmortem PM-2026-004: Ledger latency from connection pool exhaustion > Resolution (`incidents/2026-02-03-connection-pool-exhaustion.md`, chunk `e88ef34e`, v1, sha256 `5715deb0533c`)\n- `ev-kb-8c58987410a8` Runbook: Database Connection Pool Exhaustion > Runbook: Database Connection Pool Exhaustion > Common causes (`runbooks/db-connection-pool-exhaustion.md`, chunk `57a4f323`, v1, sha256 `f9a86db9a1de`)\n- `ev-kb-123a74a6e5f5` Runbook: Database Connection Pool Exhaustion > Runbook: Database Connection Pool Exhaustion > Capacity check before any pool change (`runbooks/db-connection-pool-exhaustion.md`, chunk `1418aec9`, v1, sha256 `82e58e4d2339`)\n- `ev-kb-af5be50bcaa9` Postmortem PM-2026-004: Ledger latency from connection pool exhaustion > Postmortem PM-2026-004: Ledger latency from connection pool exhaustion > Summary (`incidents/2026-02-03-connection-pool-exhaustion.md`, chunk `040f9cd3`, v1, sha256 `d6f42644ef08`)\n- `ev-kb-fffeb4453481` Runbook: Database Connection Pool Exhaustion > Runbook: Database Connection Pool Exhaustion > Mitigation (`runbooks/db-connection-pool-exhaustion.md`, chunk `1d097e10`, v1, sha256 `92382e7182c0`)\n- `ev-kb-7c97bfb5331f` Postmortem PM-2026-004: Ledger latency from connection pool exhaustion > Postmortem PM-2026-004: Ledger latency from connection pool exhaustion > Lessons (`incidents/2026-02-03-connection-pool-exhaustion.md`, chunk `f41bd15b`, v1, sha256 `d010a925b1ab`)\n- `ev-kb-dbe5253f1fc9` Runbook: Database Connection Pool Exhaustion > Runbook: Database Connection Pool Exhaustion > Pool exhaustion is usually a symptom (`runbooks/db-connection-pool-exhaustion.md`, chunk `5952a88a`, v1, sha256 `2b1775ca68dc`)\n- `ev-kb-2b3d749832d2` Ledger Service Design > Ledger Service Design > Connection pooling (`architecture/ledger-service.md`, chunk `5a97f5f8`, v1, sha256 `43fe2dc5e741`)\n\n## Investigation trace\n\n- Tool calls: 27 (7 non-ok), total tool latency 0.4s\n- LLM calls: 2, total 44.3s, tokens in/out 6550/1505\n- Evidence items: 23; rounds: 1\n",
   "error": null
  }
 }
