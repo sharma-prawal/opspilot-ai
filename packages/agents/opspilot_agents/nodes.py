@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import functools
+import hashlib
 import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
@@ -100,6 +101,20 @@ METRIC_PRIORITY = (
     "http_requests_per_min",
 )
 MAX_METRICS_PER_SERVICE = 6
+
+
+def knowledge_evidence_id(hit: dict[str, Any]) -> str:
+    """Evidence ID of a retrieved passage: derived from its document and its text, not from the chunk's row ID.
+
+    Chunk IDs include the document's revision number, which rises whenever a document's content changes and is
+    restored, so the same passage gets a different chunk ID after a re-ingest. An ID that depends only on what the
+    passage says keeps a run's prompt, and therefore its result, reproducible from the same knowledge base."""
+    passage = (
+        hit.get("content_sha256")
+        or hashlib.sha256(str(hit.get("content") or hit.get("snippet") or "").encode()).hexdigest()
+    )
+    key = f"{hit.get('document_id')}:{hit.get('heading_path')}:{passage}"
+    return f"ev-kb-{hashlib.sha256(key.encode()).hexdigest()[:12]}"
 
 
 @dataclass(frozen=True, slots=True)
@@ -1004,7 +1019,7 @@ class InvestigationNodes:
                     relevance = round(max(0.2, 0.8 - 0.1 * rank) * (0.5 if marker else 1), 2)
                     relevance_by_chunk[hit["chunk_id"]], rank_by_chunk[hit["chunk_id"]] = relevance, rank
                 eid, item = _evidence(
-                    id=f"ev-kb-{hit['chunk_id'].replace('-', '')[:12]}",
+                    id=knowledge_evidence_id(hit),
                     kind=kind,
                     source_tool=res.tool,
                     collected_by="knowledge",
