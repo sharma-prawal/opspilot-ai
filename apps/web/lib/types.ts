@@ -65,7 +65,8 @@ export interface UploadedDataset {
 // ---- v0.6 connected observability (Datadog: v0.9, Azure Monitor: v0.10, AWS CloudWatch: v0.11, change history: v0.13,
 // Tempo and Jaeger traces: v0.14; custom adapters: v0.15)
 export type BuiltInConnectorId =
-  "loki" | "prometheus" | "datadog" | "azure_monitor" | "cloudwatch" | "github" | "argocd" | "tempo" | "jaeger";
+  "loki" | "prometheus" | "datadog" | "azure_monitor" | "cloudwatch" | "github" | "argocd" | "tempo" | "jaeger"
+  | "kubernetes";
 /** v0.15: a custom adapter (plugin or declarative) adds its own kind, matching `^[a-z][a-z0-9_]{1,30}$`. */
 export type ConnectorId = BuiltInConnectorId | (string & {});
 /** v0.13: `event` is change history (deployments, workflow runs, syncs): what changed, never the impact. */
@@ -99,6 +100,8 @@ export interface ConnectorInfo {
   // v0.13 change history (mapping and look-back only: never a token)
   mapped_services?: string[]; lookback_hours?: number; max_events_per_query?: number; repositories?: string[];
   applications?: string[]; token_kind?: string;
+  /** v0.21 Kubernetes: mapped namespace/Deployment pairs and namespaces, and whether a private CA is configured. */
+  deployments?: string[]; namespaces?: string[]; custom_ca?: boolean;
   /** v0.14 Grafana proxy mode: the backend is reached through this Grafana datasource (never the token). */
   via?: GrafanaVia | null;
   // v0.14 Tempo / Jaeger (threshold only: never a credential)
@@ -154,6 +157,7 @@ export interface QueryProvenance {
    * look-back; `not_queried` when the service has no mapping (nothing was sent). */
   changes?: {
     repository?: string; environments?: string[]; workflows?: string[]; applications?: string[];
+    namespace?: string; deployments?: string[];
     lookback_hours?: number; not_queried?: boolean;
   } | null;
   /** v0.14 Grafana proxy mode: the Grafana datasource the query went through. */

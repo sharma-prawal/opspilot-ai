@@ -83,7 +83,7 @@ def negative_change_claims(text: str) -> list[str]:
     return found
 
 
-_CHANGE_SOURCE_NAMES = {"github": "GitHub", "argocd": "Argo CD"}
+_CHANGE_SOURCE_NAMES = {"github": "GitHub", "argocd": "Argo CD", "kubernetes": "Kubernetes"}
 
 
 def change_history_sources(state: Mapping[str, Any]) -> list[str]:
@@ -94,7 +94,10 @@ def change_history_sources(state: Mapping[str, Any]) -> list[str]:
     names = [
         _CHANGE_SOURCE_NAMES[str(q.get("connector"))]
         for q in inc.get("telemetry_queries") or []
-        if isinstance(q, dict) and q.get("connector") in _CHANGE_SOURCE_NAMES and q.get("status") != "error"
+        if isinstance(q, dict)
+        and q.get("connector") in _CHANGE_SOURCE_NAMES
+        and q.get("status") != "error"
+        and q.get("signal", "event") == "event"  # v0.21: Kubernetes state (log) queries are not change history
     ]
     return list(dict.fromkeys(names))
 

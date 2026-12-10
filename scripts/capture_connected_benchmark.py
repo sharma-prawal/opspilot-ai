@@ -143,6 +143,24 @@ def _cloudwatch_and_changes() -> Iterator[ConnectorRegistry]:
         yield reg
 
 
+@contextmanager
+def _cloudwatch_and_kubernetes() -> Iterator[ConnectorRegistry]:
+    """v0.21: the CloudWatch story with the synthetic Kubernetes API (rollouts, Warning events, restarts)."""
+    from tests.fakes import cloudwatch
+    from tests.fakes.changes import STORY
+    from tests.fakes.kubernetes import k8s_server, k8s_settings
+
+    with cloudwatch.fixture_server() as cw_srv, k8s_server() as k8s_srv:
+        cw_settings = cloudwatch.settings(cw_srv.url)
+        k_settings = k8s_settings(k8s_srv.url, STORY)
+        merged = cw_settings.model_copy(
+            update={k: getattr(k_settings, k) for k in k_settings.model_fields_set if k != "_env_file"}
+        )
+        reg = cloudwatch.pin_clock(ConnectorRegistry.from_settings(merged))
+        reg.get("cloudwatch")._sleep = cloudwatch.no_sleep  # type: ignore[attr-defined]
+        yield reg
+
+
 LOKI_PROM = [
     ("loki", ("errors_warnings", "lifecycle")),
     ("prometheus", ("http_5xx_ratio", "p95_latency_ms", "db_pool_in_use", "db_pool_max")),
@@ -276,6 +294,22 @@ SCENARIOS: list[Scenario] = [
             ("argocd", ("argocd_history",)),
         ],
         registry=_cloudwatch_and_changes,
+    ),
+    Scenario(
+        id="CON-CW-K8S",
+        provider="AWS CloudWatch + Kubernetes",
+        kind="connector",
+        title="Checkout failing with 502s",
+        description="The api-gateway 5xx alarm fired at 14:12 UTC. (Synthetic benchmark.)",
+        service="checkout-service",
+        affected=["inventory-service", "api-gateway", "pricing-service"],
+        incident_time="2026-11-18T14:12:00Z",
+        window=("2026-11-18T13:30:00Z", "2026-11-18T15:30:00Z"),
+        sources=[
+            ("cloudwatch", ("cw_errors", "cw_lifecycle", "alb_target_5xx", "custom_metrics")),
+            ("kubernetes", ("k8s_rollouts", "k8s_warnings", "k8s_pod_restarts")),
+        ],
+        registry=_cloudwatch_and_kubernetes,
     ),
     Scenario(
         id="UPL-EXAMPLE",

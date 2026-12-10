@@ -29,7 +29,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from opspilot_shared.uploads.model import EventRecord, LogRecord, MetricRecord, SpanRecord
 
 BuiltInKind = Literal[
-    "loki", "prometheus", "datadog", "azure_monitor", "cloudwatch", "github", "argocd", "tempo", "jaeger"
+    "loki", "prometheus", "datadog", "azure_monitor", "cloudwatch", "github", "argocd", "tempo", "jaeger", "kubernetes"
 ]
 BUILT_IN_KINDS: tuple[str, ...] = get_args(BuiltInKind)
 # v0.15: custom adapters (entry-point plugins and declarative JSON-over-HTTP adapters) add their own kinds, so a kind is

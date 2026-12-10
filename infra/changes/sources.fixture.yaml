@@ -2,20 +2,30 @@
 # This file is the allowlist: only these repositories, environments, workflow files and Argo CD applications are ever
 # requested. See docs/integrations/CHANGE_HISTORY.md. Fixture tokens (loopback only, not secrets):
 #   GITHUB_CHANGES_TOKEN=github_pat_fixture_readonly   ARGOCD_TOKEN=argocd-fixture-readonly
+#   KUBERNETES_TOKEN=k8s-fixture-readonly (scripts/kubernetes_fixture.py, v0.21)
 services:
   inventory-service:
     github:
       repository: acme-shop/inventory-service
       environments: [production]
       workflows: [deploy.yml]
+    kubernetes:
+      namespace: shop
+      deployments: [inventory-service]
   pricing-service:
     github:
       repository: acme-shop/pricing-service
       environments: [production]
+    kubernetes:
+      namespace: shop
+      deployments: [pricing-service]
   checkout-service:   # no deployment in the look-back
     github:
       repository: acme-shop/checkout-service
       environments: [production]
+    kubernetes:
+      namespace: shop
+      deployments: [checkout-service]
   api-gateway:        # deployed by Argo CD
     argocd:
       applications: [shop-api-gateway-prod]

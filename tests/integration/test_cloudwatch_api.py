@@ -148,6 +148,7 @@ async def test_cloudwatch_is_listed_tested_and_discovered_without_secrets(
         "argocd",
         "tempo",
         "jaeger",
+        "kubernetes",
     }
     c = by_id["cloudwatch"]
     assert c["configured"] and c["fixture"] is True and c["region"] == "us-east-1" and c["auth_mode"] == "fixture"

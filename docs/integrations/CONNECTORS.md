@@ -13,6 +13,7 @@ claimed from historical data.
 | Azure Monitor / Application Insights | traces and exceptions (AppTraces, AppExceptions), requests and dependencies (AppRequests, AppDependencies), KQL-derived metrics, over one Log Analytics workspace | **implemented in v0.10**, tested only against a synthetic Logs API fixture; not verified against a real Azure workspace: [AZURE_MONITOR.md](AZURE_MONITOR.md). Native resource metrics, sovereign clouds and change history are not collected |
 | AWS CloudWatch | Logs Insights events from approved log groups, GetMetricData metrics of mapped ALB/ECS/Lambda/custom resources, one commercial-partition region | **implemented in v0.11** through the AWS SDK, tested only against a synthetic protocol fixture; not verified against a real AWS account: [AWS_CLOUDWATCH.md](AWS_CLOUDWATCH.md). CloudTrail, AWS Config and X-Ray are not collected |
 | GitHub · Argo CD (change history) | deployments and their statuses per mapped environment, runs of mapped deployment workflows (GitHub); sync history and failed or running operations of mapped applications (Argo CD) | **implemented in v0.13**, tested only against a synthetic fixture; not verified against a real GitHub organization or Argo CD: [CHANGE_HISTORY.md](CHANGE_HISTORY.md). Must be combined with a log, metric or trace source. Configuration-change records are not collected |
+| Kubernetes (rollouts and cluster state) | rollout history (ReplicaSet revisions with images, inferred rollbacks, rollouts past their progress deadline) as change records; Warning events and container restarts of mapped Deployments as log records | **implemented in v0.21**, tested only against a synthetic fixture; not verified against a real cluster: [KUBERNETES.md](KUBERNETES.md). Events are kept about an hour by the API server; only existing pods are read |
 | Grafana Tempo · Jaeger (traces) | whole distributed traces matching built-in error-span, slow-span and recent-trace templates (Tempo TraceQL search; Jaeger v2 `api_v3`) | **implemented in v0.14**, tested with `grafana/tempo:2.10.10` and `jaegertracing/jaeger:2.23.0` and a synthetic fixture: [TRACES.md](TRACES.md). A bounded sample of the matching requests. Also through Grafana ([GRAFANA_PROXY.md](GRAFANA_PROXY.md)) |
 | Grafana datasource proxy | Loki, Prometheus, Tempo and Jaeger through `/api/datasources/proxy/uid/<uid>` with one Viewer service-account token | **implemented in v0.14**, tested with `grafana/grafana:13.3.2`: [GRAFANA_PROXY.md](GRAFANA_PROXY.md). Same templates, limits and records as a direct connection |
 | Elasticsearch · OpenSearch (example plugin) | error, warning and lifecycle log lines; log-derived error counts and volume (`_search`, `date_histogram`) | **implemented in v0.15** as a custom adapter outside OpsPilot's source (`plugins/opspilot-elasticsearch`), tested with `elasticsearch:9.5.7` and `opensearch:3.10.1`: [ELASTICSEARCH.md](ELASTICSEARCH.md). Shown as custom, unverified |
@@ -45,7 +46,8 @@ Thanos, Mimir and VictoriaMetrics expose the Prometheus query API, but they were
 5. **Report.** The RCA cites `loki/<template>/<service>:entry N`, `prometheus/<template>/<service>:point N` and
    `datadog/<template>/<service>:entry|point|span N`, `azure_monitor/<template>/<service>:entry|point|span N` and
    `cloudwatch/<template>/<service>:entry|point N`, and change records as `github/<template>/<service>:event N` or
-   `argocd/argocd_history/<service>:event N`. It
+   `argocd/argocd_history/<service>:event N`, and Kubernetes records as `kubernetes/k8s_rollouts/<service>:event N` or
+   `kubernetes/<k8s_warnings|k8s_pod_restarts>/<service>:entry N`. It
    lists every query in a "Telemetry queries (provenance)" table and gives recommended next steps. Download it as
    Markdown. **Delete snapshot**, or `make uploads-purge` after the retention period, removes the snapshot and its
    analyses.
@@ -54,7 +56,7 @@ Thanos, Mimir and VictoriaMetrics expose the Prometheus query API, but they were
 gaps, never as healthy or unchanged:
 
 - deployment and configuration-change history (v0.13: GitHub and Argo CD add the deployment history of mapped
-  services; configuration-change records and every unmapped service stay unknown);
+  services, v0.21 Kubernetes their rollouts; configuration-change records and every unmapped service stay unknown);
 - traces (Datadog v0.9 adds indexed APM spans, Azure Monitor v0.10 adds Application Insights requests and
   dependencies, and v0.14 adds Tempo and Jaeger traces; all may be partial or sampled);
 - live health, runtime configuration, datastore and queue state.

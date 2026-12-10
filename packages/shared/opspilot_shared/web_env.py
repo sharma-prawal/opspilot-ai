@@ -95,6 +95,8 @@ BACKEND_DENYLIST_PREFIXES: tuple[str, ...] = (
     "AWS_",  # v0.11: AWS SDK credentials, profiles, web identity and container credential variables
     "GITHUB_CHANGES_",  # v0.13: GitHub change-history token
     "ARGOCD_",  # v0.13: Argo CD URL and token (and the argocd CLI's own variables)
+    "KUBERNETES_",  # v0.21: Kubernetes API URL, token and CA file
+    "KUBECONFIG",  # v0.21: never read by OpsPilot, but kept away from the web process too
     "TEMPO_",  # v0.14: Tempo URL, tenant and credentials
     "JAEGER_",  # v0.14: Jaeger URL and credentials
     "TRACES_",  # v0.14: trace query limits

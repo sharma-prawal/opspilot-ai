@@ -16,7 +16,7 @@ Everything runs on your own machine:
 - no paid AI APIs and no cloud services.
 
 > **Status: experimental (v0.20).** Built for local exploration and evaluation, not for production use. The cloud
-> connectors (Datadog, Azure Monitor, AWS CloudWatch) and the change-history connectors (GitHub, Argo CD) have been
+> connectors (Datadog, Azure Monitor, AWS CloudWatch), the change-history connectors (GitHub, Argo CD) and Kubernetes have been
 > tested only against synthetic fixtures that mimic each provider's API, never against a real account. Traces, the
 > Grafana proxy, the Elasticsearch/OpenSearch example plugin, Alertmanager intake and OIDC sign-in (Keycloak) were
 > tested against local containers only. Release notes: [v0.20](docs/releases/V0.20.0_NOTES.md) · [v0.19](docs/releases/V0.19.0_NOTES.md) · [v0.18](docs/releases/V0.18.0_NOTES.md) · [v0.17](docs/releases/V0.17.0_NOTES.md) · [v0.16](docs/releases/V0.16.0_NOTES.md) · [v0.15](docs/releases/V0.15.0_NOTES.md) ·
@@ -53,7 +53,7 @@ You start an investigation from one of three kinds of evidence:
 |---|---|---|
 | **Simulator** | A built-in, deterministic payment platform with six incident scenarios | Investigate, propose a fix from a fixed catalogue, **wait for you to approve it**, run it in the sandbox, verify recovery, write the report |
 | **Uploaded files** | Logs, metrics, traces and change events exported from your own tools | Investigate and suggest fixes. **Read-only:** nothing is executed |
-| **Connected telemetry** | A snapshot queried from Loki, Prometheus, Tempo, Jaeger, Datadog, Azure Monitor or AWS CloudWatch, optionally with GitHub or Argo CD change history | Investigate and suggest fixes. **Read-only:** nothing is executed and your systems are only queried |
+| **Connected telemetry** | A snapshot queried from Loki, Prometheus, Tempo, Jaeger, Datadog, Azure Monitor or AWS CloudWatch, optionally with GitHub, Argo CD or Kubernetes change history and cluster state | Investigate and suggest fixes. **Read-only:** nothing is executed and your systems are only queried |
 
 Every investigation follows the same steps:
 
@@ -86,6 +86,7 @@ postmortem knowledge base. Deterministic code, not the model, computes:
 | **Azure Monitor / Application Insights** | Traces, exceptions, requests, dependencies and query-derived metrics from one Log Analytics workspace | `make azure-fixture` | Synthetic API fixture only |
 | **AWS CloudWatch** | Logs Insights events from mapped log groups, and metrics of mapped load balancers, ECS services, Lambda functions and custom metrics | `make cloudwatch-fixture` | Synthetic fixture through the real AWS SDK only |
 | **GitHub · Argo CD** (change history) | Deployments and deployment workflow runs of mapped repositories; sync history of mapped Argo CD applications. Used together with one of the sources above | `make change-fixture` | Synthetic API fixture only |
+| **Kubernetes** (rollouts and cluster state) | Rollout history, Warning events and container restarts of mapped Deployments, read with a read-only service account | `make k8s-fixture` | Synthetic API fixture only |
 | **Elasticsearch · OpenSearch** (example plugin, custom adapter) | Error, warning and lifecycle log lines, and log-derived error counts and volume | `make search-up` | Local Elasticsearch 9.5 and OpenSearch 3.10 containers |
 | **Your own store** (custom adapter) | Logs, metrics or spans, through a Python plugin package or a YAML description of a JSON API | `make json-api-fixture` (declarative example) | Conformance kit; the example adapters only |
 
@@ -95,7 +96,7 @@ again and its evidence can be reproduced.
 
 Setup guides: [Loki and Prometheus](docs/integrations/CONNECTORS.md) · [Datadog](docs/integrations/DATADOG.md) ·
 [Azure Monitor](docs/integrations/AZURE_MONITOR.md) · [AWS CloudWatch](docs/integrations/AWS_CLOUDWATCH.md) ·
-[GitHub and Argo CD change history](docs/integrations/CHANGE_HISTORY.md) · [Tempo and Jaeger traces](docs/integrations/TRACES.md) ·
+[GitHub and Argo CD change history](docs/integrations/CHANGE_HISTORY.md) · [Kubernetes](docs/integrations/KUBERNETES.md) · [Tempo and Jaeger traces](docs/integrations/TRACES.md) ·
 [Grafana datasource proxy](docs/integrations/GRAFANA_PROXY.md) · [Custom adapters](docs/integrations/CUSTOM_ADAPTERS.md) ·
 [Elasticsearch and OpenSearch](docs/integrations/ELASTICSEARCH.md)
 
@@ -244,6 +245,7 @@ make datadog-fixture     # synthetic Datadog API on 127.0.0.1:8126
 make azure-fixture       # synthetic Azure Monitor API on 127.0.0.1:8128
 make cloudwatch-fixture  # synthetic AWS CloudWatch API on 127.0.0.1:8131
 make change-fixture      # synthetic GitHub and Argo CD change history on 127.0.0.1:8135
+make k8s-fixture         # synthetic Kubernetes API on 127.0.0.1:8147
 make trace-fixture       # synthetic Tempo and Jaeger traces on 127.0.0.1:8139 (instead of the containers)
 ```
 
@@ -312,6 +314,9 @@ the required permissions, settings, limits and what the provider can and cannot 
 - **GitHub / Argo CD change history:** a fine-grained GitHub token with read-only Metadata, Deployments and Actions
   access, and/or an Argo CD token allowed only `applications, get`, plus a mapping of services to repositories,
   environments, workflow files or applications. [Guide](docs/integrations/CHANGE_HISTORY.md).
+- **Kubernetes:** `KUBERNETES_URL` and the token of a service account bound to a Role that may only get deployments
+  and list replicasets, events and pods in the mapped namespaces (`KUBERNETES_CA_FILE` for a private CA), plus a
+  `kubernetes` entry per service in the same mapping file. [Guide](docs/integrations/KUBERNETES.md).
 - **Tempo / Jaeger traces:** `TEMPO_URL` and/or `JAEGER_URL` (the Jaeger v2 query service), with a proxy token or
   basic auth if your deployment requires one, and `TEMPO_TENANT_ID` for a multi-tenant Tempo. Services are matched by
   the `service.name` resource attribute. [Guide](docs/integrations/TRACES.md).

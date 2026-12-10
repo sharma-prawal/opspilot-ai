@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import ssl
 import time
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -80,6 +81,7 @@ class HttpConnector:
         max_retries: int = 0,
         max_retry_wait: float = 0.0,
         http_auth: httpx.Auth | None = None,
+        verify: ssl.SSLContext | bool = True,
     ) -> None:
         self._auth_mode = "bearer token" if bearer_token else "basic auth" if username else "none"
         has_credentials = bool(bearer_token or username or password or header_credentials)
@@ -103,6 +105,7 @@ class HttpConnector:
             transport=transport,
             max_retries=max_retries,
             max_retry_wait=max_retry_wait,
+            verify=verify,
         )
 
     # -- subclass hooks -----------------------------------------------------------------------------------------

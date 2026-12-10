@@ -1408,3 +1408,18 @@ Choices made with the owner: per-provider scenarios plus hard variants; frozen s
   row updated. Tag `v0.20.0` → the merge of the release-notes PR. No migration; the running app moves to the tag.
 - Not done: live provider verification (needs accounts); the sealed scenario set (needs another author); MCP
   per-server isolation, multi-worker readiness, packaging; Track D P2.
+
+## Status — 2026-12-10, v0.21 work: read-only Kubernetes connector (D201–D206), not yet released
+
+- Track B P1. `connectors/kubernetes.py` (`kubernetes`, signals `event` + `log`): `k8s_rollouts` (ReplicaSet revisions
+  in the look-back with images, inferred rollbacks, rollouts past their progress deadline), `k8s_warnings` (Warning
+  events of the mapped Deployments, ReplicaSets and pods) and `k8s_pod_restarts` (restarts in the window with
+  termination reason and exit code). Scope is a `kubernetes` entry per service in `CHANGE_SOURCES_FILE` (one namespace,
+  ≤ 5 Deployments); GET only to fixed namespaced paths; ownership filtering. `KUBERNETES_URL`, `KUBERNETES_TOKEN`,
+  optional `KUBERNETES_CA_FILE` (the HTTP layer gained an optional `verify` context); never a kubeconfig.
+- Agent: Kubernetes is a change source and, when a log template ran, a telemetry source; a prompt note says what
+  cluster state is and is not; change-history coverage counts only `event` queries. Web: catalogue, signal labels,
+  error hints, preview scope, Integrations card. `scripts/kubernetes_fixture.py` (`make k8s-fixture`, 8147).
+- Tests: `tests/unit/test_kubernetes_connector.py` (20) and `tests/unit/test_kubernetes_investigation.py` (2, real
+  graph over CloudWatch + Kubernetes). Benchmark scenario CON-CW-K8S (fourteen scenarios).
+- Not done: live verification against a real cluster (deferred by the user); StatefulSets/DaemonSets; Flux.

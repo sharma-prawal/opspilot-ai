@@ -318,6 +318,52 @@
       ]
     },
     {
+      "id": "CON-CW-K8S",
+      "provider": "AWS CloudWatch + Kubernetes",
+      "kind": "connector",
+      "variant_of": null,
+      "note": "",
+      "request": {
+        "title": "Checkout failing with 502s",
+        "description": "The api-gateway 5xx alarm fired at 14:12 UTC. (Synthetic benchmark.)",
+        "severity": "SEV2",
+        "service": "checkout-service",
+        "affected_services": [
+          "inventory-service",
+          "api-gateway",
+          "pricing-service"
+        ],
+        "incident_time": "2026-11-18T14:12:00Z",
+        "start": "2026-11-18T13:30:00Z",
+        "end": "2026-11-18T15:30:00Z",
+        "sources": [
+          {
+            "connector": "cloudwatch",
+            "templates": [
+              "cw_errors",
+              "cw_lifecycle",
+              "alb_target_5xx",
+              "custom_metrics"
+            ]
+          },
+          {
+            "connector": "kubernetes",
+            "templates": [
+              "k8s_rollouts",
+              "k8s_warnings",
+              "k8s_pod_restarts"
+            ]
+          }
+        ]
+      },
+      "inputs": [
+        {
+          "path": "snapshots/CON-CW-K8S.json",
+          "sha256": "d1142ca68cff591082d7f522dbc19e530854de0e1591295dbc7a0ec734a7d5a9"
+        }
+      ]
+    },
+    {
       "id": "UPL-EXAMPLE",
       "provider": "Upload (log, CSV metrics, OTLP traces, change events)",
       "kind": "upload",

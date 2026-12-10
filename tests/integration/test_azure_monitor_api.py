@@ -146,6 +146,7 @@ async def test_azure_is_listed_tested_and_discovered_without_secrets(
         "argocd",
         "tempo",
         "jaeger",
+        "kubernetes",
     }  # v0.11-v0.14: listed, unconfigured
     a = by_id["azure_monitor"]
     assert a["configured"] and a["fixture"] is True and a["workspace_id"] == WORKSPACE

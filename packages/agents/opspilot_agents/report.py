@@ -524,8 +524,9 @@ def _coverage_section(state: dict[str, Any]) -> list[str]:
                     else ""
                 )
                 + (
-                    " (change history: only the mapped repositories, environments and applications were searched)"
-                    if any(q.get("connector") in ("github", "argocd") and q.get("status") == "empty" for q in queries)
+                    " (change history: only the mapped repositories, environments, applications and Kubernetes "
+                    "Deployments were searched)"
+                    if any(q.get("connector") in CHANGE_KINDS and q.get("status") == "empty" for q in queries)
                     else ""
                 )
             )
@@ -563,7 +564,11 @@ def _change_history_row(state: dict[str, Any]) -> list[tuple[str, str]]:
     if not sources:
         return []
     inc = state.get("incident") or {}
-    queries = [q for q in inc.get("telemetry_queries") or [] if q.get("connector") in ("github", "argocd")]
+    queries = [
+        q
+        for q in inc.get("telemetry_queries") or []
+        if q.get("connector") in CHANGE_KINDS and q.get("signal", "event") == "event"
+    ]
     read = {q.get("service") for q in queries if q.get("status") != "error"}
     affected = list(dict.fromkeys([inc.get("service"), *(inc.get("affected_services") or [])]))
     unknown = [s for s in affected if s and s not in read]

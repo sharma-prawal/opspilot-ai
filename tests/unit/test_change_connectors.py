@@ -64,7 +64,7 @@ def test_the_fixture_and_example_mappings_load() -> None:
     [
         ({}, "'services' mapping"),
         ({"services": {"x": {"github": {"repository": "a/b", "environments": ["prod"]}}}}, "not a valid service"),
-        ({"services": {"api": {}}}, "map it to 'github' and/or 'argocd'"),
+        ({"services": {"api": {}}}, "map it to 'github', 'argocd' and/or 'kubernetes'"),
         ({"services": {"api": {"gitlab": {}}}}, "unknown key(s) gitlab"),
         ({"services": {"api": {"github": {"repository": "../etc", "environments": ["p"]}}}}, "'owner/name'"),
         ({"services": {"api": {"github": {"repository": "a/..", "environments": ["p"]}}}}, "'owner/name'"),
@@ -133,7 +133,7 @@ def test_change_templates_cannot_come_from_the_templates_file(tmp_path: Path) ->
     )
     _, problems = load_templates(f)
     assert any("github templates are built in" in p for p in problems)
-    assert any("only the built-in GitHub and Argo CD templates return change events" in p for p in problems)
+    assert any("only the built-in GitHub, Argo CD and Kubernetes templates return change events" in p for p in problems)
 
 
 def test_credentials_are_sent_only_over_https_or_to_loopback() -> None:

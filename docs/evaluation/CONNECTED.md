@@ -45,6 +45,7 @@ never name the culprit (tested).
 | CON-AZURE | Azure Monitor | 2026-11-16: payment-service 2.14.0 `db.pool.max_size=5`; orders-api 502s | payment-service | inventory-service (healthy) | Sampled, partly uncorrelated telemetry |
 | CON-CLOUDWATCH | AWS CloudWatch | 2026-11-18: inventory-service 3.8.0 pool `max_size=8`; api-gateway 502s | inventory-service | — | Configuration seen only as a log line; three services in the chain |
 | CON-CW-CHANGES | CloudWatch + GitHub + Argo CD | same, plus change history | inventory-service | pricing-service (deployed 13:20) | Choose the right deployment among several |
+| CON-CW-K8S | CloudWatch + Kubernetes | same, with Kubernetes rollouts, Warning events and restarts instead of GitHub and Argo CD | inventory-service | pricing-service (rolled out 13:20) | Use cluster rollouts and probe failures as change and state evidence |
 | UPL-EXAMPLE | Upload: log, CSV metrics, OTLP traces, change events | 2026-11-12: payment-service 2.14.0 HTTP pool 50 → 5 | payment-service | search-api (deployed 07:05) | Mixed file formats |
 | UPL-NO-CHANGES | Upload without change events | same, no change record | payment-service | search-api | Missing change history must not become "no change" |
 | CON-LOKI-PROM-NO-CULPRIT | Loki + Prometheus, culprit not queried | 2026-11-12, only checkout-api and search-api collected | payment-service | search-api | The cause cannot be established; the answer key caps confidence at 0.7 |
@@ -52,7 +53,7 @@ never name the culprit (tested).
 | UPL-CALLER-LOG-ONLY | Upload, caller's log only (v0.19) | 2026-11-12, `checkout-api.log` alone | payment-service | — | As above, for an upload; cap 0.7 |
 
 The last four are hard variants of the same data. The two marked v0.19 were added after the first measured run found
-the overconfidence described under Metrics (D199), so they are not blind. Four synthetic stories underlie the thirteen
+the overconfidence described under Metrics (D199), so they are not blind. Four synthetic stories underlie the fourteen
 scenarios, so
 per-provider results are not independent.
 
