@@ -1454,3 +1454,9 @@ Choices made with the owner: per-provider scenarios plus hard variants; frozen s
   outcome and root-cause accuracy (1.000 / 1.000), retrieval unchanged; connected benchmark 28 runs, top-1 1.000
   (CON-JAEGER 2/2). The Jaeger recovery is not credited to the fix: the scenario's top hypothesis is sensitive to
   wording, and the fix makes it reproducible, not better.
+
+## Status — 2026-12-10, release v0.21.1 cut
+
+- Reproducible knowledge evidence IDs merged as PR #25 (CI `python` and `web` passed). Release notes:
+  `docs/releases/V0.21.1_NOTES.md`; README and ROADMAP updated. Tag `v0.21.1` → the merge of the release-notes PR.
+  No migration; the running app moves to the tag.
