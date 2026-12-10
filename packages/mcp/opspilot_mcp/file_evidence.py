@@ -76,8 +76,9 @@ _BACKEND = {
     "argocd": "Argo CD",
     "tempo": "Grafana Tempo",
     "jaeger": "Jaeger",
+    "kubernetes": "Kubernetes",
 }
-_CHANGE_CONNECTORS = ("github", "argocd")  # v0.13: change-history sources (signal "event")
+_CHANGE_CONNECTORS = ("github", "argocd", "kubernetes")  # v0.13: change-history sources (signal "event"); v0.21 k8s
 _CHANGE_TOOLS = ("list_recent_deployments", "get_config_changes")
 _SIGNAL_OF = {
     "loki": ("log",),
@@ -89,6 +90,7 @@ _SIGNAL_OF = {
     "argocd": ("event",),
     "tempo": ("span",),
     "jaeger": ("span",),
+    "kubernetes": ("event", "log"),  # v0.21: rollouts (event); Warning events and container restarts (log)
 }
 _DD_SIGNALS = "Datadog logs, metrics and APM spans; Datadog events are not collected"
 # v0.10: what an Azure Monitor snapshot holds, and what it never holds.

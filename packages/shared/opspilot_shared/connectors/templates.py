@@ -514,7 +514,7 @@ def check_template(t: QueryTemplate, validators: Mapping[str, Callable[[QueryTem
         if t.signal is None:
             raise ValueError(f"{t.id}: a custom adapter template must name its signal")
         if t.signal == "event":
-            raise ValueError(f"{t.id}: only the built-in GitHub and Argo CD templates return change events")
+            raise ValueError(f"{t.id}: only the built-in GitHub, Argo CD and Kubernetes templates return change events")
         validators[t.connector](t)
         return
     if t.connector not in BUILT_IN_KINDS:
@@ -523,12 +523,12 @@ def check_template(t: QueryTemplate, validators: Mapping[str, Callable[[QueryTem
         raise ValueError(
             f"{t.id}: CloudWatch templates are built in; configure custom metrics in CLOUDWATCH_RESOURCES_FILE"
         )
-    if t.connector in ("github", "argocd"):  # v0.13: change history is built in; scope it in CHANGE_SOURCES_FILE
+    if t.connector in ("github", "argocd", "kubernetes"):  # v0.13/v0.21: built in; scope it in CHANGE_SOURCES_FILE
         raise ValueError(f"{t.id}: {t.connector} templates are built in; map services in CHANGE_SOURCES_FILE")
     if t.connector in ("tempo", "jaeger"):  # v0.14: trace templates are built in; tune them with TRACES_*
         raise ValueError(f"{t.id}: {t.connector} templates are built in; tune them with TRACES_SLOW_SPAN_MS")
     if t.signal == "event":
-        raise ValueError(f"{t.id}: only the built-in GitHub and Argo CD templates return change events")
+        raise ValueError(f"{t.id}: only the built-in GitHub, Argo CD and Kubernetes templates return change events")
     if "$selector" not in t.query:
         raise ValueError(f"{t.id}: the query must contain $selector so it is scoped to one service")
     if t.connector == "datadog":

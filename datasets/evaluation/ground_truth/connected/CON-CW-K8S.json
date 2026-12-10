@@ -1,0 +1,24 @@
+{
+  "scenario": "CON-CW-K8S",
+  "story": "As CON-CLOUDWATCH, plus the Kubernetes API: Deployment shop/inventory-service rolls out 3.8.0 (revision 8, 'move DB pool settings to SSM') at 13:59:12Z; from 14:12Z its pods fail their readiness probe with HTTP 503 and one container is restarted by its liveness probe (exit 137) at 14:16:40Z. pricing-service rolled out 2.14.0 at 13:20:30Z and stays healthy; checkout-service had no rollout in the look-back.",
+  "root_cause": {
+    "service": "inventory-service",
+    "keywords_any": [
+      [
+        "pool",
+        "connection",
+        "3.8.0",
+        "max_size"
+      ]
+    ],
+    "categories": [
+      "configuration_error",
+      "deployment_regression",
+      "resource_exhaustion"
+    ]
+  },
+  "distractors": [
+    "pricing-service"
+  ],
+  "max_top_confidence": null
+}

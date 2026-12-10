@@ -33,19 +33,19 @@
   "tool_unavailable": 9,
   "tool_failures": 0,
   "llm_calls": 2,
-  "llm_seconds": 24.2,
-  "seconds_total": 25.5,
+  "llm_seconds": 36.8,
+  "seconds_total": 38.5,
   "error": null,
   "trial": 1
  },
  "run": {
   "scenario": "CON-JSON-ADAPTER",
-  "incident_id": "89f3305e-c626-4ad3-87d2-d4493a58519a",
-  "reference": "INC-20261210-0108",
+  "incident_id": "f42bceea-d717-4b74-9d11-e3e4b51c0f9f",
+  "reference": "INC-20261210-0288",
   "evidence_source": "connector",
-  "investigation_id": "9f3e8ee5-06ef-4473-a782-934e6caca3a9",
+  "investigation_id": "ab869685-bf59-43b1-b97b-8f300cf6b9a6",
   "status": "completed",
-  "seconds_total": 25.5,
+  "seconds_total": 38.5,
   "result": {
    "rca": {
     "model": "qwen3.5:9b-q4_K_M",
@@ -111,7 +111,7 @@
      "telemetry for payment-service added (declared affected service of the read-only incident)",
      "telemetry for search-api added (declared affected service of the read-only incident)"
     ],
-    "planned_at": "2026-12-10T07:06:09.980877+00:00",
+    "planned_at": "2026-12-10T10:18:34.966376+00:00",
     "capabilities": [
      "telemetry",
      "changes",
@@ -166,7 +166,7 @@
      "limitations": [
       "Restarting a service generally reloads its persisted configuration and may not resolve the underlying configuration problem. If the configuration or limit named by hypothesis 1 is still in place, restarting alone does not correct it: the configuration must be corrected or reverted by its owner first. A restart is containment at most, not a fix."
      ],
-     "proposed_at": "2026-12-10T07:06:31.746131+00:00",
+     "proposed_at": "2026-12-10T10:19:08.495938+00:00",
      "hypothesis_rank": 1
     }
    ]
@@ -177,28 +177,28 @@
     "tool": "get_incident",
     "agent": "intake",
     "status": "ok",
-    "latency_ms": 10.4,
+    "latency_ms": 15.6,
     "error": null
    },
    {
     "tool": "list_service_metrics",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 0.2,
+    "latency_ms": 0.4,
     "error": null
    },
    {
     "tool": "query_metrics",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 0.3,
+    "latency_ms": 0.6,
     "error": null
    },
    {
     "tool": "search_logs",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 0.3,
+    "latency_ms": 0.5,
     "error": null
    },
    {
@@ -207,6 +207,27 @@
     "status": "error",
     "latency_ms": 0.0,
     "error": "not_available: live service health is not observed: this is a historical snapshot of Orders log API telemetry; impact is judged only from its metrics, logs and spans"
+   },
+   {
+    "tool": "search_logs",
+    "agent": "telemetry",
+    "status": "ok",
+    "latency_ms": 0.6,
+    "error": null
+   },
+   {
+    "tool": "list_service_metrics",
+    "agent": "telemetry",
+    "status": "ok",
+    "latency_ms": 0.1,
+    "error": null
+   },
+   {
+    "tool": "query_metrics",
+    "agent": "telemetry",
+    "status": "ok",
+    "latency_ms": 0.3,
+    "error": null
    },
    {
     "tool": "search_logs",
@@ -216,27 +237,6 @@
     "error": null
    },
    {
-    "tool": "list_service_metrics",
-    "agent": "telemetry",
-    "status": "ok",
-    "latency_ms": 0.1,
-    "error": null
-   },
-   {
-    "tool": "query_metrics",
-    "agent": "telemetry",
-    "status": "ok",
-    "latency_ms": 0.2,
-    "error": null
-   },
-   {
-    "tool": "search_logs",
-    "agent": "telemetry",
-    "status": "ok",
-    "latency_ms": 0.2,
-    "error": null
-   },
-   {
     "tool": "get_service_health",
     "agent": "telemetry",
     "status": "error",
@@ -245,30 +245,30 @@
    },
    {
     "tool": "search_logs",
+    "agent": "telemetry",
+    "status": "ok",
+    "latency_ms": 0.5,
+    "error": null
+   },
+   {
+    "tool": "list_service_metrics",
+    "agent": "telemetry",
+    "status": "ok",
+    "latency_ms": 0.2,
+    "error": null
+   },
+   {
+    "tool": "query_metrics",
     "agent": "telemetry",
     "status": "ok",
     "latency_ms": 0.3,
     "error": null
    },
    {
-    "tool": "list_service_metrics",
-    "agent": "telemetry",
-    "status": "ok",
-    "latency_ms": 0.1,
-    "error": null
-   },
-   {
-    "tool": "query_metrics",
-    "agent": "telemetry",
-    "status": "ok",
-    "latency_ms": 0.2,
-    "error": null
-   },
-   {
     "tool": "search_logs",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 0.0,
+    "latency_ms": 0.1,
     "error": null
    },
    {
@@ -282,14 +282,14 @@
     "tool": "search_logs",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 0.1,
+    "latency_ms": 0.0,
     "error": null
    },
    {
     "tool": "get_service_dependencies",
     "agent": "dependencies",
     "status": "error",
-    "latency_ms": 0.0,
+    "latency_ms": 0.1,
     "error": "not_available: no traces were uploaded for checkout-api, so its dependencies are unknown"
    },
    {
@@ -331,41 +331,41 @@
     "tool": "search_runbooks",
     "agent": "knowledge",
     "status": "ok",
-    "latency_ms": 136.8,
+    "latency_ms": 191.3,
     "error": null
    },
    {
     "tool": "get_historical_incidents",
     "agent": "knowledge",
     "status": "ok",
-    "latency_ms": 139.3,
+    "latency_ms": 196.3,
     "error": null
    }
   ],
   "llm_calls": [
    {
-    "id": "llm-d94df4e6ee42",
+    "id": "llm-8a0e22cd6507",
     "purpose": "supervisor.plan",
     "model": "qwen3.5:9b-q4_K_M",
-    "latency_ms": 2876.3,
+    "latency_ms": 4047.0,
     "prompt_tokens": 434,
     "completion_tokens": 108,
     "attempts": 1,
     "status": "ok",
     "error": null,
-    "started_at": "2026-12-10T07:06:07.104043Z"
+    "started_at": "2026-12-10T10:18:30.918905Z"
    },
    {
-    "id": "llm-37c4342ed50b",
+    "id": "llm-20b499b3323a",
     "purpose": "rca.analyze",
     "model": "qwen3.5:9b-q4_K_M",
-    "latency_ms": 21313.8,
+    "latency_ms": 32747.4,
     "prompt_tokens": 4751,
     "completion_tokens": 658,
     "attempts": 1,
     "status": "ok",
     "error": null,
-    "started_at": "2026-12-10T07:06:10.407226Z"
+    "started_at": "2026-12-10T10:18:35.696799Z"
    }
   ],
   "evidence": {
@@ -545,7 +545,7 @@
     "data": {
      "rank": 1,
      "score": 0.032002,
-     "query_id": "8b4eb6c4-17b7-4283-bce5-735d9a5be8dc",
+     "query_id": "8c509cdb-0d3a-4285-8cd7-e47b79d0414f",
      "doc_type": "runbook",
      "doc_status": "current",
      "vector_rank": 3,
@@ -561,7 +561,7 @@
      "passage": "Symptoms: p95 latency on ledger-service rises sharply, transaction-api latency follows, logs show\n`PoolTimeout: couldn't get a connection after 5.00 sec`, and `db_pool_in_use` sits at\n`db_pool_max`. Error rate rises later, as timeouts start.",
      "passage_sha256": "455a0d102e6e9cb9688651650de099a134398a6e32815b6c21713cd91cf8f2d2",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T07:06:10.376625Z"
+     "retrieved_at": "2026-12-10T10:18:35.629191Z"
     },
     "relevance": 0.7,
     "observed_at": null
@@ -576,7 +576,7 @@
     "data": {
      "rank": 2,
      "score": 0.031258,
-     "query_id": "8b4eb6c4-17b7-4283-bce5-735d9a5be8dc",
+     "query_id": "8c509cdb-0d3a-4285-8cd7-e47b79d0414f",
      "doc_type": "runbook",
      "doc_status": "current",
      "vector_rank": 5,
@@ -592,7 +592,7 @@
      "passage": "1. Identify long-running queries (datastore status / `pg_stat_activity`).\n2. Revert the change that introduced them, or disable the feature flag.\n3. Only if capacity allows, raise the pool within the bound above, and plan to revert it.\n4. Restarting ledger-service clears stuck connections but only buys time.",
      "passage_sha256": "92382e7182c0b84068fd102a38472c5895d6e7686bb3c33148be29c5eac16643",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T07:06:10.376625Z"
+     "retrieved_at": "2026-12-10T10:18:35.629191Z"
     },
     "relevance": 0.6,
     "observed_at": null
@@ -607,7 +607,7 @@
     "data": {
      "rank": 3,
      "score": 0.030777,
-     "query_id": "8b4eb6c4-17b7-4283-bce5-735d9a5be8dc",
+     "query_id": "8c509cdb-0d3a-4285-8cd7-e47b79d0414f",
      "doc_type": "architecture",
      "doc_status": "current",
      "vector_rank": 4,
@@ -623,7 +623,7 @@
      "passage": "ledger-service uses a pool of 40 connections per replica (`LEDGER_DB_POOL_MAX`). Pool exhaustion\nshows up as `PoolTimeout: couldn't get a connection after 5.00 sec` and rising p95 latency rather\nthan immediate errors.",
      "passage_sha256": "43fe2dc5e7418349f562e81842db44b5f33147efa71fdcec5e9a202c1399480a",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T07:06:10.376625Z"
+     "retrieved_at": "2026-12-10T10:18:35.629191Z"
     },
     "relevance": 0.5,
     "observed_at": null
@@ -638,7 +638,7 @@
     "data": {
      "rank": 4,
      "score": 0.030679,
-     "query_id": "8b4eb6c4-17b7-4283-bce5-735d9a5be8dc",
+     "query_id": "8c509cdb-0d3a-4285-8cd7-e47b79d0414f",
      "doc_type": "runbook",
      "doc_status": "current",
      "vector_rank": 10,
@@ -654,7 +654,7 @@
      "passage": "Never change a pool size without checking the datastore:\n\n`replicas \u00d7 pool_max_per_replica + all other clients \u2264 90% of (max_connections \u2212 reserved)`\n\nIf ledger-db is already near capacity, a larger pool only moves the bottleneck into the database and\ncan exhaust `max_connections` for every client (including admin access). Treat a pool increase as a\nshort-lived containment step, never as the fix.",
      "passage_sha256": "82e58e4d2339eeba860e8e7c35a7da65c048592057acd04a1c9c7f78bbd84fe5",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T07:06:10.376625Z"
+     "retrieved_at": "2026-12-10T10:18:35.629191Z"
     },
     "relevance": 0.4,
     "observed_at": null
@@ -669,7 +669,7 @@
     "data": {
      "rank": 5,
      "score": 0.030331,
-     "query_id": "8b4eb6c4-17b7-4283-bce5-735d9a5be8dc",
+     "query_id": "8c509cdb-0d3a-4285-8cd7-e47b79d0414f",
      "doc_type": "runbook",
      "doc_status": "current",
      "vector_rank": 8,
@@ -685,7 +685,7 @@
      "passage": "A saturated pool means connections are *held too long*, not that there are too few. Look for what\nholds them: long-running or sequential-scan queries, a new endpoint, a missing index, lock waits.\nIf a recent deployment introduced the slow query, **revert that deployment** \u2014 this removes the cause.",
      "passage_sha256": "2b1775ca68dccaaf73e9f5ea41eefac92a821c1004fd57d69d44aa86aef6932e",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T07:06:10.376625Z"
+     "retrieved_at": "2026-12-10T10:18:35.629191Z"
     },
     "relevance": 0.3,
     "observed_at": null
@@ -700,7 +700,7 @@
     "data": {
      "rank": 1,
      "score": 0.032002,
-     "query_id": "8b4eb6c4-17b7-4283-bce5-735d9a5be8dc",
+     "query_id": "8c509cdb-0d3a-4285-8cd7-e47b79d0414f",
      "doc_type": "runbook",
      "doc_status": "current",
      "vector_rank": null,
@@ -718,7 +718,7 @@
      "passage": "- A slow query holding connections (missing index after a data growth step).\n- Long transactions or idle-in-transaction sessions.\n- Traffic increase without pool or replica scaling.",
      "passage_sha256": "f9a86db9a1ded2b8ba9dceb666b423877aeca96e132fd77c7a0f231faebc91e2",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T07:06:10.376625Z"
+     "retrieved_at": "2026-12-10T10:18:35.629191Z"
     },
     "relevance": 0.65,
     "observed_at": null
@@ -733,7 +733,7 @@
     "data": {
      "rank": 1,
      "score": 0.032018,
-     "query_id": "be36f68a-9a0e-4ed7-9af9-631616250e79",
+     "query_id": "d0f79143-b6ce-4b87-a615-0d24f5617246",
      "doc_type": "incident_report",
      "doc_status": "current",
      "vector_rank": 4,
@@ -749,7 +749,7 @@
      "passage": "transaction-api p95 latency rose from 180 ms to 4.2 s for 48 minutes. ledger-service connection\npools were saturated by a reporting query missing an index on `ledger_entries(account_id, created_at)`.",
      "passage_sha256": "d6f42644ef08d4d4d19b134cd49be5c7ba9985625eea68699ad38046167b05d9",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T07:06:10.376625Z"
+     "retrieved_at": "2026-12-10T10:18:35.629191Z"
     },
     "relevance": 0.7,
     "observed_at": null
@@ -764,7 +764,7 @@
     "data": {
      "rank": 2,
      "score": 0.032018,
-     "query_id": "be36f68a-9a0e-4ed7-9af9-631616250e79",
+     "query_id": "d0f79143-b6ce-4b87-a615-0d24f5617246",
      "doc_type": "incident_report",
      "doc_status": "current",
      "vector_rank": 1,
@@ -780,7 +780,7 @@
      "passage": "Latency rose 20 minutes before errors did; `PoolTimeout` logs were the earliest clear signal.",
      "passage_sha256": "d010a925b1abbcaecf94d1f233132a6b6fa7814aa421b663d6018947bb90960c",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T07:06:10.376625Z"
+     "retrieved_at": "2026-12-10T10:18:35.629191Z"
     },
     "relevance": 0.6,
     "observed_at": null
@@ -795,7 +795,7 @@
     "data": {
      "rank": 3,
      "score": 0.032002,
-     "query_id": "be36f68a-9a0e-4ed7-9af9-631616250e79",
+     "query_id": "d0f79143-b6ce-4b87-a615-0d24f5617246",
      "doc_type": "incident_report",
      "doc_status": "current",
      "vector_rank": 3,
@@ -811,7 +811,7 @@
      "passage": "A new merchant-statement endpoint issued a sequential scan per request, holding connections ~3 s.",
      "passage_sha256": "b91ce508d6c2ce5db9db7eb3cc7adefa3ba1bdb83921ac250cac6906e2e853bf",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T07:06:10.376625Z"
+     "retrieved_at": "2026-12-10T10:18:35.629191Z"
     },
     "relevance": 0.5,
     "observed_at": null
@@ -829,7 +829,7 @@
    "steps_planned": 0,
    "impact": "ongoing"
   },
-  "report_markdown": "# RCA: INC-20261210-0108 \u2014 Checkout payments failing\n\n> **Connected telemetry \u2014 read-only analysis.** Findings come only from a snapshot of Orders log API telemetry (logs, metrics) queried for the incident window (taken 2026-12-10 07:06:07Z). No action was executed through Orders log API or anywhere else and recovery was not verified; the historical data does not show the current state. Orders log API was read through a custom adapter that OpsPilot has not verified.\n\n- **Outcome:** `analysis_complete` \u2014 Read-only analysis of a connected-telemetry snapshot: nothing was executed and recovery was not verified.  \n- **Service:** checkout-api  \n- **Severity:** SEV2  \n- **Detected:** 2026-11-12 09:16:00Z  \n- **Anomaly onset:** 2026-11-12 09:14:00Z  \n- **Investigation status:** completed  \n- **Affected services (declared):** checkout-api, payment-service, search-api  \n- **Root-cause category (RCA):** resource_exhaustion  \n- **Initial triage (alert only):** unknown (llm)\n\n## How to read this report\n\n- **Observed facts:** the timeline and the evidence lines, each with its source reference in the collected telemetry snapshot.\n- **Evidence-supported hypotheses:** the summary and the ranked hypotheses are the model's explanations of those facts; confidence is the model's own, uncalibrated estimate.\n- **Verified causal conclusions:** none. A read-only analysis cannot verify a cause or a recovery; nothing was executed.\n- **Unknown or unavailable:** listed under *Evidence coverage* and the next investigation steps; missing evidence is never treated as evidence of absence.\n\n## Summary\n\n_Written by the model; the notes below it are deterministic checks of its wording._\n\nThe incident is caused by resource exhaustion (database connection pool saturation) in the payments-db backend for payment-service, leading to timeouts that manifest as errors in checkout-api. No changes were detected in the window.\n\n> \u26a0 The summary states 'No changes', but change history was not collected; whether a change happened is unknown.\n> \u26a0 The summary states a cause as established ('is caused by'). No causal conclusion was independently verified in this read-only analysis: the ranked hypotheses below are evidence-supported explanations with uncalibrated model-estimated confidence.\n\nImpact at the end of the collected snapshot window (2026-11-12 09:45:00Z): **ongoing** \u2014 1 unrecovered anomalous metric(s) on checkout-api. This is not the current live state, which this analysis did not observe.\n\n## Ranked hypotheses\n\n_Confidence values are the model's own estimates, not calibrated probabilities: even 100% means the model found no competing explanation in the evidence, not that the cause is statistically established._\n\n### 1. resource_exhaustion: The payments-db connection pool is saturated by long-running queries or missing indexes, causing payment-service timeouts and subsequent checkout-api failures. \u2014 model-estimated confidence 95%\n\n*Category:* `resource_exhaustion`\n\nEvidence shows `pool_in_use=10` with `pool_max=10` (ev-log-064e71c20bef), confirming saturation. The error signature 'timed out waiting for a database connection pool' matches the runbook pattern for pool exhaustion (ev-kb-5e62c66eb125). This is the root cause; no deployment or config change correlates with the onset.\n\nSupporting evidence:\n- `ev-log-064e71c20bef` \u2014 payment-service ERROR x96 (first 09:14:13Z, last 09:44:52Z): authorize failed: timed out waiting for a database connection pool=payments-db wait_ms=2000 pool_in_use=10 pool_max=10 _(source: orders_api/errors_warnings/payment-service:entry 127)_\n- `ev-metric-d5b876f8c4e5` \u2014 payment-service log_error_ratio rose from baseline 0.00% to 100.00% starting 09:14:00Z; currently 100.00% _(source: orders_api/error_ratio/payment-service (105 record(s)))_\n- `ev-kb-5e62c66eb125` \u2014 [Runbook: Database Connection Pool Exhaustion > Runbook: Database Connection Pool Exhaustion] Symptoms: p95 latency on ledger-service rises sharply, transaction-api latency follows, logs show `PoolTimeout: couldn't get \u2026\n- `ev-kb-5952a88ad35f` \u2014 [Runbook: Database Connection Pool Exhaustion > Runbook: Database Connection Pool Exhaustion > Pool exhaustion is usually a symptom] A saturated pool means connections are *held too long*, not that there are too few. Lo\u2026\n\n> \u26a0 Unsupported claim ('no deployment or config change'): deployment and configuration-change history was not collected (get_config_changes, list_recent_deployments unavailable), so whether a change happened is unknown; no change event was found in the collected logs either, which is absence of evidence only.\n\n> \u26a0 Change claim without change evidence ('deployment'): deployment and configuration-change history was not collected and this hypothesis cites no observed change line, so whether such a change happened is unknown.\n\n## Timeline\n\n| Time (UTC) | Event |\n|---|---|\n| 2026-11-12 09:14:00Z | checkout-api log_error_ratio rose from baseline 0.00% to 100.00% starting 09:14:00Z; currently 100.00% |\n| 2026-11-12 09:14:00Z | payment-service log_error_ratio rose from baseline 0.00% to 100.00% starting 09:14:00Z; currently 100.00% |\n| 2026-11-12 09:14:13Z | first error on payment-service: authorize failed: timed out waiting for a database connection pool=payments-db wait_ms=2000 pool_in_use=10 pool_max=10 |\n| 2026-11-12 09:14:14Z | first error on checkout-api: payment authorization failed upstream=payment-service status=504 duration_ms=2062 order_id=ord-11962 |\n| 2026-11-12 09:16:00Z | alert fired / incident detected |\n\n## Suggested remediation (not executed)\n\nThese steps passed the same evidence checks used for sandbox plans. They are suggestions for a human to review and carry out in the real environment; OpsPilot did not and cannot execute them.\n\n| Step | Action | Parameters | Rationale |\n|---|---|---|---|\n| 1 | `restart_service` | {'service': 'payment-service'} | Restarting payment-service will release stuck connections and clear the pool state, buying time to identify the root query. This is a stand\u2026 |\n\n> \u26a0 Step 1 (`restart_service`): Restarting a service generally reloads its persisted configuration and may not resolve the underlying configuration problem. If the configuration or limit named by hypothesis 1 is still in place, restarting alone does not correct it: the configuration must be corrected or reverted by its owner first. A restart is containment at most, not a fix.\n\n\n## Recommended next investigation steps\n\n- Current snapshot does not include `pg_stat_activity` or query logs for payments-db to identify the specific long-running queries causing the saturation.\n- No evidence of recent schema changes, index drops, or new endpoints that might have introduced slow queries.\n- Review deployment and configuration-change history in your CD and config systems: change events are not part of Loki/Prometheus telemetry, so change correlation was not possible.\n- Inspect traces for the failing requests in your tracing backend; dependencies were not observed.\n- Check the current health of checkout-api in your own monitoring: this analysis used a historical snapshot, not live state.\n\n## Evidence coverage\n\n| State | Evidence |\n|---|---|\n| Observed events | no change event (version, start-up, configuration line) in the collected logs |\n| Contradicting evidence | none cited by the model |\n| Searched, nothing found | every query returned records |\n| Not collected / unavailable | deployment and configuration-change history (not part of the snapshot): whether anything changed is **unknown**; its absence is not evidence that nothing changed |\n\n## Telemetry queries (provenance)\n\nEvidence citations of the form `<connector>/<template>/<service>:entry|point|span|event N` refer to these queries.\n\n| Query | Source | Window (UTC) | Result | Query text |\n|---|---|---|---|---|\n| `orders_api/errors_warnings/checkout-api` | Orders log API (custom adapter) | 2026-11-12 07:30:00Z to 2026-11-12 09:45:00Z | ok, 127 record(s) | `GET /logs/search?service=checkout-api&from=1794468600000&to=1794476700000&level=error,warn&limit=2001` |\n| `orders_api/errors_warnings/payment-service` | Orders log API (custom adapter) | 2026-11-12 07:30:00Z to 2026-11-12 09:45:00Z | ok, 127 record(s) | `GET /logs/search?service=payment-service&from=1794468600000&to=1794476700000&level=error,warn&limit=2001` |\n| `orders_api/errors_warnings/search-api` | Orders log API (custom adapter) | 2026-11-12 07:30:00Z to 2026-11-12 09:45:00Z | ok, 1 record(s) | `GET /logs/search?service=search-api&from=1794468600000&to=1794476700000&level=error,warn&limit=2001` |\n| `orders_api/error_ratio/checkout-api` | Orders log API (custom adapter) | 2026-11-12 07:30:00Z to 2026-11-12 09:45:00Z | ok, 105 record(s) | `GET /metrics/error-ratio?service=checkout-api&from=1794468600000&to=1794476700000` |\n| `orders_api/error_ratio/payment-service` | Orders log API (custom adapter) | 2026-11-12 07:30:00Z to 2026-11-12 09:45:00Z | ok, 105 record(s) | `GET /metrics/error-ratio?service=payment-service&from=1794468600000&to=1794476700000` |\n| `orders_api/error_ratio/search-api` | Orders log API (custom adapter) | 2026-11-12 07:30:00Z to 2026-11-12 09:45:00Z | ok, 104 record(s) | `GET /metrics/error-ratio?service=search-api&from=1794468600000&to=1794476700000` |\n\n## Knowledge sources\n\n- `ev-kb-5e62c66eb125` Runbook: Database Connection Pool Exhaustion > Runbook: Database Connection Pool Exhaustion (`runbooks/db-connection-pool-exhaustion.md`, chunk `5e62c66e`, v1, sha256 `455a0d102e6e`)\n- `ev-kb-040f9cd36425` Postmortem PM-2026-004: Ledger latency from connection pool exhaustion > Postmortem PM-2026-004: Ledger latency from connection pool exhaustion > Summary (`incidents/2026-02-03-connection-pool-exhaustion.md`, chunk `040f9cd3`, v1, sha256 `d6f42644ef08`)\n- `ev-kb-57a4f323f624` Runbook: Database Connection Pool Exhaustion > Runbook: Database Connection Pool Exhaustion > Common causes (`runbooks/db-connection-pool-exhaustion.md`, chunk `57a4f323`, v1, sha256 `f9a86db9a1de`)\n- `ev-kb-1d097e10d20f` Runbook: Database Connection Pool Exhaustion > Runbook: Database Connection Pool Exhaustion > Mitigation (`runbooks/db-connection-pool-exhaustion.md`, chunk `1d097e10`, v1, sha256 `92382e7182c0`)\n- `ev-kb-f41bd15b9236` Postmortem PM-2026-004: Ledger latency from connection pool exhaustion > Postmortem PM-2026-004: Ledger latency from connection pool exhaustion > Lessons (`incidents/2026-02-03-connection-pool-exhaustion.md`, chunk `f41bd15b`, v1, sha256 `d010a925b1ab`)\n- `ev-kb-5a97f5f885b0` Ledger Service Design > Ledger Service Design > Connection pooling (`architecture/ledger-service.md`, chunk `5a97f5f8`, v1, sha256 `43fe2dc5e741`)\n- `ev-kb-6b6d2f1c6819` Postmortem PM-2026-004: Ledger latency from connection pool exhaustion > Postmortem PM-2026-004: Ledger latency from connection pool exhaustion > Root cause (`incidents/2026-02-03-connection-pool-exhaustion.md`, chunk `6b6d2f1c`, v1, sha256 `b91ce508d6c2`)\n- `ev-kb-1418aec9df9d` Runbook: Database Connection Pool Exhaustion > Runbook: Database Connection Pool Exhaustion > Capacity check before any pool change (`runbooks/db-connection-pool-exhaustion.md`, chunk `1418aec9`, v1, sha256 `82e58e4d2339`)\n- `ev-kb-5952a88ad35f` Runbook: Database Connection Pool Exhaustion > Runbook: Database Connection Pool Exhaustion > Pool exhaustion is usually a symptom (`runbooks/db-connection-pool-exhaustion.md`, chunk `5952a88a`, v1, sha256 `2b1775ca68dc`)\n\n## Investigation trace\n\n- Tool calls: 24 (9 non-ok), total tool latency 0.3s\n- LLM calls: 2, total 24.2s, tokens in/out 5185/766\n- Evidence items: 16; rounds: 1\n",
+  "report_markdown": "# RCA: INC-20261210-0288 \u2014 Checkout payments failing\n\n> **Connected telemetry \u2014 read-only analysis.** Findings come only from a snapshot of Orders log API telemetry (logs, metrics) queried for the incident window (taken 2026-12-10 10:18:30Z). No action was executed through Orders log API or anywhere else and recovery was not verified; the historical data does not show the current state. Orders log API was read through a custom adapter that OpsPilot has not verified.\n\n- **Outcome:** `analysis_complete` \u2014 Read-only analysis of a connected-telemetry snapshot: nothing was executed and recovery was not verified.  \n- **Service:** checkout-api  \n- **Severity:** SEV2  \n- **Detected:** 2026-11-12 09:16:00Z  \n- **Anomaly onset:** 2026-11-12 09:14:00Z  \n- **Investigation status:** completed  \n- **Affected services (declared):** checkout-api, payment-service, search-api  \n- **Root-cause category (RCA):** resource_exhaustion  \n- **Initial triage (alert only):** unknown (llm)\n\n## How to read this report\n\n- **Observed facts:** the timeline and the evidence lines, each with its source reference in the collected telemetry snapshot.\n- **Evidence-supported hypotheses:** the summary and the ranked hypotheses are the model's explanations of those facts; confidence is the model's own, uncalibrated estimate.\n- **Verified causal conclusions:** none. A read-only analysis cannot verify a cause or a recovery; nothing was executed.\n- **Unknown or unavailable:** listed under *Evidence coverage* and the next investigation steps; missing evidence is never treated as evidence of absence.\n\n## Summary\n\n_Written by the model; the notes below it are deterministic checks of its wording._\n\nThe incident is caused by resource exhaustion (database connection pool saturation) in the payments-db backend for payment-service, leading to timeouts that manifest as errors in checkout-api. No changes were detected in the window.\n\n> \u26a0 The summary states 'No changes', but change history was not collected; whether a change happened is unknown.\n> \u26a0 The summary states a cause as established ('is caused by'). No causal conclusion was independently verified in this read-only analysis: the ranked hypotheses below are evidence-supported explanations with uncalibrated model-estimated confidence.\n\nImpact at the end of the collected snapshot window (2026-11-12 09:45:00Z): **ongoing** \u2014 1 unrecovered anomalous metric(s) on checkout-api. This is not the current live state, which this analysis did not observe.\n\n## Ranked hypotheses\n\n_Confidence values are the model's own estimates, not calibrated probabilities: even 100% means the model found no competing explanation in the evidence, not that the cause is statistically established._\n\n### 1. resource_exhaustion: The payments-db connection pool is saturated by long-running queries or missing indexes, causing payment-service timeouts and subsequent checkout-api failures. \u2014 model-estimated confidence 95%\n\n*Category:* `resource_exhaustion`\n\nEvidence shows `pool_in_use=10` with `pool_max=10` (ev-log-064e71c20bef), confirming saturation. The error signature 'timed out waiting for a database connection pool' matches the runbook pattern for pool exhaustion (ev-kb-5e62c66eb125). This is the root cause; no deployment or config change correlates with the onset.\n\nSupporting evidence:\n- `ev-log-064e71c20bef` \u2014 payment-service ERROR x96 (first 09:14:13Z, last 09:44:52Z): authorize failed: timed out waiting for a database connection pool=payments-db wait_ms=2000 pool_in_use=10 pool_max=10 _(source: orders_api/errors_warnings/payment-service:entry 127)_\n- `ev-metric-d5b876f8c4e5` \u2014 payment-service log_error_ratio rose from baseline 0.00% to 100.00% starting 09:14:00Z; currently 100.00% _(source: orders_api/error_ratio/payment-service (105 record(s)))_\n- `ev-kb-5e62c66eb125` \u2014 [Runbook: Database Connection Pool Exhaustion > Runbook: Database Connection Pool Exhaustion] Symptoms: p95 latency on ledger-service rises sharply, transaction-api latency follows, logs show `PoolTimeout: couldn't get \u2026\n- `ev-kb-5952a88ad35f` \u2014 [Runbook: Database Connection Pool Exhaustion > Runbook: Database Connection Pool Exhaustion > Pool exhaustion is usually a symptom] A saturated pool means connections are *held too long*, not that there are too few. Lo\u2026\n\n> \u26a0 Unsupported claim ('no deployment or config change'): deployment and configuration-change history was not collected (get_config_changes, list_recent_deployments unavailable), so whether a change happened is unknown; no change event was found in the collected logs either, which is absence of evidence only.\n\n> \u26a0 Change claim without change evidence ('deployment'): deployment and configuration-change history was not collected and this hypothesis cites no observed change line, so whether such a change happened is unknown.\n\n## Timeline\n\n| Time (UTC) | Event |\n|---|---|\n| 2026-11-12 09:14:00Z | checkout-api log_error_ratio rose from baseline 0.00% to 100.00% starting 09:14:00Z; currently 100.00% |\n| 2026-11-12 09:14:00Z | payment-service log_error_ratio rose from baseline 0.00% to 100.00% starting 09:14:00Z; currently 100.00% |\n| 2026-11-12 09:14:13Z | first error on payment-service: authorize failed: timed out waiting for a database connection pool=payments-db wait_ms=2000 pool_in_use=10 pool_max=10 |\n| 2026-11-12 09:14:14Z | first error on checkout-api: payment authorization failed upstream=payment-service status=504 duration_ms=2062 order_id=ord-11962 |\n| 2026-11-12 09:16:00Z | alert fired / incident detected |\n\n## Suggested remediation (not executed)\n\nThese steps passed the same evidence checks used for sandbox plans. They are suggestions for a human to review and carry out in the real environment; OpsPilot did not and cannot execute them.\n\n| Step | Action | Parameters | Rationale |\n|---|---|---|---|\n| 1 | `restart_service` | {'service': 'payment-service'} | Restarting payment-service will release stuck connections and clear the pool state, buying time to identify the root query. This is a stand\u2026 |\n\n> \u26a0 Step 1 (`restart_service`): Restarting a service generally reloads its persisted configuration and may not resolve the underlying configuration problem. If the configuration or limit named by hypothesis 1 is still in place, restarting alone does not correct it: the configuration must be corrected or reverted by its owner first. A restart is containment at most, not a fix.\n\n\n## Recommended next investigation steps\n\n- Current snapshot does not include `pg_stat_activity` or query logs for payments-db to identify the specific long-running queries causing the saturation.\n- No evidence of recent schema changes, index drops, or new endpoints that might have introduced slow queries.\n- Review deployment and configuration-change history in your CD and config systems: change events are not part of Loki/Prometheus telemetry, so change correlation was not possible.\n- Inspect traces for the failing requests in your tracing backend; dependencies were not observed.\n- Check the current health of checkout-api in your own monitoring: this analysis used a historical snapshot, not live state.\n\n## Evidence coverage\n\n| State | Evidence |\n|---|---|\n| Observed events | no change event (version, start-up, configuration line) in the collected logs |\n| Contradicting evidence | none cited by the model |\n| Searched, nothing found | every query returned records |\n| Not collected / unavailable | deployment and configuration-change history (not part of the snapshot): whether anything changed is **unknown**; its absence is not evidence that nothing changed |\n\n## Telemetry queries (provenance)\n\nEvidence citations of the form `<connector>/<template>/<service>:entry|point|span|event N` refer to these queries.\n\n| Query | Source | Window (UTC) | Result | Query text |\n|---|---|---|---|---|\n| `orders_api/errors_warnings/checkout-api` | Orders log API (custom adapter) | 2026-11-12 07:30:00Z to 2026-11-12 09:45:00Z | ok, 127 record(s) | `GET /logs/search?service=checkout-api&from=1794468600000&to=1794476700000&level=error,warn&limit=2001` |\n| `orders_api/errors_warnings/payment-service` | Orders log API (custom adapter) | 2026-11-12 07:30:00Z to 2026-11-12 09:45:00Z | ok, 127 record(s) | `GET /logs/search?service=payment-service&from=1794468600000&to=1794476700000&level=error,warn&limit=2001` |\n| `orders_api/errors_warnings/search-api` | Orders log API (custom adapter) | 2026-11-12 07:30:00Z to 2026-11-12 09:45:00Z | ok, 1 record(s) | `GET /logs/search?service=search-api&from=1794468600000&to=1794476700000&level=error,warn&limit=2001` |\n| `orders_api/error_ratio/checkout-api` | Orders log API (custom adapter) | 2026-11-12 07:30:00Z to 2026-11-12 09:45:00Z | ok, 105 record(s) | `GET /metrics/error-ratio?service=checkout-api&from=1794468600000&to=1794476700000` |\n| `orders_api/error_ratio/payment-service` | Orders log API (custom adapter) | 2026-11-12 07:30:00Z to 2026-11-12 09:45:00Z | ok, 105 record(s) | `GET /metrics/error-ratio?service=payment-service&from=1794468600000&to=1794476700000` |\n| `orders_api/error_ratio/search-api` | Orders log API (custom adapter) | 2026-11-12 07:30:00Z to 2026-11-12 09:45:00Z | ok, 104 record(s) | `GET /metrics/error-ratio?service=search-api&from=1794468600000&to=1794476700000` |\n\n## Knowledge sources\n\n- `ev-kb-5e62c66eb125` Runbook: Database Connection Pool Exhaustion > Runbook: Database Connection Pool Exhaustion (`runbooks/db-connection-pool-exhaustion.md`, chunk `5e62c66e`, v1, sha256 `455a0d102e6e`)\n- `ev-kb-040f9cd36425` Postmortem PM-2026-004: Ledger latency from connection pool exhaustion > Postmortem PM-2026-004: Ledger latency from connection pool exhaustion > Summary (`incidents/2026-02-03-connection-pool-exhaustion.md`, chunk `040f9cd3`, v1, sha256 `d6f42644ef08`)\n- `ev-kb-57a4f323f624` Runbook: Database Connection Pool Exhaustion > Runbook: Database Connection Pool Exhaustion > Common causes (`runbooks/db-connection-pool-exhaustion.md`, chunk `57a4f323`, v1, sha256 `f9a86db9a1de`)\n- `ev-kb-1d097e10d20f` Runbook: Database Connection Pool Exhaustion > Runbook: Database Connection Pool Exhaustion > Mitigation (`runbooks/db-connection-pool-exhaustion.md`, chunk `1d097e10`, v1, sha256 `92382e7182c0`)\n- `ev-kb-f41bd15b9236` Postmortem PM-2026-004: Ledger latency from connection pool exhaustion > Postmortem PM-2026-004: Ledger latency from connection pool exhaustion > Lessons (`incidents/2026-02-03-connection-pool-exhaustion.md`, chunk `f41bd15b`, v1, sha256 `d010a925b1ab`)\n- `ev-kb-5a97f5f885b0` Ledger Service Design > Ledger Service Design > Connection pooling (`architecture/ledger-service.md`, chunk `5a97f5f8`, v1, sha256 `43fe2dc5e741`)\n- `ev-kb-6b6d2f1c6819` Postmortem PM-2026-004: Ledger latency from connection pool exhaustion > Postmortem PM-2026-004: Ledger latency from connection pool exhaustion > Root cause (`incidents/2026-02-03-connection-pool-exhaustion.md`, chunk `6b6d2f1c`, v1, sha256 `b91ce508d6c2`)\n- `ev-kb-1418aec9df9d` Runbook: Database Connection Pool Exhaustion > Runbook: Database Connection Pool Exhaustion > Capacity check before any pool change (`runbooks/db-connection-pool-exhaustion.md`, chunk `1418aec9`, v1, sha256 `82e58e4d2339`)\n- `ev-kb-5952a88ad35f` Runbook: Database Connection Pool Exhaustion > Runbook: Database Connection Pool Exhaustion > Pool exhaustion is usually a symptom (`runbooks/db-connection-pool-exhaustion.md`, chunk `5952a88a`, v1, sha256 `2b1775ca68dc`)\n\n## Investigation trace\n\n- Tool calls: 24 (9 non-ok), total tool latency 0.4s\n- LLM calls: 2, total 36.8s, tokens in/out 5185/766\n- Evidence items: 16; rounds: 1\n",
   "error": null
  }
 }

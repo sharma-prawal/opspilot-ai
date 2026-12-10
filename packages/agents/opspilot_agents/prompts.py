@@ -229,6 +229,7 @@ PROVIDER_NAMES = {
     "argocd": "Argo CD",
     "tempo": "Grafana Tempo",
     "jaeger": "Jaeger",
+    "kubernetes": "Kubernetes",
 }
 # v0.15: what a custom adapter's records are worth (an entry-point plugin or a declarative JSON-over-HTTP adapter).
 CUSTOM_NOTE = (
@@ -236,7 +237,7 @@ CUSTOM_NOTE = (
     "as the adapter's mapping of time, level, service and value, and a template that matched nothing there is not "
     "evidence that nothing happened. "
 )
-CHANGE_KINDS = frozenset({"github", "argocd"})
+CHANGE_KINDS = frozenset({"github", "argocd", "kubernetes"})  # v0.21: Kubernetes also returns state (log)
 TRACE_KINDS = frozenset({"tempo", "jaeger"})  # v0.14: distributed-trace backends (signal "span")
 # v0.14: what spans read from Tempo or Jaeger can and cannot show.
 TRACE_NOTE = (
@@ -249,10 +250,10 @@ TRACE_NOTE = (
 # v0.13: what collected change history covers, and what it does not.
 CHANGE_HISTORY_NOTE = (
     "Deployment history WAS collected from {sources} for the mapped services only: deployments, deployment workflow "
-    "runs and syncs recorded there in the look-back, with time, version, status and author. A deployment close to the "
-    "anomaly onset is a suspect to examine, not a proven cause; a service whose change history could not be read is "
-    "unknown, not unchanged; changes made outside those sources (manual changes, other tools, configuration changed "
-    "without a deployment) are not covered. "
+    "runs, syncs and rollouts recorded there in the look-back, with time, version, status and author. A deployment "
+    "close to the anomaly onset is a suspect to examine, not a proven cause; a service whose change history could "
+    "not be read is unknown, not unchanged; changes made outside those sources (manual changes, other tools, "
+    "configuration changed without a deployment) are not covered. "
 )
 AZURE_SPAN_NOTE = (
     "Application Insights request and dependency records (AppRequests, AppDependencies) can be sampled (ItemCount) "
@@ -274,6 +275,15 @@ CLOUDWATCH_NOTE = (
     "incomplete. CloudWatch metrics are AWS resource metrics (load balancer, ECS service, Lambda function or "
     "configured custom metrics) with the statistic and period stated; periods without a datapoint are absent, not "
     "zero, and resources that were not mapped were not observed. "
+)
+
+# v0.21: what Kubernetes state records are, and what their absence does not show.
+KUBERNETES_NOTE = (
+    "Kubernetes Warning events and container restarts of the mapped Deployments were read as log records (logger "
+    "kubernetes): what the cluster recorded about their pods (probe failures, back-offs, OOM kills, restarts with the "
+    "exit code), not application logs. Kubernetes keeps events for about an hour by default and only pods that still "
+    "exist are read, so a missing event or restart is not evidence that nothing happened; a restart or failed probe "
+    "is a symptom to explain, not a cause by itself. "
 )
 
 
@@ -325,7 +335,12 @@ def connected_note(incident: dict[str, Any] | None) -> str:
     if is_v06_only(kinds):
         return CONNECTED_TELEMETRY_NOTE
     names = provider_names(incident)
-    telemetry = [k for k in kinds if k not in CHANGE_KINDS]
+    state = {  # v0.21: change sources that also returned state records (Kubernetes logs) count as telemetry
+        str(q.get("connector"))
+        for q in (incident or {}).get("telemetry_queries") or []
+        if isinstance(q, dict) and q.get("signal") not in (None, "event")
+    }
+    telemetry = [k for k in kinds if k not in CHANGE_KINDS or k in state]
     labels = {**_SIGNAL_NAMES, "span": span_label(kinds)}
     have = ", ".join(labels[s] for s in ("log", "metric", "span") if s in signals) or "no usable signal"
     missing = [_UNAVAILABLE[s] for s in ("log", "metric", "span") if s not in signals]
@@ -348,6 +363,8 @@ def connected_note(incident: dict[str, Any] | None) -> str:
         spans += AZURE_LOG_NOTE
     if "cloudwatch" in kinds:
         spans += CLOUDWATCH_NOTE
+    if "kubernetes" in state and "log" in signals:
+        spans += KUBERNETES_NOTE
     if "span" in signals and TRACE_KINDS & set(kinds):
         spans += TRACE_NOTE.format(sources=" and ".join(names[k] for k in kinds if k in TRACE_KINDS))
     if custom := custom_kinds(kinds):

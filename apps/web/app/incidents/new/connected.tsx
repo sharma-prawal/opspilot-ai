@@ -10,7 +10,7 @@ import { api } from "@/lib/api";
 import { ALERT_STATE, alertPrefill, canOpen } from "@/lib/alerts";
 import {
   DEMO_AZURE, DEMO_CLOUDWATCH, DEMO_CONNECTED, DEMO_DATADOG, TABLE_STATE, demoSelection, isLocalDemoSetup, connectedService, parseConnectedServices, SIGNAL_STATE, STATE_LABEL, defaultWindow, queryErrorHint, queryStatusLabel,
-  changeScope, demoSources, isChangeSource, isTraceSource, signalLabel, signalsOf, templateSignal, traceScope, utcIso, viaLabel,
+  changeScope, changeTargets, demoSources, isChangeSource, isTraceSource, signalLabel, signalsOf, templateSignal, traceScope, utcIso, viaLabel,
   windowProblem, customOrigin,
 } from "@/lib/connectors";
 import { utcTime } from "@/lib/format";
@@ -101,13 +101,14 @@ function ConnectorCard({
             <p className="mt-1 text-[11px] text-muted">
               <span className="font-mono">{c.endpoint}</span> · auth: {c.auth}
               {c.token_kind ? <> ({c.token_kind})</> : null}
-              {" "}· {c.id === "github" ? "repositories" : "applications"}{" "}
-              <span className="font-mono">{(c.id === "github" ? c.repositories : c.applications)?.join(", ") || "none"}</span>
+              {" "}· {changeTargets(c)[0]}{" "}
+              <span className="font-mono">{changeTargets(c)[1].join(", ") || "none"}</span>
               {" "}· services from <span className="font-mono">CHANGE_SOURCES_FILE</span>: <span className="font-mono">{c.mapped_services?.join(", ") || "none"}</span>
               {" "}· look-back {c.lookback_hours ?? 24} h · <Badge tone="neutral" className="text-[10px]">read-only</Badge>
               <span className="mt-0.5 block">
-                Change history says what changed, not the impact: select a log, metric or trace source too. A service
-                that is not mapped is not queried and its change history stays unknown.
+                {c.id === "kubernetes"
+                  ? "Rollout history says what changed; Warning events and container restarts are what the cluster recorded about the pods (events are kept for about an hour). Select a log, metric or trace source for the impact. A service that is not mapped is not queried."
+                  : "Change history says what changed, not the impact: select a log, metric or trace source too. A service that is not mapped is not queried and its change history stays unknown."}
               </span>
             </p>
           ) : isTraceSource(c) ? (

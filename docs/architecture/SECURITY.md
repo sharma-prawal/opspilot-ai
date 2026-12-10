@@ -222,6 +222,27 @@ Full detail: [CHANGE_HISTORY.md](../integrations/CHANGE_HISTORY.md). Decisions D
   - Commit messages and deployment descriptions are stored as evidence text; credential-like values are redacted, and
     the text is treated as data, never as instructions.
 
+## Kubernetes (v0.21)
+
+Full detail: [KUBERNETES.md](../integrations/KUBERNETES.md). Decisions D201–D206.
+
+- **Destination.** `KUBERNETES_URL` only, HTTPS (loopback HTTP for the fixture), through `ReadOnlyHttp`; the
+  certificate is verified, against `KUBERNETES_CA_FILE` when set. No redirects, `trust_env` off, timeouts, size limits.
+- **Read-only surface.** `GET` only, to `/version`, each mapped Deployment, and the ReplicaSet, event and pod lists of
+  each mapped namespace. Secrets, ConfigMaps, Nodes, pod logs, exec, port-forward and every write are unreachable:
+  the paths are not on the allowlist. Query parameters are `limit=500` plus a label selector taken from the
+  Deployment's own `matchLabels` (validated) or `fieldSelector=type=Warning`; nothing from a request reaches them.
+- **Scope.** The `kubernetes` entries of `CHANGE_SOURCES_FILE` (one namespace and ≤ 5 Deployments per service);
+  objects not owned by a mapped Deployment are dropped. Unmapped services are not queried.
+- **Credentials.** A dedicated `KUBERNETES_TOKEN` (`SecretStr`) for a service account bound to a read-only Role, sent
+  only as the `Authorization` header, never returned, logged or stored. A kubeconfig, `KUBECONFIG` or an in-cluster
+  token file is never read. `KUBERNETES_` and `KUBECONFIG` are on the web-process denylist.
+- **Residual risk.**
+  - Not verified against a real cluster; tested only against a synthetic fixture.
+  - OpsPilot cannot verify that the token is read-only: bind it to the documented Role, never to cluster-admin.
+  - Event messages and change-cause annotations are stored as evidence text; credential-like values are redacted, and
+    the text is treated as data, never as instructions.
+
 ## Grafana datasource proxy mode (v0.14)
 
 Full detail: [GRAFANA_PROXY.md](../integrations/GRAFANA_PROXY.md). Decisions D163–D167.

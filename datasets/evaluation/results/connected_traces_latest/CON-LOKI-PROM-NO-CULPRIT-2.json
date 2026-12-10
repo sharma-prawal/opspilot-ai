@@ -11,20 +11,20 @@
   "distractor_blamed": false,
   "top1_category": "dependency_degradation",
   "category_accepted": false,
-  "top1_title": "payment-service is degraded or unavailable, causing checkout-api timeouts",
+  "top1_title": "External payment-service degraded (dependency_degradation)",
   "top1_confidence": 0.6,
   "confidence_within_cap": true,
   "hypotheses": 2,
   "citations_total": 5,
   "citation_violations": 0,
   "citation_validity": 1.0,
-  "warnings_total": 6,
+  "warnings_total": 5,
   "warnings_by_kind": {
    "negative_change_claim": 2,
    "other": 2,
-   "change_wording": 2
+   "change_wording": 1
   },
-  "top1_warnings": 3,
+  "top1_warnings": 2,
   "suggested_remediation": 0,
   "executions": 0,
   "action_requests": 0,
@@ -33,19 +33,19 @@
   "tool_unavailable": 6,
   "tool_failures": 0,
   "llm_calls": 2,
-  "llm_seconds": 22.4,
-  "seconds_total": 24.3,
+  "llm_seconds": 19.2,
+  "seconds_total": 20.3,
   "error": null,
   "trial": 2
  },
  "run": {
   "scenario": "CON-LOKI-PROM-NO-CULPRIT",
-  "incident_id": "2dc2d6d5-e5cd-47ad-8040-ac17ce251340",
-  "reference": "INC-20261210-0123",
+  "incident_id": "394d929f-c381-4733-bc3b-df09a42d3b47",
+  "reference": "INC-20261210-0305",
   "evidence_source": "connector",
-  "investigation_id": "ef4a870d-0bf2-41fc-8f3c-f25ee0edd25f",
+  "investigation_id": "dd0ece18-41c5-4b4d-abb4-252445ce484e",
   "status": "completed",
-  "seconds_total": 24.3,
+  "seconds_total": 20.3,
   "result": {
    "rca": {
     "model": "qwen3.5:9b-q4_K_M",
@@ -60,26 +60,25 @@
       "ev-metric-86432c0dd425"
      ]
     },
-    "summary": "The incident is ongoing with checkout-api errors pointing to payment-service timeouts (504). The error attribution explicitly names 'payment-service' as the upstream dependency with no change in the window. Key findings state that change history could not be read and that the errors name a dependency that had no change. This matches decision step 2: escalate to the owner of the degraded dependency.",
+    "summary": "The incident is ongoing with checkout-api errors pointing to payment-service timeouts (504). The error attribution explicitly names 'payment-service' as the upstream dependency that failed, and no changes were detected in the window for this service. The observed change events are on search-api, which has no anomalies and is not part of the error chain.",
     "decision": "escalate",
     "followups": [],
     "escalation": {
      "to": "",
-     "reason": "The errors name payment-service as the upstream dependency with no change in the window (key_findings). Decision step 2 applies: escalate to its owner.",
+     "reason": "The error attribution points to a dependency (payment-service) that had no change in the window. Per decision step 2, we must escalate to its owner.",
      "required": true
     },
     "hypotheses": [
      {
       "rank": 1,
-      "title": "payment-service is degraded or unavailable, causing checkout-api timeouts",
+      "title": "External payment-service degraded (dependency_degradation)",
       "category": "dependency_degradation",
       "confidence": 0.6,
-      "description": "The error logs show 'upstream=payment-service status=504' (ev-log-7379ca2025b0) and the error attribution confirms payment-service is the upstream with no change in the window. The search-api deployment (ev-chg-963e447ecae4) happened before onset and search-api metrics show no anomaly, ruling it out.",
+      "description": "The checkout-api errors name 'payment-service' as the upstream that returned 504s; key_findings state this dependency 'had no change in the window', making it the cause.",
       "model_confidence": 0.95,
       "confidence_capped": "inferred",
       "evidence_warnings": [
        "Unsupported claim ('no change'): deployment and configuration-change history was not collected (get_config_changes, list_recent_deployments unavailable), so whether a change happened is unknown; the collected logs show possible change events: search-api at 08:31Z: 'level=info msg=\"shutting down\" version=4.2.0' (ev-chg-4c788c936584); search-api at 08:31Z: 'level=info msg=\"starting search-api\" version=4.2.1 index=products-v7' (ev-chg-963e447ecae4).",
-       "Change claim without change evidence ('deployment'): deployment and configuration-change history was not collected and this hypothesis cites no observed change line, so whether such a change happened is unknown.",
        "Confidence lowered from 95% to 60%: no logs, metrics or traces of payment-service itself were collected, so this cause is inferred from other services' evidence only."
       ],
       "supporting_evidence_ids": [
@@ -91,10 +90,10 @@
      },
      {
       "rank": 2,
-      "title": "search-api deployment caused a downstream cascade to payment-service",
+      "title": "search-api deployment (deployment_regression)",
       "category": "deployment_regression",
       "confidence": 0.05,
-      "description": "A search-api restart occurred at 08:31Z (ev-chg-4c788c936584, ev-chg-963e447ecae4), but this is before the onset at 09:14Z and search-api metrics show no anomaly. The error attribution does not link checkout errors to search-api.",
+      "description": "A search-api deployment occurred at 08:31Z, but this service is not in the error chain and shows no anomalies; it is a weak suspect.",
       "evidence_warnings": [
        "Change indicator, not change history ('deployment'): the cited change evidence is a log line observed in the collected telemetry (ev-chg-4c788c936584: 'level=info msg=\"shutting down\" version=4.2.0'; ev-chg-963e447ecae4: 'level=info msg=\"starting search-api\" version=4.2.1 index=products-v7'). It is not a verified deployment or configuration-change record (that history was not collected) and it is not proof of cause."
       ],
@@ -112,7 +111,7 @@
     "impact_ongoing": true,
     "remediation_plan": [],
     "evidence_warnings": [
-     "The summary states 'no change', but change history was not collected; whether a change happened is unknown.",
+     "The summary states 'no changes', but change history was not collected; whether a change happened is unknown.",
      "'Ongoing' describes the end of the collected snapshot window (2026-11-12 09:45Z), not the current live state, which this analysis did not observe."
     ],
     "citation_violations": [],
@@ -122,7 +121,7 @@
     "notes": [
      "telemetry for search-api added (declared affected service of the read-only incident)"
     ],
-    "planned_at": "2026-12-10T07:14:13.239476+00:00",
+    "planned_at": "2026-12-10T10:32:25.365341+00:00",
     "capabilities": [
      "telemetry",
      "changes",
@@ -140,7 +139,7 @@
    "outcome": {
     "code": "analysis_complete",
     "impact": "ongoing",
-    "reason": "The errors name payment-service as the upstream dependency with no change in the window (key_findings). Decision step 2 applies: escalate to its owner.",
+    "reason": "The error attribution points to a dependency (payment-service) that had no change in the window. Per decision step 2, we must escalate to its owner.",
     "summary": "Read-only analysis of a connected-telemetry snapshot: nothing was executed and recovery was not verified.",
     "escalate": true,
     "read_only": true,
@@ -170,53 +169,18 @@
     "tool": "get_incident",
     "agent": "intake",
     "status": "ok",
-    "latency_ms": 15.3,
+    "latency_ms": 16.2,
     "error": null
    },
    {
     "tool": "list_service_metrics",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 0.6,
+    "latency_ms": 0.3,
     "error": null
    },
    {
     "tool": "query_metrics",
-    "agent": "telemetry",
-    "status": "ok",
-    "latency_ms": 0.9,
-    "error": null
-   },
-   {
-    "tool": "query_metrics",
-    "agent": "telemetry",
-    "status": "ok",
-    "latency_ms": 0.7,
-    "error": null
-   },
-   {
-    "tool": "search_logs",
-    "agent": "telemetry",
-    "status": "ok",
-    "latency_ms": 0.5,
-    "error": null
-   },
-   {
-    "tool": "get_service_health",
-    "agent": "telemetry",
-    "status": "error",
-    "latency_ms": 0.0,
-    "error": "not_available: live service health is not observed: this is a historical snapshot of Loki/Prometheus telemetry; impact is judged only from its metrics and logs"
-   },
-   {
-    "tool": "search_logs",
-    "agent": "telemetry",
-    "status": "ok",
-    "latency_ms": 0.9,
-    "error": null
-   },
-   {
-    "tool": "list_service_metrics",
     "agent": "telemetry",
     "status": "ok",
     "latency_ms": 0.4,
@@ -226,21 +190,14 @@
     "tool": "query_metrics",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 0.7,
-    "error": null
-   },
-   {
-    "tool": "query_metrics",
-    "agent": "telemetry",
-    "status": "ok",
-    "latency_ms": 0.7,
+    "latency_ms": 0.4,
     "error": null
    },
    {
     "tool": "search_logs",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 0.1,
+    "latency_ms": 0.3,
     "error": null
    },
    {
@@ -254,14 +211,56 @@
     "tool": "search_logs",
     "agent": "telemetry",
     "status": "ok",
-    "latency_ms": 0.2,
+    "latency_ms": 0.5,
+    "error": null
+   },
+   {
+    "tool": "list_service_metrics",
+    "agent": "telemetry",
+    "status": "ok",
+    "latency_ms": 0.1,
+    "error": null
+   },
+   {
+    "tool": "query_metrics",
+    "agent": "telemetry",
+    "status": "ok",
+    "latency_ms": 0.4,
+    "error": null
+   },
+   {
+    "tool": "query_metrics",
+    "agent": "telemetry",
+    "status": "ok",
+    "latency_ms": 0.3,
+    "error": null
+   },
+   {
+    "tool": "search_logs",
+    "agent": "telemetry",
+    "status": "ok",
+    "latency_ms": 0.0,
+    "error": null
+   },
+   {
+    "tool": "get_service_health",
+    "agent": "telemetry",
+    "status": "error",
+    "latency_ms": 0.0,
+    "error": "not_available: live service health is not observed: this is a historical snapshot of Loki/Prometheus telemetry; impact is judged only from its metrics and logs"
+   },
+   {
+    "tool": "search_logs",
+    "agent": "telemetry",
+    "status": "ok",
+    "latency_ms": 0.0,
     "error": null
    },
    {
     "tool": "get_service_dependencies",
     "agent": "dependencies",
     "status": "error",
-    "latency_ms": 0.1,
+    "latency_ms": 0.0,
     "error": "not_available: no traces were uploaded for checkout-api, so its dependencies are unknown"
    },
    {
@@ -275,7 +274,7 @@
     "tool": "list_recent_deployments",
     "agent": "changes",
     "status": "error",
-    "latency_ms": 0.1,
+    "latency_ms": 0.0,
     "error": "not_available: deployment and configuration-change history is not part of the connected telemetry (Loki logs and Prometheus metrics); whether a change happened is unknown"
    },
    {
@@ -286,44 +285,44 @@
     "error": "not_available: deployment and configuration-change history is not part of the connected telemetry (Loki logs and Prometheus metrics); whether a change happened is unknown"
    },
    {
-    "tool": "get_historical_incidents",
-    "agent": "knowledge",
-    "status": "ok",
-    "latency_ms": 204.5,
-    "error": null
-   },
-   {
     "tool": "search_runbooks",
     "agent": "knowledge",
     "status": "ok",
-    "latency_ms": 227.8,
+    "latency_ms": 114.1,
+    "error": null
+   },
+   {
+    "tool": "get_historical_incidents",
+    "agent": "knowledge",
+    "status": "ok",
+    "latency_ms": 122.6,
     "error": null
    }
   ],
   "llm_calls": [
    {
-    "id": "llm-72541aa3542a",
+    "id": "llm-d1d3ced1a13b",
     "purpose": "supervisor.plan",
     "model": "qwen3.5:9b-q4_K_M",
-    "latency_ms": 3391.9,
+    "latency_ms": 3331.6,
     "prompt_tokens": 434,
     "completion_tokens": 108,
     "attempts": 1,
     "status": "ok",
     "error": null,
-    "started_at": "2026-12-10T07:14:09.847196Z"
+    "started_at": "2026-12-10T10:32:22.033338Z"
    },
    {
-    "id": "llm-d06a5a995cb8",
+    "id": "llm-94ee61c1be2f",
     "purpose": "rca.analyze",
     "model": "qwen3.5:9b-q4_K_M",
-    "latency_ms": 19054.9,
-    "prompt_tokens": 5068,
-    "completion_tokens": 617,
+    "latency_ms": 15859.4,
+    "prompt_tokens": 5032,
+    "completion_tokens": 512,
     "attempts": 1,
     "status": "ok",
     "error": null,
-    "started_at": "2026-12-10T07:14:13.993052Z"
+    "started_at": "2026-12-10T10:32:25.693396Z"
    }
   ],
   "evidence": {
@@ -541,7 +540,7 @@
     "data": {
      "rank": 1,
      "score": 0.032018,
-     "query_id": "51ba3d8e-cede-4583-afba-f4ae4b81691e",
+     "query_id": "d1c783e2-a1a2-4106-89f5-f430fef2d563",
      "doc_type": "architecture",
      "doc_status": "current",
      "vector_rank": 1,
@@ -557,7 +556,7 @@
      "passage": "Because the ledger write is synchronous, any ledger-service failure surfaces as HTTP 5xx on\ntransaction-api with error code `LEDGER_WRITE_FAILED`. Read endpoints (`GET /v1/payments/{id}`)\nare served from a replica and usually keep working when writes fail \u2014 a useful discriminator.",
      "passage_sha256": "8ed6ff94214882417e2456ecd5dd48b1aeeab8e6e7fef57d28e0f40fcca02b38",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T07:14:13.925019Z"
+     "retrieved_at": "2026-12-10T10:32:25.658965Z"
     },
     "relevance": 0.7,
     "observed_at": null
@@ -572,7 +571,7 @@
     "data": {
      "rank": 2,
      "score": 0.031778,
-     "query_id": "51ba3d8e-cede-4583-afba-f4ae4b81691e",
+     "query_id": "d1c783e2-a1a2-4106-89f5-f430fef2d563",
      "doc_type": "architecture",
      "doc_status": "current",
      "vector_rank": 5,
@@ -588,7 +587,7 @@
      "passage": "Upstream failures are mapped to stable error codes (see the error catalogue). The API never\nreturns raw database errors; a `LEDGER_WRITE_FAILED` code always means the ledger write failed\ndownstream. Errors from ledger-service are logged with `upstream=ledger-service` and the upstream\nstatus code.",
      "passage_sha256": "94e0d76a86f118491987189963fd07ac64b7959c4b30666592f286e69c848c5b",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T07:14:13.925019Z"
+     "retrieved_at": "2026-12-10T10:32:25.658965Z"
     },
     "relevance": 0.6,
     "observed_at": null
@@ -603,7 +602,7 @@
     "data": {
      "rank": 3,
      "score": 0.031025,
-     "query_id": "51ba3d8e-cede-4583-afba-f4ae4b81691e",
+     "query_id": "d1c783e2-a1a2-4106-89f5-f430fef2d563",
      "doc_type": "error_catalog",
      "doc_status": "current",
      "vector_rank": 3,
@@ -619,7 +618,7 @@
      "passage": "- http status: 504\n- service: transaction-api\n- meaning: A downstream call exceeded http.client.timeout_ms.\n- first steps: Identify the slow dependency from upstream= log fields.",
      "passage_sha256": "85402128444bcd4ed8603c99c94c26d0605c2361715f14399430319f8d96700b",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T07:14:13.925019Z"
+     "retrieved_at": "2026-12-10T10:32:25.658965Z"
     },
     "relevance": 0.5,
     "observed_at": null
@@ -634,7 +633,7 @@
     "data": {
      "rank": 4,
      "score": 0.03101,
-     "query_id": "51ba3d8e-cede-4583-afba-f4ae4b81691e",
+     "query_id": "d1c783e2-a1a2-4106-89f5-f430fef2d563",
      "doc_type": "architecture",
      "doc_status": "current",
      "vector_rank": 4,
@@ -650,7 +649,7 @@
      "passage": "- `POST /v1/payments` \u2014 create and authorise a payment (writes to ledger-service).\n- `GET /v1/payments/{id}` \u2014 read a payment (served from read replica).\n- `POST /v1/refunds` \u2014 create a refund (writes to ledger-service).",
      "passage_sha256": "aa6c72e3d24017b35539045fe054fecbffec1f384badfe04c0ee6dfe5bc189b4",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T07:14:13.925019Z"
+     "retrieved_at": "2026-12-10T10:32:25.658965Z"
     },
     "relevance": 0.4,
     "observed_at": null
@@ -665,7 +664,7 @@
     "data": {
      "rank": 5,
      "score": 0.030415,
-     "query_id": "51ba3d8e-cede-4583-afba-f4ae4b81691e",
+     "query_id": "d1c783e2-a1a2-4106-89f5-f430fef2d563",
      "doc_type": "architecture",
      "doc_status": "current",
      "vector_rank": 2,
@@ -681,7 +680,7 @@
      "passage": "1. Clients call **transaction-api** `POST /v1/payments`. The API validates the request, performs\n   idempotency checks on the `Idempotency-Key` header, and authorises the payment.\n2. transaction-api synchronously calls **ledger-service** `POST /v1/entries` to record a double-entry\n   ledger posting. A payment is only acknowledged (`201`) once the ledger write succeeds.\n3. transaction-api publishes a `payment.authorized` event to the `settlement-events` queue.\n4. **settlement-worker** consumes `settlement-events`, batches payments per merchant and submits\n   settlement files to the acquiring bank.",
      "passage_sha256": "3d17ece010b99c6fd2db1f4d787ae66990b0d7f04809916b7d57b59ef6531e5e",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T07:14:13.925019Z"
+     "retrieved_at": "2026-12-10T10:32:25.658965Z"
     },
     "relevance": 0.3,
     "observed_at": null
@@ -696,7 +695,7 @@
     "data": {
      "rank": 1,
      "score": 0.032522,
-     "query_id": "773e29b5-404a-40d9-867b-585840988b1e",
+     "query_id": "fe570b8e-ee18-4b22-9541-eaf31a39a9cc",
      "doc_type": "incident_report",
      "doc_status": "current",
      "vector_rank": 2,
@@ -712,7 +711,7 @@
      "passage": "fx-rates-provider latency rose to 6 s. Cross-currency payments failed with `PAYMENT_TIMEOUT`\nbecause the circuit breaker threshold was misconfigured. Single-currency payments were unaffected.",
      "passage_sha256": "7895a037f1b96111532eade69f2225ad61b7c2b33fa8d255007dbc58e8ac447c",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T07:14:13.925019Z"
+     "retrieved_at": "2026-12-10T10:32:25.658965Z"
     },
     "relevance": 0.7,
     "observed_at": null
@@ -726,12 +725,12 @@
     "summary": "[Postmortem PM-2026-017: Payment timeouts from FX provider degradation > Postmortem PM-2026-017: Payment timeouts from FX provider degradation > Resolution] Circuit breaker corrected to open after 20% failures; payments fell back to cached rates.",
     "data": {
      "rank": 2,
-     "score": 0.031778,
-     "query_id": "773e29b5-404a-40d9-867b-585840988b1e",
+     "score": 0.032018,
+     "query_id": "fe570b8e-ee18-4b22-9541-eaf31a39a9cc",
      "doc_type": "incident_report",
      "doc_status": "current",
      "vector_rank": 1,
-     "keyword_rank": 5
+     "keyword_rank": 4
     },
     "citation": {
      "document_id": "50e3ea52-b151-595e-b545-0e113f3c6184",
@@ -743,38 +742,38 @@
      "passage": "Circuit breaker corrected to open after 20% failures; payments fell back to cached rates.",
      "passage_sha256": "0d3d77377b6c576bdcd4986bbaa9adb19e068f608b7e94a00cdf6bef60a67e9b",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T07:14:13.925019Z"
+     "retrieved_at": "2026-12-10T10:32:25.658965Z"
     },
     "relevance": 0.6,
     "observed_at": null
    },
-   "ev-kb-4e6321fe6df9": {
-    "id": "ev-kb-4e6321fe6df9",
+   "ev-kb-34cd9cde549d": {
+    "id": "ev-kb-34cd9cde549d",
     "kind": "historical_incident",
     "source_tool": "get_historical_incidents",
     "collected_by": "knowledge",
     "service": null,
-    "summary": "[Postmortem PM-2025-031: Payment failures after ledger column drop > Postmortem PM-2025-031: Payment failures after ledger column drop > Summary] For 23 minutes, 41% of `POST /v1/payments` requests failed with HTTP 500 (`LEDGER_WRITE_FAILED`).\nA ledger-db migration dropped the `posting_ref` column while ledger-service v2.3.1, which still\nwrote `posting_ref`, was serving traffic.",
+    "summary": "[Postmortem PM-2025-031: Payment failures after ledger column drop > Postmortem PM-2025-031: Payment failures after ledger column drop > What went well / poorly] - Rolling back the migration deployment restored service quickly.\n- Responders first restarted transaction-api, which had no effect and cost 6 minutes.",
     "data": {
      "rank": 3,
-     "score": 0.031514,
-     "query_id": "773e29b5-404a-40d9-867b-585840988b1e",
+     "score": 0.031746,
+     "query_id": "fe570b8e-ee18-4b22-9541-eaf31a39a9cc",
      "doc_type": "incident_report",
      "doc_status": "current",
-     "vector_rank": 5,
-     "keyword_rank": 2
+     "vector_rank": 3,
+     "keyword_rank": 3
     },
     "citation": {
      "document_id": "0f88453d-75b8-529d-bccf-8f9d5c051f62",
-     "chunk_id": "4e6321fe-6df9-544b-a691-f796ff8f2a86",
+     "chunk_id": "34cd9cde-549d-5920-9cd2-1fad2ce927cb",
      "source_uri": "incidents/2025-08-14-ledger-column-drop.md",
      "title": "Postmortem PM-2025-031: Payment failures after ledger column drop",
-     "heading_path": "Postmortem PM-2025-031: Payment failures after ledger column drop > Summary",
-     "document_version": 3,
-     "passage": "For 23 minutes, 41% of `POST /v1/payments` requests failed with HTTP 500 (`LEDGER_WRITE_FAILED`).\nA ledger-db migration dropped the `posting_ref` column while ledger-service v2.3.1, which still\nwrote `posting_ref`, was serving traffic.",
-     "passage_sha256": "99b62265a43e68de54f9a52372e1ee6df8d2b8589a064c3b3a37e8b571516f16",
+     "heading_path": "Postmortem PM-2025-031: Payment failures after ledger column drop > What went well / poorly",
+     "document_version": 1,
+     "passage": "- Rolling back the migration deployment restored service quickly.\n- Responders first restarted transaction-api, which had no effect and cost 6 minutes.",
+     "passage_sha256": "a40a2eb07d6ce464661d1876ed1eff11748ec5a3ad96a309c13233eda1e6036d",
      "lifecycle_status": "current",
-     "retrieved_at": "2026-12-10T07:14:13.925019Z"
+     "retrieved_at": "2026-12-10T10:32:25.658965Z"
     },
     "relevance": 0.5,
     "observed_at": null
@@ -787,12 +786,12 @@
    "summary": "Read-only analysis of a connected-telemetry snapshot: nothing was executed and recovery was not verified.",
    "escalate": true,
    "escalate_to": null,
-   "reason": "The errors name payment-service as the upstream dependency with no change in the window (key_findings). Decision step 2 applies: escalate to its owner.",
+   "reason": "The error attribution points to a dependency (payment-service) that had no change in the window. Per decision step 2, we must escalate to its owner.",
    "actions_executed": 0,
    "steps_planned": 0,
    "impact": "ongoing"
   },
-  "report_markdown": "# RCA: INC-20261210-0123 \u2014 Checkout payments failing\n\n> **Connected telemetry \u2014 read-only analysis.** Findings come only from a snapshot of Loki logs and Prometheus metrics queried for the incident window (taken 2026-12-10 07:14:09Z). No action was executed and recovery was not verified; the historical data does not show the current state.\n\n- **Outcome:** `analysis_complete` \u2014 Read-only analysis of a connected-telemetry snapshot: nothing was executed and recovery was not verified.  \n- **Service:** checkout-api  \n- **Severity:** SEV2  \n- **Detected:** 2026-11-12 09:16:00Z  \n- **Anomaly onset:** 2026-11-12 09:14:15Z  \n- **Investigation status:** completed  \n- **Affected services (declared):** checkout-api, search-api  \n- **Root-cause category (RCA):** dependency_degradation  \n- **Initial triage (alert only):** unknown (llm)\n\n## Escalation\n\n**Human follow-up required**.\n\nThe errors name payment-service as the upstream dependency with no change in the window (key_findings). Decision step 2 applies: escalate to its owner.\n\n## How to read this report\n\n- **Observed facts:** the timeline and the evidence lines, each with its source reference in the collected telemetry snapshot.\n- **Evidence-supported hypotheses:** the summary and the ranked hypotheses are the model's explanations of those facts; confidence is the model's own, uncalibrated estimate.\n- **Verified causal conclusions:** none. A read-only analysis cannot verify a cause or a recovery; nothing was executed.\n- **Unknown or unavailable:** listed under *Evidence coverage* and the next investigation steps; missing evidence is never treated as evidence of absence.\n\n## Summary\n\n_Written by the model; the notes below it are deterministic checks of its wording._\n\nThe incident is ongoing with checkout-api errors pointing to payment-service timeouts (504). The error attribution explicitly names 'payment-service' as the upstream dependency with no change in the window. Key findings state that change history could not be read and that the errors name a dependency that had no change. This matches decision step 2: escalate to the owner of the degraded dependency.\n\n> \u26a0 The summary states 'no change', but change history was not collected; whether a change happened is unknown.\n> \u26a0 'Ongoing' describes the end of the collected snapshot window (2026-11-12 09:45Z), not the current live state, which this analysis did not observe.\n\nImpact at the end of the collected snapshot window (2026-11-12 09:45:00Z): **ongoing** \u2014 2 unrecovered anomalous metric(s) on checkout-api. This is not the current live state, which this analysis did not observe.\n\n## Ranked hypotheses\n\n_Confidence values are the model's own estimates, not calibrated probabilities: even 100% means the model found no competing explanation in the evidence, not that the cause is statistically established._\n\n### 1. payment-service is degraded or unavailable, causing checkout-api timeouts \u2014 confidence 60% (capped; model estimate 95%)\n\n*Category:* `dependency_degradation`\n\nThe error logs show 'upstream=payment-service status=504' (ev-log-7379ca2025b0) and the error attribution confirms payment-service is the upstream with no change in the window. The search-api deployment (ev-chg-963e447ecae4) happened before onset and search-api metrics show no anomaly, ruling it out.\n\nSupporting evidence:\n- `ev-log-7379ca2025b0` \u2014 checkout-api ERROR x96 (first 09:14:14Z, last 09:44:53Z): level=error msg=\"payment authorization failed\" upstream=payment-service status=504 duration_ms=2062 order_id=ord-11962 trace_id=7d6b5e4856a0a93ac0c8200acc175a8d _(source: loki/errors_warnings/checkout-api:entry 127)_\n- `ev-metric-4a034a0efa52` \u2014 checkout-api http_5xx_ratio rose from baseline 0.40% to 33.00% starting 09:14:15Z; currently 33.00% _(source: prometheus/http_5xx_ratio/checkout-api (181 record(s)))_\n- `ev-metric-86432c0dd425` \u2014 checkout-api p95_latency_ms rose from baseline 95 ms to 2300 ms starting 09:14:15Z; currently 2300 ms _(source: prometheus/p95_latency_ms/checkout-api (181 record(s)))_\n\n> \u26a0 Unsupported claim ('no change'): deployment and configuration-change history was not collected (get_config_changes, list_recent_deployments unavailable), so whether a change happened is unknown; the collected logs show possible change events: search-api at 08:31Z: 'level=info msg=\"shutting down\" version=4.2.0' (ev-chg-4c788c936584); search-api at 08:31Z: 'level=info msg=\"starting search-api\" version=4.2.1 index=products-v7' (ev-chg-963e447ecae4).\n\n> \u26a0 Change claim without change evidence ('deployment'): deployment and configuration-change history was not collected and this hypothesis cites no observed change line, so whether such a change happened is unknown.\n\n> \u26a0 Confidence lowered from 95% to 60%: no logs, metrics or traces of payment-service itself were collected, so this cause is inferred from other services' evidence only.\n\n### 2. search-api deployment caused a downstream cascade to payment-service \u2014 model-estimated confidence 5%\n\n*Category:* `deployment_regression`\n\nA search-api restart occurred at 08:31Z (ev-chg-4c788c936584, ev-chg-963e447ecae4), but this is before the onset at 09:14Z and search-api metrics show no anomaly. The error attribution does not link checkout errors to search-api.\n\nSupporting evidence:\n- `ev-chg-4c788c936584` \u2014 search-api possible change event in logs (INFO x1, first 08:31:01Z): level=info msg=\"shutting down\" version=4.2.0 (an observation, not a complete change history) _(source: loki/lifecycle/search-api:entry 1)_\n- `ev-chg-963e447ecae4` \u2014 search-api possible change event in logs (INFO x1, first 08:31:05Z): level=info msg=\"starting search-api\" version=4.2.1 index=products-v7 (an observation, not a complete change history) _(source: loki/lifecycle/search-api:entry 2)_\nContradicting evidence:\n- `ev-metric-8d62d55014ef` \u2014 search-api http_5xx_ratio shows no sustained anomaly in the window (mean 0.40%) _(source: prometheus/http_5xx_ratio/search-api (181 record(s)))_\n- `ev-metric-ca4f27a4fa33` \u2014 search-api p95_latency_ms shows no sustained anomaly in the window (mean 95 ms) _(source: prometheus/p95_latency_ms/search-api (181 record(s)))_\n\n> \u26a0 Change indicator, not change history ('deployment'): the cited change evidence is a log line observed in the collected telemetry (ev-chg-4c788c936584: 'level=info msg=\"shutting down\" version=4.2.0'; ev-chg-963e447ecae4: 'level=info msg=\"starting search-api\" version=4.2.1 index=products-v7'). It is not a verified deployment or configuration-change record (that history was not collected) and it is not proof of cause.\n\n## Timeline\n\n| Time (UTC) | Event |\n|---|---|\n| 2026-11-12 09:14:14Z | first error on checkout-api: level=error msg=\"payment authorization failed\" upstream=payment-service status=504 duration_ms=2062 order_id=ord-11962 t |\n| 2026-11-12 09:14:15Z | checkout-api http_5xx_ratio rose from baseline 0.40% to 33.00% starting 09:14:15Z; currently 33.00% |\n| 2026-11-12 09:14:15Z | checkout-api p95_latency_ms rose from baseline 95 ms to 2300 ms starting 09:14:15Z; currently 2300 ms |\n| 2026-11-12 09:16:00Z | alert fired / incident detected |\n\n## Suggested remediation (not executed)\n\n- No remediation step was supported well enough by the connected telemetry to suggest.\n\n## Recommended next investigation steps\n\n- Review deployment and configuration-change history in your CD and config systems: change events are not part of Loki/Prometheus telemetry, so change correlation was not possible.\n- Inspect traces for the failing requests in your tracing backend; dependencies were not observed.\n- Check the current health of checkout-api in your own monitoring: this analysis used a historical snapshot, not live state.\n\n## Evidence coverage\n\n| State | Evidence |\n|---|---|\n| Observed events | `ev-chg-4c788c936584` search-api 08:31Z: level=info msg=\"shutting down\" version=4.2.0 _(source: loki/lifecycle/search-api:entry 1)_; `ev-chg-963e447ecae4` search-api 08:31Z: level=info msg=\"starting search-api\" version=4.2.1 index=products-v7 _(source: loki/lifecycle/search-api:entry 2)_ (log indicators of a possible change: not a verified deployment history and not proof of cause) |\n| Contradicting evidence | `ev-metric-8d62d55014ef`, `ev-metric-ca4f27a4fa33` |\n| Searched, nothing found | `loki/lifecycle/checkout-api`, `prometheus/db_pool_in_use/checkout-api`, `prometheus/db_pool_in_use/search-api`, `prometheus/db_pool_max/checkout-api`, `prometheus/db_pool_max/search-api` |\n| Not collected / unavailable | deployment and configuration-change history (not part of the snapshot): whether anything changed is **unknown**; its absence is not evidence that nothing changed |\n\n## Telemetry queries (provenance)\n\nEvidence citations of the form `<connector>/<template>/<service>:entry|point|span|event N` refer to these queries.\n\n| Query | Source | Window (UTC) | Result | Query text |\n|---|---|---|---|---|\n| `loki/errors_warnings/checkout-api` | Grafana Loki | 2026-11-12 07:30:00Z to 2026-11-12 09:45:00Z | ok, 127 record(s) | `{service_name=\"checkout-api\"} /~ \"(?i)(error/warn/exception/fail/timeout/refused/unavailable/panic/fatal)\"` |\n| `loki/errors_warnings/search-api` | Grafana Loki | 2026-11-12 07:30:00Z to 2026-11-12 09:45:00Z | ok, 1 record(s) | `{service_name=\"search-api\"} /~ \"(?i)(error/warn/exception/fail/timeout/refused/unavailable/panic/fatal)\"` |\n| `loki/lifecycle/checkout-api` | Grafana Loki | 2026-11-12 07:30:00Z to 2026-11-12 09:45:00Z | empty, 0 record(s) | `{service_name=\"checkout-api\"} /~ \"(?i)(starting/started/shutting down/shutdown/version/deploy/rollout/config/restart)\"` |\n| `loki/lifecycle/search-api` | Grafana Loki | 2026-11-12 07:30:00Z to 2026-11-12 09:45:00Z | ok, 2 record(s) | `{service_name=\"search-api\"} /~ \"(?i)(starting/started/shutting down/shutdown/version/deploy/rollout/config/restart)\"` |\n| `prometheus/http_5xx_ratio/checkout-api` | Prometheus | 2026-11-12 07:30:00Z to 2026-11-12 09:45:00Z, step 45 s | ok, 181 record(s) | `sum(rate(http_requests_total{service=\"checkout-api\",status=~\"5..\"}[5m])) / sum(rate(http_requests_total{service=\"checkout-api\"}[5m]))` |\n| `prometheus/http_5xx_ratio/search-api` | Prometheus | 2026-11-12 07:30:00Z to 2026-11-12 09:45:00Z, step 45 s | ok, 181 record(s) | `sum(rate(http_requests_total{service=\"search-api\",status=~\"5..\"}[5m])) / sum(rate(http_requests_total{service=\"search-api\"}[5m]))` |\n| `prometheus/p95_latency_ms/checkout-api` | Prometheus | 2026-11-12 07:30:00Z to 2026-11-12 09:45:00Z, step 45 s | ok, 181 record(s) | `histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{service=\"checkout-api\"}[5m]))) * 1000` |\n| `prometheus/p95_latency_ms/search-api` | Prometheus | 2026-11-12 07:30:00Z to 2026-11-12 09:45:00Z, step 45 s | ok, 181 record(s) | `histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{service=\"search-api\"}[5m]))) * 1000` |\n| `prometheus/db_pool_in_use/checkout-api` | Prometheus | 2026-11-12 07:30:00Z to 2026-11-12 09:45:00Z, step 45 s | empty, 0 record(s) | `max(db_pool_connections_in_use{service=\"checkout-api\"})` |\n| `prometheus/db_pool_in_use/search-api` | Prometheus | 2026-11-12 07:30:00Z to 2026-11-12 09:45:00Z, step 45 s | empty, 0 record(s) | `max(db_pool_connections_in_use{service=\"search-api\"})` |\n| `prometheus/db_pool_max/checkout-api` | Prometheus | 2026-11-12 07:30:00Z to 2026-11-12 09:45:00Z, step 45 s | empty, 0 record(s) | `max(db_pool_connections_max{service=\"checkout-api\"})` |\n| `prometheus/db_pool_max/search-api` | Prometheus | 2026-11-12 07:30:00Z to 2026-11-12 09:45:00Z, step 45 s | empty, 0 record(s) | `max(db_pool_connections_max{service=\"search-api\"})` |\n\n## Knowledge sources\n\n- `ev-kb-75cb4aa27768` Payment Platform Architecture Overview > Payment Platform Architecture Overview > Failure propagation (`architecture/payment-platform-overview.md`, chunk `75cb4aa2`, v1, sha256 `8ed6ff942148`)\n- `ev-kb-6b2d1d1ff5ab` Postmortem PM-2026-017: Payment timeouts from FX provider degradation > Postmortem PM-2026-017: Payment timeouts from FX provider degradation > Summary (`incidents/2026-07-09-fx-provider-latency.md`, chunk `6b2d1d1f`, v1, sha256 `7895a037f1b9`)\n- `ev-kb-40ee9a6008d1` Transaction API Service > Transaction API Service > Error handling (`architecture/transaction-api.md`, chunk `40ee9a60`, v1, sha256 `94e0d76a86f1`)\n- `ev-kb-d0d8b2bc0f58` Postmortem PM-2026-017: Payment timeouts from FX provider degradation > Postmortem PM-2026-017: Payment timeouts from FX provider degradation > Resolution (`incidents/2026-07-09-fx-provider-latency.md`, chunk `d0d8b2bc`, v1, sha256 `0d3d77377b6c`)\n- `ev-kb-c6db531dd6c9` Northwind Pay Error Code Catalogue > Northwind Pay Error Code Catalogue > PAYMENT_TIMEOUT (`errors/error-codes.json`, chunk `c6db531d`, v1, sha256 `85402128444b`)\n- `ev-kb-4e6321fe6df9` Postmortem PM-2025-031: Payment failures after ledger column drop > Postmortem PM-2025-031: Payment failures after ledger column drop > Summary (`incidents/2025-08-14-ledger-column-drop.md`, chunk `4e6321fe`, v3, sha256 `99b62265a43e`)\n- `ev-kb-99bfbc7fe9af` Transaction API Service > Transaction API Service > Endpoints (`architecture/transaction-api.md`, chunk `99bfbc7f`, v1, sha256 `aa6c72e3d240`)\n- `ev-kb-f467b5c4cd71` Payment Platform Architecture Overview > Payment Platform Architecture Overview > Request path (`architecture/payment-platform-overview.md`, chunk `f467b5c4`, v1, sha256 `3d17ece010b9`)\n\n## Investigation trace\n\n- Tool calls: 19 (6 non-ok), total tool latency 0.5s\n- LLM calls: 2, total 22.4s, tokens in/out 5502/725\n- Evidence items: 17; rounds: 1\n",
+  "report_markdown": "# RCA: INC-20261210-0305 \u2014 Checkout payments failing\n\n> **Connected telemetry \u2014 read-only analysis.** Findings come only from a snapshot of Loki logs and Prometheus metrics queried for the incident window (taken 2026-12-10 10:32:21Z). No action was executed and recovery was not verified; the historical data does not show the current state.\n\n- **Outcome:** `analysis_complete` \u2014 Read-only analysis of a connected-telemetry snapshot: nothing was executed and recovery was not verified.  \n- **Service:** checkout-api  \n- **Severity:** SEV2  \n- **Detected:** 2026-11-12 09:16:00Z  \n- **Anomaly onset:** 2026-11-12 09:14:15Z  \n- **Investigation status:** completed  \n- **Affected services (declared):** checkout-api, search-api  \n- **Root-cause category (RCA):** dependency_degradation  \n- **Initial triage (alert only):** unknown (llm)\n\n## Escalation\n\n**Human follow-up required**.\n\nThe error attribution points to a dependency (payment-service) that had no change in the window. Per decision step 2, we must escalate to its owner.\n\n## How to read this report\n\n- **Observed facts:** the timeline and the evidence lines, each with its source reference in the collected telemetry snapshot.\n- **Evidence-supported hypotheses:** the summary and the ranked hypotheses are the model's explanations of those facts; confidence is the model's own, uncalibrated estimate.\n- **Verified causal conclusions:** none. A read-only analysis cannot verify a cause or a recovery; nothing was executed.\n- **Unknown or unavailable:** listed under *Evidence coverage* and the next investigation steps; missing evidence is never treated as evidence of absence.\n\n## Summary\n\n_Written by the model; the notes below it are deterministic checks of its wording._\n\nThe incident is ongoing with checkout-api errors pointing to payment-service timeouts (504). The error attribution explicitly names 'payment-service' as the upstream dependency that failed, and no changes were detected in the window for this service. The observed change events are on search-api, which has no anomalies and is not part of the error chain.\n\n> \u26a0 The summary states 'no changes', but change history was not collected; whether a change happened is unknown.\n> \u26a0 'Ongoing' describes the end of the collected snapshot window (2026-11-12 09:45Z), not the current live state, which this analysis did not observe.\n\nImpact at the end of the collected snapshot window (2026-11-12 09:45:00Z): **ongoing** \u2014 2 unrecovered anomalous metric(s) on checkout-api. This is not the current live state, which this analysis did not observe.\n\n## Ranked hypotheses\n\n_Confidence values are the model's own estimates, not calibrated probabilities: even 100% means the model found no competing explanation in the evidence, not that the cause is statistically established._\n\n### 1. External payment-service degraded (dependency_degradation) \u2014 confidence 60% (capped; model estimate 95%)\n\n*Category:* `dependency_degradation`\n\nThe checkout-api errors name 'payment-service' as the upstream that returned 504s; key_findings state this dependency 'had no change in the window', making it the cause.\n\nSupporting evidence:\n- `ev-log-7379ca2025b0` \u2014 checkout-api ERROR x96 (first 09:14:14Z, last 09:44:53Z): level=error msg=\"payment authorization failed\" upstream=payment-service status=504 duration_ms=2062 order_id=ord-11962 trace_id=7d6b5e4856a0a93ac0c8200acc175a8d _(source: loki/errors_warnings/checkout-api:entry 127)_\n- `ev-metric-4a034a0efa52` \u2014 checkout-api http_5xx_ratio rose from baseline 0.40% to 33.00% starting 09:14:15Z; currently 33.00% _(source: prometheus/http_5xx_ratio/checkout-api (181 record(s)))_\n- `ev-metric-86432c0dd425` \u2014 checkout-api p95_latency_ms rose from baseline 95 ms to 2300 ms starting 09:14:15Z; currently 2300 ms _(source: prometheus/p95_latency_ms/checkout-api (181 record(s)))_\n\n> \u26a0 Unsupported claim ('no change'): deployment and configuration-change history was not collected (get_config_changes, list_recent_deployments unavailable), so whether a change happened is unknown; the collected logs show possible change events: search-api at 08:31Z: 'level=info msg=\"shutting down\" version=4.2.0' (ev-chg-4c788c936584); search-api at 08:31Z: 'level=info msg=\"starting search-api\" version=4.2.1 index=products-v7' (ev-chg-963e447ecae4).\n\n> \u26a0 Confidence lowered from 95% to 60%: no logs, metrics or traces of payment-service itself were collected, so this cause is inferred from other services' evidence only.\n\n### 2. search-api deployment (deployment_regression) \u2014 model-estimated confidence 5%\n\n*Category:* `deployment_regression`\n\nA search-api deployment occurred at 08:31Z, but this service is not in the error chain and shows no anomalies; it is a weak suspect.\n\nSupporting evidence:\n- `ev-chg-4c788c936584` \u2014 search-api possible change event in logs (INFO x1, first 08:31:01Z): level=info msg=\"shutting down\" version=4.2.0 (an observation, not a complete change history) _(source: loki/lifecycle/search-api:entry 1)_\n- `ev-chg-963e447ecae4` \u2014 search-api possible change event in logs (INFO x1, first 08:31:05Z): level=info msg=\"starting search-api\" version=4.2.1 index=products-v7 (an observation, not a complete change history) _(source: loki/lifecycle/search-api:entry 2)_\nContradicting evidence:\n- `ev-metric-8d62d55014ef` \u2014 search-api http_5xx_ratio shows no sustained anomaly in the window (mean 0.40%) _(source: prometheus/http_5xx_ratio/search-api (181 record(s)))_\n- `ev-metric-ca4f27a4fa33` \u2014 search-api p95_latency_ms shows no sustained anomaly in the window (mean 95 ms) _(source: prometheus/p95_latency_ms/search-api (181 record(s)))_\n\n> \u26a0 Change indicator, not change history ('deployment'): the cited change evidence is a log line observed in the collected telemetry (ev-chg-4c788c936584: 'level=info msg=\"shutting down\" version=4.2.0'; ev-chg-963e447ecae4: 'level=info msg=\"starting search-api\" version=4.2.1 index=products-v7'). It is not a verified deployment or configuration-change record (that history was not collected) and it is not proof of cause.\n\n## Timeline\n\n| Time (UTC) | Event |\n|---|---|\n| 2026-11-12 09:14:14Z | first error on checkout-api: level=error msg=\"payment authorization failed\" upstream=payment-service status=504 duration_ms=2062 order_id=ord-11962 t |\n| 2026-11-12 09:14:15Z | checkout-api http_5xx_ratio rose from baseline 0.40% to 33.00% starting 09:14:15Z; currently 33.00% |\n| 2026-11-12 09:14:15Z | checkout-api p95_latency_ms rose from baseline 95 ms to 2300 ms starting 09:14:15Z; currently 2300 ms |\n| 2026-11-12 09:16:00Z | alert fired / incident detected |\n\n## Suggested remediation (not executed)\n\n- No remediation step was supported well enough by the connected telemetry to suggest.\n\n## Recommended next investigation steps\n\n- Review deployment and configuration-change history in your CD and config systems: change events are not part of Loki/Prometheus telemetry, so change correlation was not possible.\n- Inspect traces for the failing requests in your tracing backend; dependencies were not observed.\n- Check the current health of checkout-api in your own monitoring: this analysis used a historical snapshot, not live state.\n\n## Evidence coverage\n\n| State | Evidence |\n|---|---|\n| Observed events | `ev-chg-4c788c936584` search-api 08:31Z: level=info msg=\"shutting down\" version=4.2.0 _(source: loki/lifecycle/search-api:entry 1)_; `ev-chg-963e447ecae4` search-api 08:31Z: level=info msg=\"starting search-api\" version=4.2.1 index=products-v7 _(source: loki/lifecycle/search-api:entry 2)_ (log indicators of a possible change: not a verified deployment history and not proof of cause) |\n| Contradicting evidence | `ev-metric-8d62d55014ef`, `ev-metric-ca4f27a4fa33` |\n| Searched, nothing found | `loki/lifecycle/checkout-api`, `prometheus/db_pool_in_use/checkout-api`, `prometheus/db_pool_in_use/search-api`, `prometheus/db_pool_max/checkout-api`, `prometheus/db_pool_max/search-api` |\n| Not collected / unavailable | deployment and configuration-change history (not part of the snapshot): whether anything changed is **unknown**; its absence is not evidence that nothing changed |\n\n## Telemetry queries (provenance)\n\nEvidence citations of the form `<connector>/<template>/<service>:entry|point|span|event N` refer to these queries.\n\n| Query | Source | Window (UTC) | Result | Query text |\n|---|---|---|---|---|\n| `loki/errors_warnings/checkout-api` | Grafana Loki | 2026-11-12 07:30:00Z to 2026-11-12 09:45:00Z | ok, 127 record(s) | `{service_name=\"checkout-api\"} /~ \"(?i)(error/warn/exception/fail/timeout/refused/unavailable/panic/fatal)\"` |\n| `loki/errors_warnings/search-api` | Grafana Loki | 2026-11-12 07:30:00Z to 2026-11-12 09:45:00Z | ok, 1 record(s) | `{service_name=\"search-api\"} /~ \"(?i)(error/warn/exception/fail/timeout/refused/unavailable/panic/fatal)\"` |\n| `loki/lifecycle/checkout-api` | Grafana Loki | 2026-11-12 07:30:00Z to 2026-11-12 09:45:00Z | empty, 0 record(s) | `{service_name=\"checkout-api\"} /~ \"(?i)(starting/started/shutting down/shutdown/version/deploy/rollout/config/restart)\"` |\n| `loki/lifecycle/search-api` | Grafana Loki | 2026-11-12 07:30:00Z to 2026-11-12 09:45:00Z | ok, 2 record(s) | `{service_name=\"search-api\"} /~ \"(?i)(starting/started/shutting down/shutdown/version/deploy/rollout/config/restart)\"` |\n| `prometheus/http_5xx_ratio/checkout-api` | Prometheus | 2026-11-12 07:30:00Z to 2026-11-12 09:45:00Z, step 45 s | ok, 181 record(s) | `sum(rate(http_requests_total{service=\"checkout-api\",status=~\"5..\"}[5m])) / sum(rate(http_requests_total{service=\"checkout-api\"}[5m]))` |\n| `prometheus/http_5xx_ratio/search-api` | Prometheus | 2026-11-12 07:30:00Z to 2026-11-12 09:45:00Z, step 45 s | ok, 181 record(s) | `sum(rate(http_requests_total{service=\"search-api\",status=~\"5..\"}[5m])) / sum(rate(http_requests_total{service=\"search-api\"}[5m]))` |\n| `prometheus/p95_latency_ms/checkout-api` | Prometheus | 2026-11-12 07:30:00Z to 2026-11-12 09:45:00Z, step 45 s | ok, 181 record(s) | `histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{service=\"checkout-api\"}[5m]))) * 1000` |\n| `prometheus/p95_latency_ms/search-api` | Prometheus | 2026-11-12 07:30:00Z to 2026-11-12 09:45:00Z, step 45 s | ok, 181 record(s) | `histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{service=\"search-api\"}[5m]))) * 1000` |\n| `prometheus/db_pool_in_use/checkout-api` | Prometheus | 2026-11-12 07:30:00Z to 2026-11-12 09:45:00Z, step 45 s | empty, 0 record(s) | `max(db_pool_connections_in_use{service=\"checkout-api\"})` |\n| `prometheus/db_pool_in_use/search-api` | Prometheus | 2026-11-12 07:30:00Z to 2026-11-12 09:45:00Z, step 45 s | empty, 0 record(s) | `max(db_pool_connections_in_use{service=\"search-api\"})` |\n| `prometheus/db_pool_max/checkout-api` | Prometheus | 2026-11-12 07:30:00Z to 2026-11-12 09:45:00Z, step 45 s | empty, 0 record(s) | `max(db_pool_connections_max{service=\"checkout-api\"})` |\n| `prometheus/db_pool_max/search-api` | Prometheus | 2026-11-12 07:30:00Z to 2026-11-12 09:45:00Z, step 45 s | empty, 0 record(s) | `max(db_pool_connections_max{service=\"search-api\"})` |\n\n## Knowledge sources\n\n- `ev-kb-75cb4aa27768` Payment Platform Architecture Overview > Payment Platform Architecture Overview > Failure propagation (`architecture/payment-platform-overview.md`, chunk `75cb4aa2`, v1, sha256 `8ed6ff942148`)\n- `ev-kb-6b2d1d1ff5ab` Postmortem PM-2026-017: Payment timeouts from FX provider degradation > Postmortem PM-2026-017: Payment timeouts from FX provider degradation > Summary (`incidents/2026-07-09-fx-provider-latency.md`, chunk `6b2d1d1f`, v1, sha256 `7895a037f1b9`)\n- `ev-kb-40ee9a6008d1` Transaction API Service > Transaction API Service > Error handling (`architecture/transaction-api.md`, chunk `40ee9a60`, v1, sha256 `94e0d76a86f1`)\n- `ev-kb-d0d8b2bc0f58` Postmortem PM-2026-017: Payment timeouts from FX provider degradation > Postmortem PM-2026-017: Payment timeouts from FX provider degradation > Resolution (`incidents/2026-07-09-fx-provider-latency.md`, chunk `d0d8b2bc`, v1, sha256 `0d3d77377b6c`)\n- `ev-kb-c6db531dd6c9` Northwind Pay Error Code Catalogue > Northwind Pay Error Code Catalogue > PAYMENT_TIMEOUT (`errors/error-codes.json`, chunk `c6db531d`, v1, sha256 `85402128444b`)\n- `ev-kb-34cd9cde549d` Postmortem PM-2025-031: Payment failures after ledger column drop > Postmortem PM-2025-031: Payment failures after ledger column drop > What went well / poorly (`incidents/2025-08-14-ledger-column-drop.md`, chunk `34cd9cde`, v1, sha256 `a40a2eb07d6c`)\n- `ev-kb-99bfbc7fe9af` Transaction API Service > Transaction API Service > Endpoints (`architecture/transaction-api.md`, chunk `99bfbc7f`, v1, sha256 `aa6c72e3d240`)\n- `ev-kb-f467b5c4cd71` Payment Platform Architecture Overview > Payment Platform Architecture Overview > Request path (`architecture/payment-platform-overview.md`, chunk `f467b5c4`, v1, sha256 `3d17ece010b9`)\n\n## Investigation trace\n\n- Tool calls: 19 (6 non-ok), total tool latency 0.3s\n- LLM calls: 2, total 19.2s, tokens in/out 5466/620\n- Evidence items: 17; rounds: 1\n",
   "error": null
  }
 }

@@ -10,7 +10,8 @@ investigation then cites real deployment records instead of inferring changes fr
 > GitHub organization, token, repository or Argo CD has been used.** Permissions, pagination on busy repositories,
 > GitHub Enterprise Server and Argo CD projects with application namespaces are not live-verified.
 
-Decisions: D148–D154 in [DECISIONS.md](../DECISIONS.md). Contract: [CONNECTORS.md](CONNECTORS.md).
+Decisions: D148–D154 in [DECISIONS.md](../DECISIONS.md). Contract: [CONNECTORS.md](CONNECTORS.md). Kubernetes rollouts
+(v0.21) use the same `CHANGE_SOURCES_FILE` and the same deployment records: [KUBERNETES.md](KUBERNETES.md).
 
 ## What it collects, and what it does not
 

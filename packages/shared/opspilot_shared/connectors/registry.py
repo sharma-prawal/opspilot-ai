@@ -18,6 +18,7 @@ from opspilot_shared.connectors.contract import ConnectorError, TelemetryConnect
 from opspilot_shared.connectors.datadog import DatadogConnector
 from opspilot_shared.connectors.declarative import load_declarative
 from opspilot_shared.connectors.grafana import GrafanaProxied, GrafanaVia, grafana_via
+from opspilot_shared.connectors.kubernetes import KubernetesConnector
 from opspilot_shared.connectors.loki import LokiConnector
 from opspilot_shared.connectors.plugins import CustomSpec, admit, build_custom, installed_plugins, load_plugins
 from opspilot_shared.connectors.prometheus import PrometheusConnector
@@ -63,6 +64,12 @@ KNOWN = {
         "signal": "event",
         "signals": ["event"],
         "env": "ARGOCD_URL, ARGOCD_TOKEN and CHANGE_SOURCES_FILE",
+    },
+    "kubernetes": {
+        "name": "Kubernetes",
+        "signal": "event",
+        "signals": ["event", "log"],
+        "env": "KUBERNETES_URL, KUBERNETES_TOKEN (optional KUBERNETES_CA_FILE) and CHANGE_SOURCES_FILE",
     },
     "tempo": {"name": "Grafana Tempo", "signal": "span", "signals": ["span"], "env": "TEMPO_URL or GRAFANA_TEMPO_UID"},
     "jaeger": {"name": "Jaeger", "signal": "span", "signals": ["span"], "env": "JAEGER_URL or GRAFANA_JAEGER_UID"},
@@ -281,12 +288,17 @@ class ConnectorRegistry:
                 connectors["jaeger"] = proxied("jaeger", JaegerConnector(**kw, **traces))  # type: ignore[arg-type]
             except ConnectorError as exc:
                 problems["jaeger"] = exc.message
-        if settings.github_changes_enabled or settings.argocd_url.strip():  # v0.13 change history
+        k8s_on = bool(settings.kubernetes_url.strip())  # v0.21
+        if settings.github_changes_enabled or settings.argocd_url.strip() or k8s_on:  # v0.13 change history
             sources: ChangeSources | None = None
             try:
                 sources = load_change_sources(settings.change_sources_file)
             except ConnectorError as exc:
-                for cid, on in (("github", settings.github_changes_enabled), ("argocd", settings.argocd_url.strip())):
+                for cid, on in (
+                    ("github", settings.github_changes_enabled),
+                    ("argocd", settings.argocd_url.strip()),
+                    ("kubernetes", k8s_on),
+                ):
                     if on:
                         problems[cid] = exc.message
             if sources is not None and settings.github_changes_enabled:
@@ -313,6 +325,19 @@ class ConnectorRegistry:
                     )
                 except ConnectorError as exc:
                     problems["argocd"] = exc.message
+            if sources is not None and k8s_on:
+                try:
+                    connectors["kubernetes"] = KubernetesConnector(
+                        url=settings.kubernetes_url,
+                        token=settings.kubernetes_token.get_secret_value(),
+                        sources=sources,
+                        limits=limits,
+                        ca_file=str(settings.kubernetes_ca_file) if settings.kubernetes_ca_file else None,
+                        lookback_hours=settings.change_lookback_hours,
+                        transport=transports.get("kubernetes"),
+                    )
+                except ConnectorError as exc:
+                    problems["kubernetes"] = exc.message
         env = (plugin_environment() if environ is None else dict(environ)) if specs else {}
         for spec in specs:
             try:

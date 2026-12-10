@@ -18,7 +18,7 @@ ENTRIES = {e["id"]: e for e in MANIFEST["scenarios"]}
 
 
 def test_every_scenario_has_verified_inputs_and_an_answer_key() -> None:
-    assert len(ENTRIES) == 13  # v0.19: + CON-DATADOG-NO-CULPRIT, UPL-CALLER-LOG-ONLY (D199)
+    assert len(ENTRIES) == 14  # v0.19: + CON-DATADOG-NO-CULPRIT, UPL-CALLER-LOG-ONLY (D199); v0.21: + CON-CW-K8S
     assert {p.stem for p in cb.GROUND_TRUTH.glob("*.json")} == set(ENTRIES)
     for entry in ENTRIES.values():
         cb.verify_inputs(entry)

@@ -66,6 +66,7 @@ def test_only_configured_connectors_exist_and_describe_holds_no_secret() -> None
         "argocd": False,
         "tempo": False,  # v0.14: distributed traces
         "jaeger": False,
+        "kubernetes": False,  # v0.21: rollouts and cluster state
     }
     planned = " ".join(desc["planned"])
     assert "Datadog" not in planned and "Azure Monitor" not in planned and "CloudWatch" not in planned  # v0.11
@@ -381,7 +382,7 @@ def test_a_request_may_select_every_implemented_connector_once() -> None:
     from opspilot_shared.connectors.plugins import MAX_CUSTOM
 
     kinds = get_args(BuiltInKind)
-    assert len(kinds) == 9  # v0.13: GitHub and Argo CD; v0.14: Tempo and Jaeger
+    assert len(kinds) == 10  # v0.13: GitHub and Argo CD; v0.14: Tempo and Jaeger; v0.21: Kubernetes
     assert len(kinds) + MAX_CUSTOM == MAX_SOURCES  # v0.15: plus the custom adapters one deployment may enable
     body = {
         "service": "checkout-api",

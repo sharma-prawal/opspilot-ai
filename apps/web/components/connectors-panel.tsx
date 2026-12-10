@@ -5,7 +5,9 @@ import Link from "next/link";
 import { useState } from "react";
 import { Badge, Button, Card, ErrorNote } from "./ui";
 import { api } from "@/lib/api";
-import { SIGNAL_STATE, STATE_LABEL, TABLE_STATE, customOrigin, isChangeSource, signalLabel, signalsOf } from "@/lib/connectors";
+import {
+  SIGNAL_STATE, STATE_LABEL, TABLE_STATE, changeTargets, customOrigin, isChangeSource, signalLabel, signalsOf,
+} from "@/lib/connectors";
 import type { ConnectionStatus, ConnectorId, TelemetrySignal } from "@/lib/types";
 
 
@@ -165,10 +167,8 @@ export function ConnectorsPanel() {
                         )}
                         {isChangeSource(c) && (
                           <>
-                            <dt>{c.id === "github" ? "Repositories" : "Applications"}</dt>
-                            <dd className="font-mono break-all">
-                              {(c.id === "github" ? c.repositories : c.applications)?.join(", ") || "none mapped"}
-                            </dd>
+                            <dt className="capitalize">{changeTargets(c)[0]}</dt>
+                            <dd className="font-mono break-all">{changeTargets(c)[1].join(", ") || "none mapped"}</dd>
                             <dt>Services</dt>
                             <dd className="font-mono">{c.mapped_services?.join(", ") || "none mapped"} (from CHANGE_SOURCES_FILE)</dd>
                             <dt>Look-back</dt>

@@ -101,7 +101,8 @@ real deployment and configuration records instead of inferring them from start-u
 - `make evaluate` is unchanged, because simulator prompts are untouched.
 
 **Later in this theme:** configuration-change records (GitHub commits touching mapped config paths, parameter-store
-history), the cited-change checks above, Kubernetes events and rollout history (read-only API, namespace allowlist), Flux, AWS
+history), the cited-change checks above, Kubernetes events and rollout history (read-only API, namespace allowlist;
+released in v0.21.0), Flux, AWS
 CloudTrail and Config, the Azure Activity Log, and Datadog Events.
 
 ### v0.14 — Distributed traces and Grafana as a gateway
@@ -241,7 +242,7 @@ rules.
 
 | Priority | Source | Signal |
 |---|---|---|
-| P1 | Kubernetes (read-only): events, rollout history, pod restarts in allowlisted namespaces | change, state |
+| P1 | Kubernetes (read-only): events, rollout history, pod restarts in allowlisted namespaces | change, state. **Released in v0.21.0**: Deployments mapped in `CHANGE_SOURCES_FILE`, synthetic fixture only, decisions D201–D206, [guide](integrations/KUBERNETES.md) |
 | P2 | Google Cloud Logging and Cloud Monitoring | logs, metrics |
 | P2 | Sentry | errors with stack traces and releases |
 | P2 | Splunk, New Relic | logs, metrics |

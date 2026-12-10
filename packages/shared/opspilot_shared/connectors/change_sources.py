@@ -12,10 +12,14 @@ OpsPilot never guesses it from names. The operator states it in ``CHANGE_SOURCES
       api-gateway:
         argocd:
           applications: [api-gateway-prod]     # Argo CD applications (≤ 5), in the Argo CD control-plane namespace
+        kubernetes:                            # v0.21: read-only Kubernetes API
+          namespace: shop                      # one namespace (DNS-1123 label)
+          deployments: [api-gateway]           # Deployments (≤ 5) in that namespace
 
 That file is the allowlist: only the repositories, environments, workflow files and applications named here are ever
 requested, nothing is listed or searched account-wide, and a service without a mapping for a connector is recorded
-as *not queried* for it. A service may be mapped for both connectors.
+as *not queried* for it. A service may be mapped for several connectors. For Kubernetes, objects are read only in the
+mapped namespace, and only those belonging to the mapped Deployments are kept.
 """
 
 from __future__ import annotations
@@ -40,6 +44,9 @@ ENVIRONMENT = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._/-]{0,99}$")
 WORKFLOW = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,99}\.ya?ml$")
 # Argo CD application names are Kubernetes resource names (DNS-1123 subdomain).
 APPLICATION = re.compile(r"^[a-z0-9](?:[a-z0-9.-]{0,251}[a-z0-9])?$")
+# v0.21: a Kubernetes namespace is a DNS-1123 label; a Deployment name a DNS-1123 subdomain.
+NAMESPACE = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$")
+DEPLOYMENT = APPLICATION
 
 
 @dataclass(frozen=True)
@@ -55,9 +62,16 @@ class ArgoScope:
 
 
 @dataclass(frozen=True)
+class KubernetesScope:
+    namespace: str
+    deployments: tuple[str, ...]
+
+
+@dataclass(frozen=True)
 class ServiceChanges:
     github: GitHubScope | None = None
     argocd: ArgoScope | None = None
+    kubernetes: KubernetesScope | None = None
 
 
 @dataclass(frozen=True)
@@ -71,6 +85,10 @@ class ChangeSources:
     def argocd(self, service: str) -> ArgoScope | None:
         s = self.services.get(service)
         return s.argocd if s else None
+
+    def kubernetes(self, service: str) -> KubernetesScope | None:
+        s = self.services.get(service)
+        return s.kubernetes if s else None
 
     def mapped(self, connector: str) -> list[str]:
         return [name for name, s in self.services.items() if getattr(s, connector) is not None]
@@ -106,9 +124,9 @@ def parse_change_sources(doc: Any) -> ChangeSources:
         if not isinstance(name, str) or not DD_SERVICE.match(name):
             raise ValueError(f"{name!r} is not a valid service name")
         if not isinstance(raw, dict):
-            raise ValueError(f"{name}: expected a mapping with 'github' and/or 'argocd'")
-        _keys(raw, {"github", "argocd"}, name)
-        github = argocd = None
+            raise ValueError(f"{name}: expected a mapping with 'github', 'argocd' and/or 'kubernetes'")
+        _keys(raw, {"github", "argocd", "kubernetes"}, name)
+        github = argocd = kubernetes = None
         if raw.get("github") is not None:
             g = raw["github"]
             if not isinstance(g, dict):
@@ -131,16 +149,29 @@ def parse_change_sources(doc: Any) -> ChangeSources:
             if not apps:
                 raise ValueError(f"{name}.argocd needs at least one application")
             argocd = ArgoScope(apps)
-        if github is None and argocd is None:
-            raise ValueError(f"{name}: map it to 'github' and/or 'argocd'")
-        services[name] = ServiceChanges(github, argocd)
+        if raw.get("kubernetes") is not None:
+            k = raw["kubernetes"]
+            if not isinstance(k, dict):
+                raise ValueError(f"{name}.kubernetes must be a mapping")
+            _keys(k, {"namespace", "deployments"}, f"{name}.kubernetes")
+            ns = k.get("namespace")
+            if not isinstance(ns, str) or not NAMESPACE.match(ns):
+                raise ValueError(f"{name}.kubernetes.namespace must be a namespace name (DNS-1123 label)")
+            deps = _strings(k.get("deployments"), f"{name}.kubernetes.deployments", DEPLOYMENT)
+            if not deps:
+                raise ValueError(f"{name}.kubernetes needs at least one deployment")
+            kubernetes = KubernetesScope(ns, deps)
+        if github is None and argocd is None and kubernetes is None:
+            raise ValueError(f"{name}: map it to 'github', 'argocd' and/or 'kubernetes'")
+        services[name] = ServiceChanges(github, argocd, kubernetes)
     return ChangeSources(services)
 
 
 def load_change_sources(path: Path | str | None) -> ChangeSources:
     if path is None or not str(path).strip():
         raise ConnectorError(
-            "not_configured", "set CHANGE_SOURCES_FILE (the service → repository / Argo CD application mapping)"
+            "not_configured",
+            "set CHANGE_SOURCES_FILE (the service → repository / Argo CD application / Kubernetes deployment mapping)",
         )
     try:
         doc = yaml.safe_load(Path(path).read_text(encoding="utf-8"))

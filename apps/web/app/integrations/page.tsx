@@ -460,6 +460,44 @@ GET /api/v1/applications/<app>            # Argo CD: status.history and operatio
     targetNode: "Changes Agent (connected-telemetry snapshot)",
   },
   {
+    id: "kubernetes",
+    name: "Kubernetes",
+    category: "changes",
+    mode: "connected",
+    status: "implemented",
+    tagline:
+      "Read-only rollout history, Warning events and container restarts of explicitly mapped Deployments, collected into the incident snapshot (v0.21).",
+    evidenceContributed: [
+      "Rollouts: each ReplicaSet revision created in the look-back, with its images and the previous revision's; a rollback inferred from a reused revision; a rollout that exceeded its progress deadline",
+      "Warning events about the mapped Deployments, their ReplicaSets and pods (probe failures, back-offs, OOM kills, scheduling failures), as WARN log records with their count",
+      "Container restarts in the window with the last termination reason and exit code (OOMKilled, Error 137) and a crash-loop or image-pull wait, as ERROR log records",
+    ],
+    prerequisites: [
+      "A service account bound to a Role in each mapped namespace allowing only get on deployments and list on replicasets, events and pods (no Secrets, ConfigMaps or pod logs)",
+      "Its token, and the cluster CA bundle when the API server uses a private CA",
+      "A kubernetes entry per service in CHANGE_SOURCES_FILE: one namespace and up to five Deployments; nothing else is queried",
+    ],
+    configuration:
+      "Set KUBERNETES_URL (the API server), KUBERNETES_TOKEN and CHANGE_SOURCES_FILE; KUBERNETES_CA_FILE for a private CA. A kubeconfig or KUBECONFIG is never read. CHANGE_LOOKBACK_HOURS sets how far back rollouts are read. Backend only; never NEXT_PUBLIC_*. Restart the API. Without a cluster, make k8s-fixture serves synthetic responses on 127.0.0.1:8147 (see infra/changes/sources.fixture.yaml). Verified only against that synthetic fixture so far, not a real cluster.",
+    exampleQuery: {
+      language: "bash",
+      code: `# The only requests sent (GET; mapped namespace and Deployments only):
+GET /apis/apps/v1/namespaces/shop/deployments/inventory-service
+GET /apis/apps/v1/namespaces/shop/replicasets?labelSelector=app=inventory-service&limit=500
+GET /api/v1/namespaces/shop/events?fieldSelector=type=Warning&limit=500
+GET /api/v1/namespaces/shop/pods?labelSelector=app=inventory-service&limit=500`,
+    },
+    normalization:
+      "Rollouts become deployment events (kubernetes/k8s_rollouts/<service>:event N) read by list_recent_deployments like GitHub and Argo CD records; Warning events and restarts become log records (logger kubernetes) read by search_logs. Objects not owned by a mapped Deployment are dropped. Kubernetes keeps events for about an hour by default and only pods that still exist are read, so an empty result is not evidence that nothing happened. Connected investigations stay read-only: nothing is restarted, scaled or rolled back.",
+    troubleshooting: [
+      "Test connection reads /version and each mapped Deployment, and reports partial when one is forbidden or missing.",
+      "403: the Role is missing a verb or is bound in another namespace. 404: the namespace or Deployment name in CHANGE_SOURCES_FILE is wrong.",
+      "A TLS error: set KUBERNETES_CA_FILE to the cluster CA bundle (the certificate-authority-data of your kubeconfig, decoded).",
+      "No Warning events for an incident more than an hour old: the API server has already expired them (--event-ttl); export events to your log backend to keep them.",
+    ],
+    targetNode: "Changes & Telemetry Agents (connected-telemetry snapshot)",
+  },
+  {
     id: "grafana-proxy",
     name: "Grafana datasource proxy",
     category: "logs",

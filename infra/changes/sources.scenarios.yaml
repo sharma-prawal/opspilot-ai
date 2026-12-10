@@ -23,6 +23,23 @@ services:
   search-service:     # rollback in the history, then a failed sync
     argocd:
       applications: [search-service-prod]
+    kubernetes:       # v0.21: rolled back to revision 3 (now revision 5)
+      namespace: shop
+      deployments: [search-service]
   billing-service:    # the token's role may not get this application (403)
     argocd:
       applications: [billing-service-prod]
+  # v0.21 Kubernetes (scripts/kubernetes_fixture.py): a rollback, an OOM crash loop past its progress deadline,
+  # a forbidden namespace and a missing Deployment.
+  recommendation-service:
+    kubernetes:
+      namespace: shop
+      deployments: [recommendation-service]
+  payments-api:
+    kubernetes:
+      namespace: payments
+      deployments: [payments-api]
+  audit-worker-k8s:
+    kubernetes:
+      namespace: shop
+      deployments: [audit-worker]

@@ -533,7 +533,7 @@ def render_page(data: dict[str, Any]) -> str:
         "observing model output on these same stories, and the v0.19 inferred-confidence cap (D199) and the "
         "CON-DATADOG-NO-CULPRIT and UPL-CALLER-LOG-ONLY variants were added after this benchmark's first run found "
         "the overconfidence, so results are not an unbiased estimate on unseen incidents.",
-        "- Four synthetic stories underlie thirteen scenarios (several providers share one story), so per-provider "
+        "- Four synthetic stories underlie fourteen scenarios (several providers share one story), so per-provider "
         "results are not independent. Temperature 0 makes repeated trials near-deterministic: trials measure "
         "stability, not sampling variance.",
         "- Scoring is lexical: a hypothesis 'names' a service when the service name appears in its title or "

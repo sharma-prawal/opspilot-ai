@@ -29,6 +29,7 @@ import asyncio
 import ipaddress
 import json
 import re
+import ssl
 import time
 from collections.abc import Iterable
 from typing import Any
@@ -94,8 +95,10 @@ class ReadOnlyHttp:
         max_retries: int = 0,
         max_retry_wait: float = 0.0,
         sleep: Any = None,
+        verify: ssl.SSLContext | bool = True,
     ) -> None:
         self.base_url = base_url
+        self._verify = verify  # v0.21: a private CA (Kubernetes API servers); never False outside tests
         self._paths = frozenset(allowed_paths)
         self._post_paths = frozenset(allowed_post_paths)
         self._patterns = tuple(re.compile(p) for p in allowed_path_patterns)
@@ -171,6 +174,7 @@ class ReadOnlyHttp:
                 httpx.AsyncClient(
                     base_url=self.base_url,
                     follow_redirects=False,
+                    verify=self._verify,
                     trust_env=False,
                     timeout=self._timeout,
                     transport=self._transport,

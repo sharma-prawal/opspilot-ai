@@ -55,7 +55,7 @@ export const DEMO_CLOUDWATCH = {
   time: "2026-11-18T14:12",
   /** The only source(s) holding this incident: loading it selects just these. v0.13: the synthetic GitHub and Argo CD
    * fixture (`make change-fixture`) holds the change history of the same story; unconfigured ones are skipped. */
-  sources: ["cloudwatch", "github", "argocd"] as ConnectorId[],
+  sources: ["cloudwatch", "github", "argocd", "kubernetes"] as ConnectorId[],
 };
 
 /** Loki tenant of the local demo setup (`make telemetry-up`, TELEMETRY_DEMO_TENANT). */
@@ -138,11 +138,21 @@ export const SIGNAL_LABEL: Record<TelemetrySignal, string> = {
   log: "Logs", metric: "Metrics", span: "APM spans", event: "Change history",
 };
 
-/** v0.13: connectors that return change history (what changed), never telemetry (the impact). */
-export const CHANGE_CONNECTORS: ConnectorId[] = ["github", "argocd"];
+/** v0.13: connectors that return change history (what changed). v0.21: Kubernetes also returns the cluster's state
+ * (Warning events, container restarts) as log records. */
+export const CHANGE_CONNECTORS: ConnectorId[] = ["github", "argocd", "kubernetes"];
 
 export function isChangeSource(c: Pick<ConnectorInfo, "id">): boolean {
   return CHANGE_CONNECTORS.includes(c.id);
+}
+
+/** What a change source is mapped to: [label, names] (repositories, Argo CD applications or Kubernetes Deployments). */
+export function changeTargets(
+  c: Pick<ConnectorInfo, "id" | "repositories" | "applications" | "deployments">,
+): [string, string[]] {
+  if (c.id === "github") return ["repositories", c.repositories ?? []];
+  if (c.id === "kubernetes") return ["Deployments", c.deployments ?? []];
+  return ["applications", c.applications ?? []];
 }
 
 /** v0.14: connectors that read distributed traces (whole traces of the requests that matched a template). */
@@ -163,6 +173,7 @@ export function signalLabel(sig: TelemetrySignal, connector?: ConnectorId | stri
   if ((connector === "tempo" || connector === "jaeger") && sig === "span") return "Traces";
   if (connector === "github" && sig === "event") return "Deployments & workflow runs";
   if (connector === "argocd" && sig === "event") return "Sync history";
+  if (connector === "kubernetes") return sig === "event" ? "Rollout history" : "Warning events & restarts";
   return SIGNAL_LABEL[sig];
 }
 
@@ -273,7 +284,7 @@ export const NO_MATCHING_TRACE_LABEL = "no matching trace";
 
 export function queryStatusLabel(
   q: Pick<QueryProvenance, "status" | "connector" | "returned" | "error">
-    & Partial<Pick<QueryProvenance, "aws" | "truncated" | "changes" | "traces">>,
+    & Partial<Pick<QueryProvenance, "aws" | "truncated" | "changes" | "traces" | "signal">>,
 ): string {
   if (q.status === "error" && notQueried(q)) return NOT_QUERIED_LABEL;
   if (q.status === "error") return q.error?.kind.replace("_", " ") ?? "error";
@@ -283,7 +294,7 @@ export function queryStatusLabel(
     const n = q.traces?.traces_read;
     return `${q.returned} span${q.returned === 1 ? "" : "s"}${typeof n === "number" ? ` in ${n} trace${n === 1 ? "" : "s"}` : ""}`;
   }
-  const change = CHANGE_CONNECTORS.includes(q.connector);
+  const change = CHANGE_CONNECTORS.includes(q.connector) && (q.signal ?? "event") === "event";
   if (q.status === "empty") {
     return q.connector === "azure_monitor" ? AZURE_EMPTY_LABEL : change ? NO_CHANGE_RECORDED_LABEL : "no data";
   }
@@ -294,7 +305,10 @@ export function queryStatusLabel(
 export function changeScope(q: Pick<QueryProvenance, "changes">): string {
   const c = q.changes;
   if (!c) return "";
-  const parts = [c.repository, ...(c.environments ?? []), ...(c.workflows ?? []), ...(c.applications ?? [])];
+  const parts = [
+    c.repository, ...(c.environments ?? []), ...(c.workflows ?? []), ...(c.applications ?? []),
+    ...(c.namespace ? (c.deployments ?? []).map((d) => `${c.namespace}/${d}`) : []),
+  ];
   const scope = parts.filter(Boolean).join(" · ");
   return `${scope || "not mapped"}${typeof c.lookback_hours === "number" ? ` · look-back ${c.lookback_hours} h` : ""}`;
 }
@@ -328,6 +342,8 @@ export function queryErrorHint(q: QueryProvenance): string {
       ? "GitHub rejected the token: check GITHUB_CHANGES_TOKEN (a fine-grained, read-only token) in the API settings."
       : q.connector === "argocd"
         ? "Argo CD rejected the token: check ARGOCD_TOKEN (an account limited to applications, get) in the API settings."
+        : q.connector === "kubernetes"
+          ? "The Kubernetes API rejected the token: check KUBERNETES_TOKEN (a read-only service account) in the API settings."
         : "Authentication failed: check the read-only credentials or tenant in the API settings.";
     case "permission_denied": return q.connector === "azure_monitor"
       ? "The identity may not query this workspace: assign Log Analytics Data Reader on it."
@@ -337,11 +353,13 @@ export function queryErrorHint(q: QueryProvenance): string {
           ? "GitHub refused the read: give the token Deployments and Actions read access to this repository (or wait for the rate limit)."
           : q.connector === "argocd"
             ? "Argo CD refused the read: allow the token's role applications, get on this application."
+            : q.connector === "kubernetes"
+              ? "Kubernetes refused the read: bind the service account to a Role in this namespace with get on deployments and list on replicasets, events and pods."
             : "The credentials were accepted but may not read this product: grant the read permission shown.";
     case "not_configured": return q.connector === "cloudwatch"
       ? "Not sent to AWS: map this resource for the service in CLOUDWATCH_RESOURCES_FILE to collect it."
       : CHANGE_CONNECTORS.includes(q.connector)
-        ? `Not queried: ${q.error?.message ?? "map this service in CHANGE_SOURCES_FILE"}. Its change history stays unknown.`
+        ? `Not queried: ${q.error?.message ?? "map this service in CHANGE_SOURCES_FILE"}. Its ${(q.signal ?? "event") === "event" ? "change history" : "Kubernetes state"} stays unknown.`
         : q.error?.message ?? "";
     case "unsupported": return q.connector === "azure_monitor"
       ? "This table is not in the workspace, so this signal stays unknown for the service."
@@ -356,6 +374,8 @@ export function queryErrorHint(q: QueryProvenance): string {
         ? "The repository or workflow was not found (or the token cannot see it): check CHANGE_SOURCES_FILE."
         : q.connector === "argocd"
           ? "The application was not found (or the token's project cannot see it): check CHANGE_SOURCES_FILE."
+          : q.connector === "kubernetes"
+            ? "The namespace or Deployment was not found: check the kubernetes mapping in CHANGE_SOURCES_FILE."
       : "The workspace or API path was not found: check the configured identifier.";
     case "rate_limited": return "The provider rate-limited the query; retry later or select fewer templates or services.";
     case "unavailable": case "timeout": return q.connector === "cloudwatch"

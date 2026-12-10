@@ -21,6 +21,7 @@ Scope and safety:
 from __future__ import annotations
 
 import re
+import ssl
 import time
 from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
@@ -119,6 +120,7 @@ class ChangeConnector(HttpConnector):
         limits: Limits,
         lookback_hours: float = DEFAULT_LOOKBACK_HOURS,
         transport: httpx.AsyncBaseTransport | None = None,
+        verify: ssl.SSLContext | bool = True,
     ) -> None:
         self.sources = sources
         self.lookback = timedelta(hours=lookback_hours)
@@ -133,6 +135,7 @@ class ChangeConnector(HttpConnector):
             transport=transport,
             max_retries=1,
             max_retry_wait=10.0,
+            verify=verify,
         )
 
     # -- scope ----------------------------------------------------------------------------------------------------

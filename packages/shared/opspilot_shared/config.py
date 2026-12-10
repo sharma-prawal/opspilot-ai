@@ -146,6 +146,12 @@ class Settings(BaseSettings):
     github_changes_token: SecretStr = SecretStr("")  # fine-grained, read-only: Deployments, Actions, Metadata
     argocd_url: str = ""  # Argo CD API server, e.g. https://argocd.example.com (enables the connector)
     argocd_token: SecretStr = SecretStr("")  # token of a read-only project role or account ("applications, get")
+    # v0.21 Kubernetes (read-only): rollout history, Warning events and container restarts of the Deployments mapped
+    # in CHANGE_SOURCES_FILE. A dedicated token; a kubeconfig or KUBECONFIG in the shell is never read.
+    # docs/integrations/KUBERNETES.md
+    kubernetes_url: str = ""  # API server, e.g. https://k8s.example.com:6443 (enables the connector)
+    kubernetes_token: SecretStr = SecretStr("")  # service-account token bound to a read-only Role
+    kubernetes_ca_file: Path | None = None  # PEM bundle of the cluster CA when the API server uses a private CA
     # v0.14 distributed traces, read-only. Tempo: its HTTP API (Grafana Cloud: the Tempo endpoint with the stack's
     # instance ID as username); Jaeger: the v2 query service (api_v3, the UI port). Templates are built in.
     tempo_url: str = ""

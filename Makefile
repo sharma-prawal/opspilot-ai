@@ -80,6 +80,9 @@ cloudwatch-fixture: ## Serve the synthetic AWS CloudWatch API fixture on 127.0.0
 change-fixture: ## Serve the synthetic GitHub / Argo CD change-history fixture on 127.0.0.1:8135 for the v0.13 connectors (foreground)
 	uv run python scripts/change_history_fixture.py --port 8135
 
+k8s-fixture: ## Serve the synthetic Kubernetes API fixture on 127.0.0.1:8147 for the v0.21 connector (foreground)
+	uv run python scripts/kubernetes_fixture.py --port 8147
+
 trace-fixture: ## Serve the synthetic Tempo / Jaeger trace fixture on 127.0.0.1:8139 for the v0.14 connectors (foreground)
 	uv run python scripts/trace_fixture.py --port 8139
 
@@ -132,4 +135,4 @@ benchmark-capture: ## Re-capture the benchmark's frozen snapshots from the synth
 build-web: ## Production build of the web app
 	cd apps/web && pnpm build
 
-.PHONY: help bootstrap models doctor infra-up infra-down db-roles migrate ingest simulate investigate dev stop worker test test-live e2e lint format evaluate benchmark-connected benchmark-capture build-web uploads-purge telemetry-up telemetry-down oidc-up oidc-down search-up search-down alerts-up alerts-down alerts-send datadog-fixture azure-fixture cloudwatch-fixture change-fixture trace-fixture json-api-fixture
+.PHONY: help bootstrap models doctor infra-up infra-down db-roles migrate ingest simulate investigate dev stop worker test test-live e2e lint format evaluate benchmark-connected benchmark-capture build-web uploads-purge telemetry-up telemetry-down oidc-up oidc-down search-up search-down alerts-up alerts-down alerts-send datadog-fixture azure-fixture cloudwatch-fixture change-fixture k8s-fixture trace-fixture json-api-fixture
