@@ -1484,3 +1484,9 @@ Choices made with the owner: per-provider scenarios plus hard variants; frozen s
   this differed in both isolation modes alike and was discarded.
 - Not done: egress restriction for the containers; API/worker processes are still not containerized; tested on
   Colima (vz) locally and Docker Engine in CI only.
+
+## Status — 2026-12-10, release v0.22.0 cut
+
+- MCP container isolation merged as PR #27 (CI `python`, which built the image and ran the four isolation tests on
+  Docker Engine, and `web` passed). Release notes `docs/releases/V0.22.0_NOTES.md`; README and ROADMAP updated. Tag
+  `v0.22.0` → the merge of the release-notes PR. The running app moves to the tag with `MCP_ISOLATION=container`.
