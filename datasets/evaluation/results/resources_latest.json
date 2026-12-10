@@ -1,20 +1,21 @@
 {
   "meta": {
-    "run_at": "2026-11-05T11:04:08+00:00",
-    "git": "2116ef1",
+    "run_at": "2026-12-10T08:24:45+00:00",
+    "git": "982a013",
     "git_dirty": true,
-    "llm_model_digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+    "llm_model_digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
     "agent_policy": {
       "max_prompt_evidence": 34,
       "knowledge_section_expansion": 4,
       "max_verification_checks": 16
     },
-    "llm_model": "qwen3:8b",
+    "llm_model": "qwen3.5:9b-q4_K_M",
     "embedding_model": "qwen3-embedding:0.6b",
     "machine": "Darwin arm64",
     "python": "3.13.13",
     "temperature": 0.0,
-    "num_ctx": 8192
+    "num_ctx": 8192,
+    "database": "opspilot_test"
   },
   "machine": {
     "chip": "Apple M5 Pro",
@@ -27,44 +28,40 @@
     "max_concurrent_investigations": 1,
     "max_pending_investigations": 4
   },
-  "ollama_idle_rss_mb": 6280.3,
+  "ollama_idle_rss_mb": 935.5,
   "embedding_burst_bounded": {
     "bound": 2,
     "requests": 32,
-    "wall_ms": 596.3,
+    "wall_ms": 610.1,
     "per_request": {
-      "p50_ms": 286.9,
-      "p95_ms": 544.9
+      "p50_ms": 288.55,
+      "p95_ms": 507.18
     },
     "peak_in_flight": 2,
-    "ollama_peak_rss_mb": 6280.4
+    "ollama_peak_rss_mb": 933.9
   },
   "embedding_burst_wide": {
     "bound": 16,
     "requests": 32,
-    "wall_ms": 732.3,
+    "wall_ms": 664.7,
     "per_request": {
-      "p50_ms": 334.3,
-      "p95_ms": 652.08
+      "p50_ms": 327.35,
+      "p95_ms": 556.07
     },
     "peak_in_flight": 16,
-    "ollama_peak_rss_mb": 6280.9
+    "ollama_peak_rss_mb": 934.2
   },
   "chat_call": {
-    "model": "qwen3:8b",
-    "wall_ms": 1026.0,
-    "prompt_tokens": 38,
-    "completion_tokens": 18,
-    "ollama_peak_rss_mb": 6792.1
+    "model": "qwen3.5:9b-q4_K_M",
+    "wall_ms": 5871.4,
+    "prompt_tokens": 34,
+    "completion_tokens": 20,
+    "ollama_peak_rss_mb": 6375.0
   },
   "loaded_models_after": [
     {
-      "name": "qwen3:8b",
-      "size_mb": 5368
-    },
-    {
-      "name": "qwen3-embedding:0.6b",
-      "size_mb": 962
+      "name": "qwen3.5:9b-q4_K_M",
+      "size_mb": 5367
     }
   ]
 }
