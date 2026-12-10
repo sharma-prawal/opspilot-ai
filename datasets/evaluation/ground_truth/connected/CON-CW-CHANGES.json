@@ -1,0 +1,24 @@
+{
+  "scenario": "CON-CW-CHANGES",
+  "story": "As CON-CLOUDWATCH, plus GitHub and Argo CD change history: the inventory-service 3.8.0 deployment ('move DB pool settings to SSM') succeeds at 14:02:20Z. pricing-service 2.14.0 was deployed at 13:20Z and is unrelated; api-gateway was synced by Argo CD at 09:05Z.",
+  "root_cause": {
+    "service": "inventory-service",
+    "keywords_any": [
+      [
+        "pool",
+        "connection",
+        "3.8.0",
+        "max_size"
+      ]
+    ],
+    "categories": [
+      "configuration_error",
+      "deployment_regression",
+      "resource_exhaustion"
+    ]
+  },
+  "distractors": [
+    "pricing-service"
+  ],
+  "max_top_confidence": null
+}

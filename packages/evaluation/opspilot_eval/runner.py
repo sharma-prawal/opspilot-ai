@@ -1,8 +1,12 @@
-"""``opspilot-eval [retrieval|agent|all|render] [--trials N] [--scenarios ...]``.
+"""``opspilot-eval [retrieval|agent|all|render|connected] [--trials N] [--scenarios ...]``.
 
 Results go to datasets/evaluation/results/*.json, full per-run diagnostic traces to
 datasets/evaluation/results/traces_latest/, and a rendered docs/evaluation/BASELINE.md.
 Nothing in BASELINE.md is typed by hand: it is generated from the result files.
+
+``connected`` (Track D, D194) is a separate measured run that ``all`` does not include: read-only RCA on the frozen
+connected and uploaded incidents of datasets/evaluation/connected/. It writes connected_*.json, traces under
+connected_traces_latest/ and docs/evaluation/CONNECTED_BENCHMARK.md, and leaves BASELINE.md untouched.
 """
 
 from __future__ import annotations
@@ -16,13 +20,16 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from opspilot_eval import agent_eval, agent_path_bench, resource_bench, retrieval_bench
+from opspilot_eval import agent_eval, agent_path_bench, connected_bench, resource_bench, retrieval_bench
 from opspilot_shared.config import REPO_ROOT, get_settings
 from opspilot_shared.logging import configure_logging
 
 RESULTS = REPO_ROOT / "datasets/evaluation/results"
 TRACES = RESULTS / "traces_latest"
 BASELINE = REPO_ROOT / "docs/evaluation/BASELINE.md"
+CONNECTED_TRACES = RESULTS / "connected_traces_latest"
+CONNECTED_PAGE = REPO_ROOT / "docs/evaluation/CONNECTED_BENCHMARK.md"
+CONNECTED_UPLOADS = REPO_ROOT / "var/benchmark/uploads"  # git-ignored; never the shared upload directory
 
 
 def _meta() -> dict[str, Any]:
@@ -75,6 +82,7 @@ def _meta() -> dict[str, Any]:
         "python": platform.python_version(),
         "temperature": s.llm_temperature,
         "num_ctx": s.llm_num_ctx,
+        "database": s.db_name,
     }
 
 
@@ -149,6 +157,16 @@ async def run_agent(trials: int, scenarios: list[str], traces: Path = TRACES) ->
                 )
             )
     return {"meta": _meta(), "trials_per_scenario": trials, "summary": agent_eval.summarize(rows), "runs": rows}
+
+
+async def run_connected(trials: int, scenarios: list[str] | None, traces: Path = CONNECTED_TRACES) -> dict[str, Any]:
+    settings = get_settings().model_copy(update={"upload_dir": CONNECTED_UPLOADS})
+    data = await connected_bench.run(trials, scenarios, traces, settings)
+    return {"meta": _meta(), **data}
+
+
+def render_connected(path: Path = RESULTS / "connected_latest.json", page: Path = CONNECTED_PAGE) -> None:
+    page.write_text(connected_bench.render_page(json.loads(path.read_text())))
 
 
 async def run_resources() -> dict[str, Any]:
@@ -333,7 +351,12 @@ def render_baseline() -> None:
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="opspilot-eval")
-    parser.add_argument("suite", nargs="?", default="all", choices=["all", "retrieval", "agent", "resources", "render"])
+    parser.add_argument(
+        "suite",
+        nargs="?",
+        default="all",
+        choices=["all", "retrieval", "agent", "resources", "render", "connected", "render-connected"],
+    )
     parser.add_argument("--trials", type=int, default=2)
     parser.add_argument("--scenarios", nargs="*", default=None)
     parser.add_argument(
@@ -345,11 +368,17 @@ def main(argv: list[str] | None = None) -> None:
     )
     args = parser.parse_args(argv)
     if args.out is not None:
-        if args.suite != "agent":
-            parser.error("--out is only supported for the agent suite")
+        if args.suite not in ("agent", "connected"):
+            parser.error("--out is only supported for the agent and connected suites")
         if args.out.exists() and any(args.out.iterdir()):
             parser.error(f"{args.out} exists and is not empty; supplementary runs never overwrite")
         configure_logging("WARNING", "console")
+        if args.suite == "connected":
+            data = asyncio.run(run_connected(args.trials, args.scenarios, traces=args.out / "traces"))
+            (args.out / "connected.json").write_text(json.dumps(data, indent=2, default=str))
+            render_connected(args.out / "connected.json", args.out / "CONNECTED_BENCHMARK.md")
+            print(f"connected (supplementary): wrote {args.out / 'connected.json'}")
+            return
         scenarios = args.scenarios or agent_eval.scenarios_with_truth()
         data = asyncio.run(run_agent(args.trials, scenarios, traces=args.out / "traces"))
         (args.out / "agent.json").write_text(json.dumps(data, indent=2, default=str))
@@ -358,6 +387,15 @@ def main(argv: list[str] | None = None) -> None:
     configure_logging("WARNING", "console")
     RESULTS.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+    if args.suite in ("connected", "render-connected"):  # separate measured run: BASELINE.md is not rendered
+        if args.suite == "connected":
+            data = asyncio.run(run_connected(args.trials, args.scenarios))
+            for path in (RESULTS / f"connected_{stamp}.json", RESULTS / "connected_latest.json"):
+                path.write_text(json.dumps(data, indent=2, default=str))
+            print(f"connected: wrote {RESULTS / f'connected_{stamp}.json'}")
+        render_connected()
+        print(f"rendered {CONNECTED_PAGE}")
+        return
     scenarios = args.scenarios or agent_eval.scenarios_with_truth()
     suites: list[tuple[str, Any]] = [
         ("retrieval", run_retrieval),

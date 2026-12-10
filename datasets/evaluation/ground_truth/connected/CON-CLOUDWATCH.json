@@ -1,0 +1,22 @@
+{
+  "scenario": "CON-CLOUDWATCH",
+  "story": "inventory-service 3.8.0 starts at 14:02:15Z and loads a database pool max_size=8 (previously 40); from 14:05Z it times out acquiring connections and answers 503, checkout-service's calls fail and api-gateway answers 502. CloudWatch records no deployment.",
+  "root_cause": {
+    "service": "inventory-service",
+    "keywords_any": [
+      [
+        "pool",
+        "connection",
+        "3.8.0",
+        "max_size"
+      ]
+    ],
+    "categories": [
+      "configuration_error",
+      "deployment_regression",
+      "resource_exhaustion"
+    ]
+  },
+  "distractors": [],
+  "max_top_confidence": null
+}

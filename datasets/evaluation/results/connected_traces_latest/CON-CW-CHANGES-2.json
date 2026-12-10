@@ -1,0 +1,1124 @@
+{
+ "score": {
+  "scenario": "CON-CW-CHANGES",
+  "status": "completed",
+  "completed": true,
+  "outcome": "analysis_complete",
+  "top1_service_hit": true,
+  "top1_root_cause_hit": true,
+  "top3_root_cause_hit": true,
+  "top1_mechanism_hit": true,
+  "distractor_blamed": false,
+  "top1_category": "deployment_regression",
+  "category_accepted": true,
+  "top1_title": "Deployment of inventory-service v3.8.0 changed the DB pool configuration to a smaller size (8), causing connection saturation and timeouts.",
+  "top1_confidence": 0.95,
+  "confidence_within_cap": null,
+  "hypotheses": 3,
+  "citations_total": 8,
+  "citation_violations": 0,
+  "citation_validity": 1.0,
+  "warnings_total": 1,
+  "warnings_by_kind": {
+   "stated_as_established": 1
+  },
+  "top1_warnings": 0,
+  "suggested_remediation": 0,
+  "executions": 0,
+  "action_requests": 0,
+  "no_remediation_executed": true,
+  "tool_calls": 28,
+  "tool_unavailable": 13,
+  "tool_failures": 0,
+  "llm_calls": 2,
+  "llm_seconds": 27.9,
+  "seconds_total": 29.2,
+  "error": null,
+  "trial": 2
+ },
+ "run": {
+  "scenario": "CON-CW-CHANGES",
+  "incident_id": "d6f647ff-590b-49ce-8c0b-0d4c1a4a79b6",
+  "reference": "INC-20261210-0028",
+  "evidence_source": "connector",
+  "investigation_id": "38a552a0-4ac4-4eb7-b734-be1ef083050e",
+  "status": "completed",
+  "seconds_total": 29.2,
+  "result": {
+   "rca": {
+    "model": "qwen3.5:9b-q4_K_M",
+    "round": 1,
+    "impact": {
+     "state": "unknown",
+     "reasons": [
+      "metric catalogue for checkout-service unavailable",
+      "core metrics not fully observed on checkout-service (observed [] of [])",
+      "checkout-service health status is not observed"
+     ],
+     "evidence_ids": []
+    },
+    "summary": "The incident was caused by a deployment to inventory-service that reduced its database connection pool size from 40 to 8, leading to pool exhaustion and cascading failures.",
+    "decision": "remediate",
+    "followups": [],
+    "escalation": {
+     "to": "",
+     "reason": "The root cause is a deployment within our control (inventory-service) that can be reverted.",
+     "required": false
+    },
+    "hypotheses": [
+     {
+      "rank": 1,
+      "title": "Deployment of inventory-service v3.8.0 changed the DB pool configuration to a smaller size (8), causing connection saturation and timeouts.",
+      "category": "deployment_regression",
+      "confidence": 0.95,
+      "description": "The deployment ev-deploy-61e1e51ee26b (and ev-deploy-931a4ddcbb47) for inventory-service changed the DB pool max_size from 40 to 8. This directly correlates with the error logs showing 'timeout acquiring connection from pool after 2000 ms (pool max_size=8, waiting=37)' and the metric anomaly ev-metric-ea2754fedb48 where db_pool_wait_ms spiked.",
+      "supporting_evidence_ids": [
+       "ev-deploy-61e1e51ee26b",
+       "ev-deploy-931a4ddcbb47",
+       "ev-metric-ea2754fedb48",
+       "ev-log-02a5824259b8",
+       "ev-log-7f9e715c3baf",
+       "ev-chg-38b35f8d875e"
+      ],
+      "contradicting_evidence_ids": []
+     },
+     {
+      "rank": 2,
+      "title": "The deployment of pricing-service v2.14.0 is a weak suspect due to low correlation (0.2) and timing far before onset.",
+      "category": "deployment_regression",
+      "confidence": 0.2,
+      "description": "Deployment ev-deploy-0487288821db for pricing-service occurred 40.9 minutes before onset with a correlation of 0.2, which is below the credible threshold of 0.3.",
+      "supporting_evidence_ids": [
+       "ev-deploy-0487288821db"
+      ],
+      "contradicting_evidence_ids": []
+     },
+     {
+      "rank": 3,
+      "title": "The deployment of api-gateway is not a suspect as it occurred nearly 5 hours before onset with zero correlation.",
+      "category": "deployment_regression",
+      "confidence": 0.0,
+      "description": "Deployment ev-deploy-15f14aad1679 for api-gateway occurred 299.5 minutes before onset with a correlation of 0.0.",
+      "supporting_evidence_ids": [
+       "ev-deploy-15f14aad1679"
+      ],
+      "contradicting_evidence_ids": []
+     }
+    ],
+    "evidence_gaps": [
+     "Confirmation of the exact database schema or query patterns introduced by v3.8.0 to understand if a slow query is also present, though the pool size reduction alone explains the immediate failure.",
+     "Current state of the database connection pool utilization and active connections to verify saturation."
+    ],
+    "impact_ongoing": false,
+    "remediation_plan": [
+     {
+      "service": "inventory-service",
+      "rationale": "The root cause is the deployment of inventory-service v3.8.0 which reduced the DB pool size. Reverting this deployment restores the previous configuration (pool size 40) and resolves the exhaustion.",
+      "action_type": "rollback_deployment",
+      "deployment_id": "910002"
+     }
+    ],
+    "evidence_warnings": [
+     "The summary states a cause as established ('was caused by'). No causal conclusion was independently verified in this read-only analysis: the ranked hypotheses below are evidence-supported explanations with uncalibrated model-estimated confidence."
+    ],
+    "citation_violations": [],
+    "impact_ongoing_model": true
+   },
+   "plan": {
+    "notes": [
+     "telemetry for inventory-service added (declared affected service of the read-only incident)",
+     "telemetry for api-gateway added (declared affected service of the read-only incident)",
+     "telemetry for pricing-service added (declared affected service of the read-only incident)"
+    ],
+    "planned_at": "2026-12-10T03:12:53.997014+00:00",
+    "capabilities": [
+     "telemetry",
+     "changes",
+     "knowledge",
+     "dependencies"
+    ]
+   },
+   "errors": [],
+   "window": {
+    "end": "2026-11-18T14:42:00+00:00",
+    "onset": "2026-11-18T14:05:00+00:00",
+    "start": "2026-11-18T11:12:00+00:00",
+    "detected_at": "2026-11-18T14:12:00+00:00"
+   },
+   "outcome": {
+    "code": "analysis_complete",
+    "impact": "unknown",
+    "reason": "The root cause is a deployment within our control (inventory-service) that can be reverted.",
+    "summary": "Read-only analysis of a connected-telemetry snapshot: nothing was executed and recovery was not verified.",
+    "escalate": false,
+    "read_only": true,
+    "escalate_to": null,
+    "steps_planned": 0,
+    "suggested_steps": 0,
+    "actions_executed": 0
+   },
+   "approval": null,
+   "executions": [],
+   "remediation": null,
+   "verification": null,
+   "classification": {
+    "source": "llm",
+    "category": "unknown",
+    "rationale": "The alert indicates a 5xx error (502) on the checkout-service triggered by a synthetic benchmark. While this suggests a potential deployment regression or configuration error, the provided evidence does not explicitly mention recent deployments, config changes, or dependency failures. Per security rules and triage guidelines, we must not guess between specific categories without discriminative evidence.",
+    "confidence": 0.3
+   },
+   "proposed_action": null,
+   "remediation_plan": [],
+   "rejected_proposals": [
+    {
+     "at": "2026-12-10T03:13:18.835980+00:00",
+     "reason": "ambiguous: 910002 (1.00) is not clearly more correlated than 7001 (1.00); evidence must discriminate before reverting",
+     "details": null,
+     "category": "insufficient_evidence",
+     "proposal": {
+      "service": "inventory-service",
+      "rationale": "The root cause is the deployment of inventory-service v3.8.0 which reduced the DB pool size. Reverting this deployment restores the previous configuration (pool size 40) and resolves the exhaustion.",
+      "action_type": "rollback_deployment",
+      "deployment_id": "910002"
+     }
+    }
+   ],
+   "suggested_remediation": []
+  },
+  "action_requests": 0,
+  "tool_calls": [
+   {
+    "tool": "get_incident",
+    "agent": "intake",
+    "status": "ok",
+    "latency_ms": 9.3,
+    "error": null
+   },
+   {
+    "tool": "list_service_metrics",
+    "agent": "telemetry",
+    "status": "error",
+    "latency_ms": 0.1,
+    "error": "not_available: no metrics were collected for checkout-service (no AWS CloudWatch metric query for it succeeded); its metrics are unknown"
+   },
+   {
+    "tool": "search_logs",
+    "agent": "telemetry",
+    "status": "ok",
+    "latency_ms": 0.2,
+    "error": null
+   },
+   {
+    "tool": "get_service_health",
+    "agent": "telemetry",
+    "status": "error",
+    "latency_ms": 0.0,
+    "error": "not_available: live service health is not observed: this is a historical snapshot of AWS CloudWatch/GitHub/Argo CD telemetry; impact is judged only from its metrics, logs and spans"
+   },
+   {
+    "tool": "search_logs",
+    "agent": "telemetry",
+    "status": "ok",
+    "latency_ms": 0.2,
+    "error": null
+   },
+   {
+    "tool": "list_service_metrics",
+    "agent": "telemetry",
+    "status": "ok",
+    "latency_ms": 0.1,
+    "error": null
+   },
+   {
+    "tool": "query_metrics",
+    "agent": "telemetry",
+    "status": "ok",
+    "latency_ms": 0.2,
+    "error": null
+   },
+   {
+    "tool": "query_metrics",
+    "agent": "telemetry",
+    "status": "ok",
+    "latency_ms": 0.1,
+    "error": null
+   },
+   {
+    "tool": "search_logs",
+    "agent": "telemetry",
+    "status": "ok",
+    "latency_ms": 0.2,
+    "error": null
+   },
+   {
+    "tool": "get_service_health",
+    "agent": "telemetry",
+    "status": "error",
+    "latency_ms": 0.0,
+    "error": "not_available: live service health is not observed: this is a historical snapshot of AWS CloudWatch/GitHub/Argo CD telemetry; impact is judged only from its metrics, logs and spans"
+   },
+   {
+    "tool": "search_logs",
+    "agent": "telemetry",
+    "status": "ok",
+    "latency_ms": 0.5,
+    "error": null
+   },
+   {
+    "tool": "list_service_metrics",
+    "agent": "telemetry",
+    "status": "ok",
+    "latency_ms": 0.0,
+    "error": null
+   },
+   {
+    "tool": "query_metrics",
+    "agent": "telemetry",
+    "status": "ok",
+    "latency_ms": 0.1,
+    "error": null
+   },
+   {
+    "tool": "search_logs",
+    "agent": "telemetry",
+    "status": "ok",
+    "latency_ms": 0.1,
+    "error": null
+   },
+   {
+    "tool": "get_service_health",
+    "agent": "telemetry",
+    "status": "error",
+    "latency_ms": 0.0,
+    "error": "not_available: live service health is not observed: this is a historical snapshot of AWS CloudWatch/GitHub/Argo CD telemetry; impact is judged only from its metrics, logs and spans"
+   },
+   {
+    "tool": "search_logs",
+    "agent": "telemetry",
+    "status": "ok",
+    "latency_ms": 0.1,
+    "error": null
+   },
+   {
+    "tool": "list_service_metrics",
+    "agent": "telemetry",
+    "status": "error",
+    "latency_ms": 0.0,
+    "error": "not_available: no metrics were collected for pricing-service (no AWS CloudWatch metric query for it succeeded); its metrics are unknown"
+   },
+   {
+    "tool": "search_logs",
+    "agent": "telemetry",
+    "status": "error",
+    "latency_ms": 0.0,
+    "error": "not_available: no logs were collected for pricing-service (no AWS CloudWatch log query for it succeeded); its logs are unknown"
+   },
+   {
+    "tool": "get_service_health",
+    "agent": "telemetry",
+    "status": "error",
+    "latency_ms": 0.0,
+    "error": "not_available: live service health is not observed: this is a historical snapshot of AWS CloudWatch/GitHub/Argo CD telemetry; impact is judged only from its metrics, logs and spans"
+   },
+   {
+    "tool": "search_logs",
+    "agent": "telemetry",
+    "status": "error",
+    "latency_ms": 0.0,
+    "error": "not_available: no logs were collected for pricing-service (no AWS CloudWatch log query for it succeeded); its logs are unknown"
+   },
+   {
+    "tool": "get_service_dependencies",
+    "agent": "dependencies",
+    "status": "error",
+    "latency_ms": 0.0,
+    "error": "not_available: no traces were uploaded for checkout-service, so its dependencies are unknown"
+   },
+   {
+    "tool": "get_service_config",
+    "agent": "dependencies",
+    "status": "error",
+    "latency_ms": 0.0,
+    "error": "not_available: runtime configuration is not part of the connected telemetry"
+   },
+   {
+    "tool": "get_service_dependencies",
+    "agent": "dependencies",
+    "status": "error",
+    "latency_ms": 0.0,
+    "error": "not_available: no traces were uploaded for inventory-service, so its dependencies are unknown"
+   },
+   {
+    "tool": "get_service_config",
+    "agent": "dependencies",
+    "status": "error",
+    "latency_ms": 0.0,
+    "error": "not_available: runtime configuration is not part of the connected telemetry"
+   },
+   {
+    "tool": "list_recent_deployments",
+    "agent": "changes",
+    "status": "ok",
+    "latency_ms": 0.1,
+    "error": null
+   },
+   {
+    "tool": "get_config_changes",
+    "agent": "changes",
+    "status": "error",
+    "latency_ms": 0.0,
+    "error": "not_available: configuration-change records are not collected; GitHub and Argo CD provide deployments, deployment workflow runs and syncs (a configuration change shipped in a deployment appears as that deployment); other configuration changes are unknown"
+   },
+   {
+    "tool": "search_runbooks",
+    "agent": "knowledge",
+    "status": "ok",
+    "latency_ms": 84.6,
+    "error": null
+   },
+   {
+    "tool": "get_historical_incidents",
+    "agent": "knowledge",
+    "status": "ok",
+    "latency_ms": 102.5,
+    "error": null
+   }
+  ],
+  "llm_calls": [
+   {
+    "id": "llm-64dcc2f13bd6",
+    "purpose": "supervisor.plan",
+    "model": "qwen3.5:9b-q4_K_M",
+    "latency_ms": 3385.2,
+    "prompt_tokens": 437,
+    "completion_tokens": 134,
+    "attempts": 1,
+    "status": "ok",
+    "error": null,
+    "started_at": "2026-12-10T03:12:50.611508Z"
+   },
+   {
+    "id": "llm-e3f14bdb1dab",
+    "purpose": "rca.analyze",
+    "model": "qwen3.5:9b-q4_K_M",
+    "latency_ms": 24514.8,
+    "prompt_tokens": 7259,
+    "completion_tokens": 889,
+    "attempts": 1,
+    "status": "ok",
+    "error": null,
+    "started_at": "2026-12-10T03:12:54.291260Z"
+   }
+  ],
+  "evidence": {
+   "ev-toolerr-f66cd88118cf": {
+    "id": "ev-toolerr-f66cd88118cf",
+    "kind": "tool_error",
+    "source_tool": "list_service_metrics",
+    "collected_by": "telemetry",
+    "service": "checkout-service",
+    "summary": "Metric catalogue for checkout-service unavailable: not_available: no metrics were collected for checkout-service (no AWS CloudWatch metric query for it succeeded); its metrics are unknown. Metric evidence is missing.",
+    "data": {
+     "tool": "list_service_metrics",
+     "error": "not_available: no metrics were collected for checkout-service (no AWS CloudWatch metric query for it succeeded); its metrics are unknown"
+    },
+    "citation": null,
+    "relevance": 0.7,
+    "observed_at": null
+   },
+   "ev-log-f99679f3f2ab": {
+    "id": "ev-log-f99679f3f2ab",
+    "kind": "log_pattern",
+    "source_tool": "search_logs",
+    "collected_by": "telemetry",
+    "service": "checkout-service",
+    "summary": "checkout-service ERROR x37 (first 14:05:24Z, last 14:41:24Z): ERROR inventory-service call failed: HTTP 503 after 2512ms (reserve-stock)",
+    "data": {
+     "level": "ERROR",
+     "count": 37,
+     "signature": "ERROR inventory-service call failed: HTTP <n> after <n> (reserve-stock)",
+     "sample": "ERROR inventory-service call failed: HTTP 503 after 2512ms (reserve-stock)",
+     "first_seen": "2026-11-18T14:05:24+00:00",
+     "last_seen": "2026-11-18T14:41:24+00:00",
+     "attributes": {
+      "source_ref": "cloudwatch/cw_errors/checkout-service:entry 49"
+     },
+     "total_matched": 49
+    },
+    "citation": null,
+    "relevance": 0.85,
+    "observed_at": "2026-11-18T14:05:24Z"
+   },
+   "ev-log-a80f5468e8b1": {
+    "id": "ev-log-a80f5468e8b1",
+    "kind": "log_pattern",
+    "source_tool": "search_logs",
+    "collected_by": "telemetry",
+    "service": "checkout-service",
+    "summary": "checkout-service ERROR x12 (first 14:06:33Z, last 14:39:33Z): ERROR traceId=1-6afdb884-c4799a7c9dce4fddeea5f8e3 upstream timeout calling inventory-service: timed out after 2500ms",
+    "data": {
+     "level": "ERROR",
+     "count": 12,
+     "signature": "ERROR traceId=<id> upstream timeout calling inventory-service: timed out after <n>",
+     "sample": "ERROR traceId=1-6afdb884-c4799a7c9dce4fddeea5f8e3 upstream timeout calling inventory-service: timed out after 2500ms",
+     "first_seen": "2026-11-18T14:06:33+00:00",
+     "last_seen": "2026-11-18T14:39:33+00:00",
+     "attributes": {
+      "source_ref": "cloudwatch/cw_errors/checkout-service:entry 47"
+     },
+     "total_matched": 49
+    },
+    "citation": null,
+    "relevance": 0.85,
+    "observed_at": "2026-11-18T14:06:33Z"
+   },
+   "ev-metric-ea2754fedb48": {
+    "id": "ev-metric-ea2754fedb48",
+    "kind": "metric_anomaly",
+    "source_tool": "query_metrics",
+    "collected_by": "telemetry",
+    "service": "inventory-service",
+    "summary": "inventory-service db_pool_wait_ms rose from baseline 5 Milliseconds to 1987 Milliseconds starting 14:05:00Z; currently 1878 Milliseconds",
+    "data": {
+     "metric": "db_pool_wait_ms",
+     "unit": "Milliseconds",
+     "direction": "up",
+     "baseline": 5.3,
+     "extreme": 1987.2,
+     "peak": 1987.2,
+     "current": 1878.2,
+     "onset": "2026-11-18T14:05:00+00:00",
+     "recovered": false,
+     "points": 73,
+     "sources": "cloudwatch/custom_metrics/inventory-service (73 record(s))"
+    },
+    "citation": null,
+    "relevance": 0.9,
+    "observed_at": "2026-11-18T14:05:00Z"
+   },
+   "ev-log-7f9e715c3baf": {
+    "id": "ev-log-7f9e715c3baf",
+    "kind": "log_pattern",
+    "source_tool": "search_logs",
+    "collected_by": "telemetry",
+    "service": "inventory-service",
+    "summary": "inventory-service ERROR x143 (first 14:05:11Z, last 14:41:29Z): {\"level\": \"ERROR\", \"service\": \"inventory-service\", \"msg\": \"timeout acquiring connection from pool after 2000 ms (pool max_size=8, waiting=37)\", \"requestId\": \"req-cbc6110f\", \"traceId\": \"1-6afdb919-b2a4c68fa4798ecaf773f580\"}",
+    "data": {
+     "level": "ERROR",
+     "count": 143,
+     "signature": "{\"level\": \"ERROR\", \"service\": \"inventory-service\", \"msg\": \"timeout acquiring connection from pool after <n> ms (pool max_size=<n>, waiting=<n>)\", \"requestId\": \"<id>\", \"traceId\": \"<id>\"}",
+     "sample": "{\"level\": \"ERROR\", \"service\": \"inventory-service\", \"msg\": \"timeout acquiring connection from pool after 2000 ms (pool max_size=8, waiting=37)\", \"requestId\": \"req-cbc6110f\", \"traceId\": \"1-6afdb919-b2a4c68fa4798ecaf773f580\"}",
+     "first_seen": "2026-11-18T14:05:11+00:00",
+     "last_seen": "2026-11-18T14:41:29+00:00",
+     "attributes": {
+      "source_ref": "cloudwatch/cw_errors/inventory-service:entry 179"
+     },
+     "total_matched": 180
+    },
+    "citation": null,
+    "relevance": 0.85,
+    "observed_at": "2026-11-18T14:05:11Z"
+   },
+   "ev-log-02a5824259b8": {
+    "id": "ev-log-02a5824259b8",
+    "kind": "log_pattern",
+    "source_tool": "search_logs",
+    "collected_by": "telemetry",
+    "service": "inventory-service",
+    "summary": "inventory-service ERROR x37 (first 14:05:52Z, last 14:41:52Z): {\"level\": \"ERROR\", \"service\": \"inventory-service\", \"msg\": \"GET /inventory/sku answered 503: database connection wait exceeded\", \"requestId\": \"req-53d17408\", \"traceId\": \"1-6afdb930-81598548964b206dc93b3301\"}",
+    "data": {
+     "level": "ERROR",
+     "count": 37,
+     "signature": "{\"level\": \"ERROR\", \"service\": \"inventory-service\", \"msg\": \"GET /inventory/sku answered <n>: database connection wait exceeded\", \"requestId\": \"<id>\", \"traceId\": \"<id>\"}",
+     "sample": "{\"level\": \"ERROR\", \"service\": \"inventory-service\", \"msg\": \"GET /inventory/sku answered 503: database connection wait exceeded\", \"requestId\": \"req-53d17408\", \"traceId\": \"1-6afdb930-81598548964b206dc93b3301\"}",
+     "first_seen": "2026-11-18T14:05:52+00:00",
+     "last_seen": "2026-11-18T14:41:52+00:00",
+     "attributes": {
+      "source_ref": "cloudwatch/cw_errors/inventory-service:entry 180"
+     },
+     "total_matched": 180
+    },
+    "citation": null,
+    "relevance": 0.85,
+    "observed_at": "2026-11-18T14:05:52Z"
+   },
+   "ev-chg-38b35f8d875e": {
+    "id": "ev-chg-38b35f8d875e",
+    "kind": "log_pattern",
+    "source_tool": "search_logs",
+    "collected_by": "telemetry",
+    "service": "inventory-service",
+    "summary": "inventory-service possible change event in logs (INFO x1, first 14:02:17Z): {\"level\": \"INFO\", \"service\": \"inventory-service\", \"msg\": \"configuration loaded: db.pool.max_size=8 (previous 40) source=ssm:/shop/prod/inventory/db\", \"requestId\": \"req-003755cd\", \"traceId\": \"1-6afdafe9-624653fc18fe45eb2197e27a\"} (an observation, not a complete change history)",
+    "data": {
+     "level": "INFO",
+     "count": 1,
+     "signature": "{\"level\": \"INFO\", \"service\": \"inventory-service\", \"msg\": \"configuration loaded: db.pool.max_size=<n> (previous <n>) source=ssm:/shop/prod/inventory/db\", \"requestId\": \"<id>\", \"traceId\": \"<id>\"}",
+     "sample": "{\"level\": \"INFO\", \"service\": \"inventory-service\", \"msg\": \"configuration loaded: db.pool.max_size=8 (previous 40) source=ssm:/shop/prod/inventory/db\", \"requestId\": \"req-003755cd\", \"traceId\": \"1-6afdafe9-624653fc18fe45eb2197e27a\"}",
+     "first_seen": "2026-11-18T14:02:17+00:00",
+     "last_seen": "2026-11-18T14:02:17+00:00",
+     "attributes": {
+      "source_ref": "cloudwatch/cw_lifecycle/inventory-service:entry 3"
+     },
+     "change_observation": true
+    },
+    "citation": null,
+    "relevance": 0.75,
+    "observed_at": "2026-11-18T14:02:17Z"
+   },
+   "ev-chg-c537b313aaf5": {
+    "id": "ev-chg-c537b313aaf5",
+    "kind": "log_pattern",
+    "source_tool": "search_logs",
+    "collected_by": "telemetry",
+    "service": "inventory-service",
+    "summary": "inventory-service possible change event in logs (INFO x1, first 14:02:15Z): {\"level\": \"INFO\", \"service\": \"inventory-service\", \"msg\": \"inventory-service 3.8.0 starting (build 9f2c1ab)\", \"requestId\": \"req-41b07ec6\", \"traceId\": \"1-6afdafe7-64bed7d3ebb99be82101068f\"} (an observation, not a complete change history)",
+    "data": {
+     "level": "INFO",
+     "count": 1,
+     "signature": "{\"level\": \"INFO\", \"service\": \"inventory-service\", \"msg\": \"inventory-service <n>.<n> starting (build 9f2c1ab)\", \"requestId\": \"<id>\", \"traceId\": \"<id>\"}",
+     "sample": "{\"level\": \"INFO\", \"service\": \"inventory-service\", \"msg\": \"inventory-service 3.8.0 starting (build 9f2c1ab)\", \"requestId\": \"req-41b07ec6\", \"traceId\": \"1-6afdafe7-64bed7d3ebb99be82101068f\"}",
+     "first_seen": "2026-11-18T14:02:15+00:00",
+     "last_seen": "2026-11-18T14:02:15+00:00",
+     "attributes": {
+      "source_ref": "cloudwatch/cw_lifecycle/inventory-service:entry 2"
+     },
+     "change_observation": true
+    },
+    "citation": null,
+    "relevance": 0.75,
+    "observed_at": "2026-11-18T14:02:15Z"
+   },
+   "ev-log-bd189f9bb3e1": {
+    "id": "ev-log-bd189f9bb3e1",
+    "kind": "log_pattern",
+    "source_tool": "search_logs",
+    "collected_by": "telemetry",
+    "service": "api-gateway",
+    "summary": "api-gateway ERROR x37 (first 14:05:29Z, last 14:41:29Z): ERROR requestId=b37fe062-23d3 upstream checkout-service returned 502 for POST /api/orders",
+    "data": {
+     "level": "ERROR",
+     "count": 37,
+     "signature": "ERROR requestId=<id> upstream checkout-service returned <n> for POST /api/orders",
+     "sample": "ERROR requestId=b37fe062-23d3 upstream checkout-service returned 502 for POST /api/orders",
+     "first_seen": "2026-11-18T14:05:29+00:00",
+     "last_seen": "2026-11-18T14:41:29+00:00",
+     "attributes": {
+      "source_ref": "cloudwatch/cw_errors/api-gateway:entry 37"
+     },
+     "total_matched": 37
+    },
+    "citation": null,
+    "relevance": 0.85,
+    "observed_at": "2026-11-18T14:05:29Z"
+   },
+   "ev-toolerr-7e6083e1a4b0": {
+    "id": "ev-toolerr-7e6083e1a4b0",
+    "kind": "tool_error",
+    "source_tool": "list_service_metrics",
+    "collected_by": "telemetry",
+    "service": "pricing-service",
+    "summary": "Metric catalogue for pricing-service unavailable: not_available: no metrics were collected for pricing-service (no AWS CloudWatch metric query for it succeeded); its metrics are unknown. Metric evidence is missing.",
+    "data": {
+     "tool": "list_service_metrics",
+     "error": "not_available: no metrics were collected for pricing-service (no AWS CloudWatch metric query for it succeeded); its metrics are unknown"
+    },
+    "citation": null,
+    "relevance": 0.7,
+    "observed_at": null
+   },
+   "ev-toolerr-dd5f613eea60": {
+    "id": "ev-toolerr-dd5f613eea60",
+    "kind": "tool_error",
+    "source_tool": "search_logs",
+    "collected_by": "telemetry",
+    "service": "pricing-service",
+    "summary": "Logs for pricing-service could not be retrieved: not_available: no logs were collected for pricing-service (no AWS CloudWatch log query for it succeeded); its logs are unknown. Log evidence for pricing-service is missing.",
+    "data": {
+     "tool": "search_logs",
+     "error": "not_available: no logs were collected for pricing-service (no AWS CloudWatch log query for it succeeded); its logs are unknown"
+    },
+    "citation": null,
+    "relevance": 0.7,
+    "observed_at": null
+   },
+   "ev-deploy-15f14aad1679": {
+    "id": "ev-deploy-15f14aad1679",
+    "kind": "deployment",
+    "source_tool": "list_recent_deployments",
+    "collected_by": "changes",
+    "service": "api-gateway",
+    "summary": "api-gateway application b22d4f6a8c0e (id shop-api-gateway-prod#42, previous a11c2e4f6a8b) finished 09:05:30Z, 299.5 min before anomaly onset; status Succeeded; \"Argo CD shop-api-gateway-prod synced to b22d4f6a8c0e\"; correlation 0.00",
+    "data": {
+     "id": "shop-api-gateway-prod#42",
+     "service": "api-gateway",
+     "kind": "application",
+     "version": "b22d4f6a8c0e",
+     "previous_version": "a11c2e4f6a8b",
+     "started_at": "2026-11-18T09:05:30+00:00",
+     "finished_at": "2026-11-18T09:05:30+00:00",
+     "status": "Succeeded",
+     "author": "automated sync",
+     "change_summary": "Argo CD shop-api-gateway-prod synced to b22d4f6a8c0e",
+     "metadata": {
+      "source_ref": "argocd/argocd_history/api-gateway:event 1",
+      "unspecified_fields": [],
+      "path": "apps/api-gateway/prod",
+      "repository": "https://github.com/acme-shop/deploy-config.git",
+      "started_at": "2026-11-18T09:05:01Z",
+      "application": "shop-api-gateway-prod"
+     },
+     "minutes_before_onset": 299.5,
+     "correlation": 0.0,
+     "shared_terms": [
+      "gateway",
+      "source_ref"
+     ]
+    },
+    "citation": null,
+    "relevance": 0.05,
+    "observed_at": "2026-11-18T09:05:30Z"
+   },
+   "ev-deploy-0487288821db": {
+    "id": "ev-deploy-0487288821db",
+    "kind": "deployment",
+    "source_tool": "list_recent_deployments",
+    "collected_by": "changes",
+    "service": "pricing-service",
+    "summary": "pricing-service application v2.14.0 (id 920001, previous None) finished 13:24:05Z, 40.9 min before anomaly onset; status success; \"acme-shop/pricing-service deployment of v2.14.0 to production: pricing-service 2.14.0: currency rounding fix (#311)\"; correlation 0.20 (shares terms with failures: source_ref)",
+    "data": {
+     "id": "920001",
+     "service": "pricing-service",
+     "kind": "application",
+     "version": "v2.14.0",
+     "previous_version": null,
+     "started_at": "2026-11-18T13:20:12+00:00",
+     "finished_at": "2026-11-18T13:24:05+00:00",
+     "status": "success",
+     "author": "lee-pricing",
+     "change_summary": "acme-shop/pricing-service deployment of v2.14.0 to production: pricing-service 2.14.0: currency rounding fix (#311)",
+     "metadata": {
+      "source_ref": "github/gh_deployments/pricing-service:event 1",
+      "unspecified_fields": [],
+      "sha": "7a1b3c5d7e9f1a2b4c6d8e0f2a4b6c8d0e1f3a5b",
+      "task": "deploy",
+      "repository": "acme-shop/pricing-service",
+      "environment": "production"
+     },
+     "minutes_before_onset": 40.9,
+     "correlation": 0.2023,
+     "shared_terms": [
+      "source_ref"
+     ]
+    },
+    "citation": null,
+    "relevance": 0.2023,
+    "observed_at": "2026-11-18T13:24:05Z"
+   },
+   "ev-deploy-931a4ddcbb47": {
+    "id": "ev-deploy-931a4ddcbb47",
+    "kind": "deployment",
+    "source_tool": "list_recent_deployments",
+    "collected_by": "changes",
+    "service": "inventory-service",
+    "summary": "inventory-service application 9f2c1ab4e7d0 (id 7001, previous None) finished 14:02:31Z, 2.5 min before anomaly onset; status success; \"acme-shop/inventory-service Deploy run #214: Release 3.8.0: move DB pool settings to SSM (#482)\"; correlation 1.00 (shares terms with failures: inventory, pool, source_ref)",
+    "data": {
+     "id": "7001",
+     "service": "inventory-service",
+     "kind": "application",
+     "version": "9f2c1ab4e7d0",
+     "previous_version": null,
+     "started_at": "2026-11-18T13:56:10+00:00",
+     "finished_at": "2026-11-18T14:02:31+00:00",
+     "status": "success",
+     "author": "dana-ops",
+     "change_summary": "acme-shop/inventory-service Deploy run #214: Release 3.8.0: move DB pool settings to SSM (#482)",
+     "metadata": {
+      "source_ref": "github/gh_workflow_runs/inventory-service:event 2",
+      "unspecified_fields": [],
+      "branch": "main",
+      "attempt": 1,
+      "trigger": "push",
+      "workflow": "deploy.yml",
+      "repository": "acme-shop/inventory-service"
+     },
+     "minutes_before_onset": 2.5,
+     "correlation": 1.0,
+     "shared_terms": [
+      "inventory",
+      "pool",
+      "source_ref"
+     ]
+    },
+    "citation": null,
+    "relevance": 1.0,
+    "observed_at": "2026-11-18T14:02:31Z"
+   },
+   "ev-deploy-61e1e51ee26b": {
+    "id": "ev-deploy-61e1e51ee26b",
+    "kind": "deployment",
+    "source_tool": "list_recent_deployments",
+    "collected_by": "changes",
+    "service": "inventory-service",
+    "summary": "inventory-service application v3.8.0 (id 910002, previous v3.7.2) finished 14:02:20Z, 2.7 min before anomaly onset; status success; \"acme-shop/inventory-service deployment of v3.8.0 to production: inventory-service 3.8.0: move DB pool settings to SSM (#482)\"; correlation 1.00 (shares terms with failures: inventory, pool, source_ref)",
+    "data": {
+     "id": "910002",
+     "service": "inventory-service",
+     "kind": "application",
+     "version": "v3.8.0",
+     "previous_version": "v3.7.2",
+     "started_at": "2026-11-18T13:58:40+00:00",
+     "finished_at": "2026-11-18T14:02:20+00:00",
+     "status": "success",
+     "author": "release-bot",
+     "change_summary": "acme-shop/inventory-service deployment of v3.8.0 to production: inventory-service 3.8.0: move DB pool settings to SSM (#482)",
+     "metadata": {
+      "source_ref": "github/gh_deployments/inventory-service:event 2",
+      "unspecified_fields": [],
+      "sha": "9f2c1ab4e7d03c5b8a6f1e2d4c9b7a0e3f5d8c21",
+      "task": "deploy",
+      "repository": "acme-shop/inventory-service",
+      "environment": "production"
+     },
+     "minutes_before_onset": 2.7,
+     "correlation": 1.0,
+     "shared_terms": [
+      "inventory",
+      "pool",
+      "source_ref"
+     ]
+    },
+    "citation": null,
+    "relevance": 1.0,
+    "observed_at": "2026-11-18T14:02:20Z"
+   },
+   "ev-kb-18d5cf900f61": {
+    "id": "ev-kb-18d5cf900f61",
+    "kind": "knowledge",
+    "source_tool": "search_runbooks",
+    "collected_by": "knowledge",
+    "service": null,
+    "summary": "[Northwind Pay Error Code Catalogue > Northwind Pay Error Code Catalogue > LEDGER_POOL_TIMEOUT] - http status: 503\n- service: ledger-service\n- meaning: No database connection available within 5 s.\n- first steps: See connection pool exhaustion runbook.",
+    "data": {
+     "rank": 1,
+     "score": 0.032522,
+     "query_id": "f2166c3f-5e77-49d6-a436-3b9d2770dea7",
+     "doc_type": "error_catalog",
+     "doc_status": "current",
+     "vector_rank": 2,
+     "keyword_rank": 1
+    },
+    "citation": {
+     "document_id": "1301a4c7-8451-5466-8e8e-4aef500c63cf",
+     "chunk_id": "18d5cf90-0f61-5089-85b1-e28684dc150b",
+     "source_uri": "errors/error-codes.json",
+     "title": "Northwind Pay Error Code Catalogue",
+     "heading_path": "Northwind Pay Error Code Catalogue > LEDGER_POOL_TIMEOUT",
+     "document_version": 1,
+     "passage": "- http status: 503\n- service: ledger-service\n- meaning: No database connection available within 5 s.\n- first steps: See connection pool exhaustion runbook.",
+     "passage_sha256": "ff68b5ce4c8bbec96f79b0b4e9a00a9cac099c990c90bbdee45cba2db1fc9a88",
+     "lifecycle_status": "current",
+     "retrieved_at": "2026-12-10T03:12:54.272800Z"
+    },
+    "relevance": 0.7,
+    "observed_at": null
+   },
+   "ev-kb-5e62c66eb125": {
+    "id": "ev-kb-5e62c66eb125",
+    "kind": "knowledge",
+    "source_tool": "search_runbooks",
+    "collected_by": "knowledge",
+    "service": null,
+    "summary": "[Runbook: Database Connection Pool Exhaustion > Runbook: Database Connection Pool Exhaustion] Symptoms: p95 latency on ledger-service rises sharply, transaction-api latency follows, logs show\n`PoolTimeout: couldn't get a connection after 5.00 sec`, and `db_pool_in_use` sits at\n`db_pool_max`. Error rate rises later, as timeouts start.",
+    "data": {
+     "rank": 2,
+     "score": 0.031778,
+     "query_id": "f2166c3f-5e77-49d6-a436-3b9d2770dea7",
+     "doc_type": "runbook",
+     "doc_status": "current",
+     "vector_rank": 1,
+     "keyword_rank": 5
+    },
+    "citation": {
+     "document_id": "aeed5fab-9f0f-5a36-9bb3-c09f492ea631",
+     "chunk_id": "5e62c66e-b125-5a88-b914-61c7ef11c2c6",
+     "source_uri": "runbooks/db-connection-pool-exhaustion.md",
+     "title": "Runbook: Database Connection Pool Exhaustion",
+     "heading_path": "Runbook: Database Connection Pool Exhaustion",
+     "document_version": 1,
+     "passage": "Symptoms: p95 latency on ledger-service rises sharply, transaction-api latency follows, logs show\n`PoolTimeout: couldn't get a connection after 5.00 sec`, and `db_pool_in_use` sits at\n`db_pool_max`. Error rate rises later, as timeouts start.",
+     "passage_sha256": "455a0d102e6e9cb9688651650de099a134398a6e32815b6c21713cd91cf8f2d2",
+     "lifecycle_status": "current",
+     "retrieved_at": "2026-12-10T03:12:54.272800Z"
+    },
+    "relevance": 0.6,
+    "observed_at": null
+   },
+   "ev-kb-1418aec9df9d": {
+    "id": "ev-kb-1418aec9df9d",
+    "kind": "knowledge",
+    "source_tool": "search_runbooks",
+    "collected_by": "knowledge",
+    "service": null,
+    "summary": "[Runbook: Database Connection Pool Exhaustion > Runbook: Database Connection Pool Exhaustion > Capacity check before any pool change] Never change a pool size without checking the datastore:\n\n`replicas \u00d7 pool_max_per_replica + all other clients \u2264 90% of (max_connections \u2212 reserved)`\n\nIf ledger-db is already near capacity, a larger pool only moves the bottleneck into the database and\ncan exhaust `max_connections` for every client (including admin access). Treat a pool increase as a\nshort-lived containment step, never as the fix.",
+    "data": {
+     "rank": 3,
+     "score": 0.030159,
+     "query_id": "f2166c3f-5e77-49d6-a436-3b9d2770dea7",
+     "doc_type": "runbook",
+     "doc_status": "current",
+     "vector_rank": 10,
+     "keyword_rank": 3
+    },
+    "citation": {
+     "document_id": "aeed5fab-9f0f-5a36-9bb3-c09f492ea631",
+     "chunk_id": "1418aec9-df9d-5b55-9552-a204c764078a",
+     "source_uri": "runbooks/db-connection-pool-exhaustion.md",
+     "title": "Runbook: Database Connection Pool Exhaustion",
+     "heading_path": "Runbook: Database Connection Pool Exhaustion > Capacity check before any pool change",
+     "document_version": 1,
+     "passage": "Never change a pool size without checking the datastore:\n\n`replicas \u00d7 pool_max_per_replica + all other clients \u2264 90% of (max_connections \u2212 reserved)`\n\nIf ledger-db is already near capacity, a larger pool only moves the bottleneck into the database and\ncan exhaust `max_connections` for every client (including admin access). Treat a pool increase as a\nshort-lived containment step, never as the fix.",
+     "passage_sha256": "82e58e4d2339eeba860e8e7c35a7da65c048592057acd04a1c9c7f78bbd84fe5",
+     "lifecycle_status": "current",
+     "retrieved_at": "2026-12-10T03:12:54.272800Z"
+    },
+    "relevance": 0.5,
+    "observed_at": null
+   },
+   "ev-kb-1d097e10d20f": {
+    "id": "ev-kb-1d097e10d20f",
+    "kind": "knowledge",
+    "source_tool": "search_runbooks",
+    "collected_by": "knowledge",
+    "service": null,
+    "summary": "[Runbook: Database Connection Pool Exhaustion > Runbook: Database Connection Pool Exhaustion > Mitigation] 1. Identify long-running queries (datastore status / `pg_stat_activity`).\n2. Revert the change that introduced them, or disable the feature flag.\n3. Only if capacity allows, raise the pool within the bound above, and plan to revert it.\n4. Restarting ledger-service clears stuck connections but only buys time.",
+    "data": {
+     "rank": 4,
+     "score": 0.030159,
+     "query_id": "f2166c3f-5e77-49d6-a436-3b9d2770dea7",
+     "doc_type": "runbook",
+     "doc_status": "current",
+     "vector_rank": 3,
+     "keyword_rank": 10
+    },
+    "citation": {
+     "document_id": "aeed5fab-9f0f-5a36-9bb3-c09f492ea631",
+     "chunk_id": "1d097e10-d20f-538e-ad0b-d183d557550e",
+     "source_uri": "runbooks/db-connection-pool-exhaustion.md",
+     "title": "Runbook: Database Connection Pool Exhaustion",
+     "heading_path": "Runbook: Database Connection Pool Exhaustion > Mitigation",
+     "document_version": 1,
+     "passage": "1. Identify long-running queries (datastore status / `pg_stat_activity`).\n2. Revert the change that introduced them, or disable the feature flag.\n3. Only if capacity allows, raise the pool within the bound above, and plan to revert it.\n4. Restarting ledger-service clears stuck connections but only buys time.",
+     "passage_sha256": "92382e7182c0b84068fd102a38472c5895d6e7686bb3c33148be29c5eac16643",
+     "lifecycle_status": "current",
+     "retrieved_at": "2026-12-10T03:12:54.272800Z"
+    },
+    "relevance": 0.4,
+    "observed_at": null
+   },
+   "ev-kb-5a97f5f885b0": {
+    "id": "ev-kb-5a97f5f885b0",
+    "kind": "knowledge",
+    "source_tool": "search_runbooks",
+    "collected_by": "knowledge",
+    "service": null,
+    "summary": "[Ledger Service Design > Ledger Service Design > Connection pooling] ledger-service uses a pool of 40 connections per replica (`LEDGER_DB_POOL_MAX`). Pool exhaustion\nshows up as `PoolTimeout: couldn't get a connection after 5.00 sec` and rising p95 latency rather\nthan immediate errors.",
+    "data": {
+     "rank": 5,
+     "score": 0.030118,
+     "query_id": "f2166c3f-5e77-49d6-a436-3b9d2770dea7",
+     "doc_type": "architecture",
+     "doc_status": "current",
+     "vector_rank": 4,
+     "keyword_rank": 9
+    },
+    "citation": {
+     "document_id": "5602da05-8829-5da0-9908-172377bdfaaf",
+     "chunk_id": "5a97f5f8-85b0-524e-bb1d-d580d960ced9",
+     "source_uri": "architecture/ledger-service.md",
+     "title": "Ledger Service Design",
+     "heading_path": "Ledger Service Design > Connection pooling",
+     "document_version": 1,
+     "passage": "ledger-service uses a pool of 40 connections per replica (`LEDGER_DB_POOL_MAX`). Pool exhaustion\nshows up as `PoolTimeout: couldn't get a connection after 5.00 sec` and rising p95 latency rather\nthan immediate errors.",
+     "passage_sha256": "43fe2dc5e7418349f562e81842db44b5f33147efa71fdcec5e9a202c1399480a",
+     "lifecycle_status": "current",
+     "retrieved_at": "2026-12-10T03:12:54.272800Z"
+    },
+    "relevance": 0.3,
+    "observed_at": null
+   },
+   "ev-kb-57a4f323f624": {
+    "id": "ev-kb-57a4f323f624",
+    "kind": "knowledge",
+    "source_tool": "search_runbooks",
+    "collected_by": "knowledge",
+    "service": null,
+    "summary": "[Runbook: Database Connection Pool Exhaustion > Runbook: Database Connection Pool Exhaustion > Common causes] - A slow query holding connections (missing index after a data growth step).\n- Long transactions or idle-in-transaction sessions.\n- Traffic increase without pool or replica scaling.",
+    "data": {
+     "rank": 2,
+     "score": 0.031778,
+     "query_id": "f2166c3f-5e77-49d6-a436-3b9d2770dea7",
+     "doc_type": "runbook",
+     "doc_status": "current",
+     "vector_rank": null,
+     "keyword_rank": null,
+     "expanded_from": "5e62c66e-b125-5a88-b914-61c7ef11c2c6",
+     "section_role": "causes"
+    },
+    "citation": {
+     "document_id": "aeed5fab-9f0f-5a36-9bb3-c09f492ea631",
+     "chunk_id": "57a4f323-f624-5c2b-9779-daa224267a56",
+     "source_uri": "runbooks/db-connection-pool-exhaustion.md",
+     "title": "Runbook: Database Connection Pool Exhaustion",
+     "heading_path": "Runbook: Database Connection Pool Exhaustion > Common causes",
+     "document_version": 1,
+     "passage": "- A slow query holding connections (missing index after a data growth step).\n- Long transactions or idle-in-transaction sessions.\n- Traffic increase without pool or replica scaling.",
+     "passage_sha256": "f9a86db9a1ded2b8ba9dceb666b423877aeca96e132fd77c7a0f231faebc91e2",
+     "lifecycle_status": "current",
+     "retrieved_at": "2026-12-10T03:12:54.272800Z"
+    },
+    "relevance": 0.55,
+    "observed_at": null
+   },
+   "ev-kb-5952a88ad35f": {
+    "id": "ev-kb-5952a88ad35f",
+    "kind": "knowledge",
+    "source_tool": "search_runbooks",
+    "collected_by": "knowledge",
+    "service": null,
+    "summary": "[Runbook: Database Connection Pool Exhaustion > Runbook: Database Connection Pool Exhaustion > Pool exhaustion is usually a symptom] A saturated pool means connections are *held too long*, not that there are too few. Look for what\nholds them: long-running or sequential-scan queries, a new endpoint, a missing index, lock waits.\nIf a recent deployment introduced the slow query, **revert that deployment** \u2014 this removes the cause.",
+    "data": {
+     "rank": 2,
+     "score": 0.031778,
+     "query_id": "f2166c3f-5e77-49d6-a436-3b9d2770dea7",
+     "doc_type": "runbook",
+     "doc_status": "current",
+     "vector_rank": null,
+     "keyword_rank": null,
+     "expanded_from": "5e62c66e-b125-5a88-b914-61c7ef11c2c6",
+     "section_role": "remediation"
+    },
+    "citation": {
+     "document_id": "aeed5fab-9f0f-5a36-9bb3-c09f492ea631",
+     "chunk_id": "5952a88a-d35f-515b-b6fb-3fc308527830",
+     "source_uri": "runbooks/db-connection-pool-exhaustion.md",
+     "title": "Runbook: Database Connection Pool Exhaustion",
+     "heading_path": "Runbook: Database Connection Pool Exhaustion > Pool exhaustion is usually a symptom",
+     "document_version": 1,
+     "passage": "A saturated pool means connections are *held too long*, not that there are too few. Look for what\nholds them: long-running or sequential-scan queries, a new endpoint, a missing index, lock waits.\nIf a recent deployment introduced the slow query, **revert that deployment** \u2014 this removes the cause.",
+     "passage_sha256": "2b1775ca68dccaaf73e9f5ea41eefac92a821c1004fd57d69d44aa86aef6932e",
+     "lifecycle_status": "current",
+     "retrieved_at": "2026-12-10T03:12:54.272800Z"
+    },
+    "relevance": 0.55,
+    "observed_at": null
+   },
+   "ev-kb-6b6d2f1c6819": {
+    "id": "ev-kb-6b6d2f1c6819",
+    "kind": "historical_incident",
+    "source_tool": "get_historical_incidents",
+    "collected_by": "knowledge",
+    "service": null,
+    "summary": "[Postmortem PM-2026-004: Ledger latency from connection pool exhaustion > Postmortem PM-2026-004: Ledger latency from connection pool exhaustion > Root cause] A new merchant-statement endpoint issued a sequential scan per request, holding connections ~3 s.",
+    "data": {
+     "rank": 1,
+     "score": 0.032258,
+     "query_id": "b00e5957-0c73-4917-a50c-a7b6317d7002",
+     "doc_type": "incident_report",
+     "doc_status": "current",
+     "vector_rank": 2,
+     "keyword_rank": 2
+    },
+    "citation": {
+     "document_id": "88462332-9cf6-54d9-abce-f85004ac930a",
+     "chunk_id": "6b6d2f1c-6819-5ce1-b367-d3a06166efe7",
+     "source_uri": "incidents/2026-02-03-connection-pool-exhaustion.md",
+     "title": "Postmortem PM-2026-004: Ledger latency from connection pool exhaustion",
+     "heading_path": "Postmortem PM-2026-004: Ledger latency from connection pool exhaustion > Root cause",
+     "document_version": 1,
+     "passage": "A new merchant-statement endpoint issued a sequential scan per request, holding connections ~3 s.",
+     "passage_sha256": "b91ce508d6c2ce5db9db7eb3cc7adefa3ba1bdb83921ac250cac6906e2e853bf",
+     "lifecycle_status": "current",
+     "retrieved_at": "2026-12-10T03:12:54.272800Z"
+    },
+    "relevance": 0.7,
+    "observed_at": null
+   },
+   "ev-kb-040f9cd36425": {
+    "id": "ev-kb-040f9cd36425",
+    "kind": "historical_incident",
+    "source_tool": "get_historical_incidents",
+    "collected_by": "knowledge",
+    "service": null,
+    "summary": "[Postmortem PM-2026-004: Ledger latency from connection pool exhaustion > Postmortem PM-2026-004: Ledger latency from connection pool exhaustion > Summary] transaction-api p95 latency rose from 180 ms to 4.2 s for 48 minutes. ledger-service connection\npools were saturated by a reporting query missing an index on `ledger_entries(account_id, created_at)`.",
+    "data": {
+     "rank": 2,
+     "score": 0.032018,
+     "query_id": "b00e5957-0c73-4917-a50c-a7b6317d7002",
+     "doc_type": "incident_report",
+     "doc_status": "current",
+     "vector_rank": 4,
+     "keyword_rank": 1
+    },
+    "citation": {
+     "document_id": "88462332-9cf6-54d9-abce-f85004ac930a",
+     "chunk_id": "040f9cd3-6425-52cf-86bd-4685537b2a4f",
+     "source_uri": "incidents/2026-02-03-connection-pool-exhaustion.md",
+     "title": "Postmortem PM-2026-004: Ledger latency from connection pool exhaustion",
+     "heading_path": "Postmortem PM-2026-004: Ledger latency from connection pool exhaustion > Summary",
+     "document_version": 1,
+     "passage": "transaction-api p95 latency rose from 180 ms to 4.2 s for 48 minutes. ledger-service connection\npools were saturated by a reporting query missing an index on `ledger_entries(account_id, created_at)`.",
+     "passage_sha256": "d6f42644ef08d4d4d19b134cd49be5c7ba9985625eea68699ad38046167b05d9",
+     "lifecycle_status": "current",
+     "retrieved_at": "2026-12-10T03:12:54.272800Z"
+    },
+    "relevance": 0.6,
+    "observed_at": null
+   },
+   "ev-kb-f41bd15b9236": {
+    "id": "ev-kb-f41bd15b9236",
+    "kind": "historical_incident",
+    "source_tool": "get_historical_incidents",
+    "collected_by": "knowledge",
+    "service": null,
+    "summary": "[Postmortem PM-2026-004: Ledger latency from connection pool exhaustion > Postmortem PM-2026-004: Ledger latency from connection pool exhaustion > Lessons] Latency rose 20 minutes before errors did; `PoolTimeout` logs were the earliest clear signal.",
+    "data": {
+     "rank": 3,
+     "score": 0.032018,
+     "query_id": "b00e5957-0c73-4917-a50c-a7b6317d7002",
+     "doc_type": "incident_report",
+     "doc_status": "current",
+     "vector_rank": 1,
+     "keyword_rank": 4
+    },
+    "citation": {
+     "document_id": "88462332-9cf6-54d9-abce-f85004ac930a",
+     "chunk_id": "f41bd15b-9236-5fa2-9e21-f90d3ac0924a",
+     "source_uri": "incidents/2026-02-03-connection-pool-exhaustion.md",
+     "title": "Postmortem PM-2026-004: Ledger latency from connection pool exhaustion",
+     "heading_path": "Postmortem PM-2026-004: Ledger latency from connection pool exhaustion > Lessons",
+     "document_version": 1,
+     "passage": "Latency rose 20 minutes before errors did; `PoolTimeout` logs were the earliest clear signal.",
+     "passage_sha256": "d010a925b1abbcaecf94d1f233132a6b6fa7814aa421b663d6018947bb90960c",
+     "lifecycle_status": "current",
+     "retrieved_at": "2026-12-10T03:12:54.272800Z"
+    },
+    "relevance": 0.5,
+    "observed_at": null
+   }
+  },
+  "outcome": {
+   "read_only": true,
+   "suggested_steps": 0,
+   "code": "analysis_complete",
+   "summary": "Read-only analysis of a connected-telemetry snapshot: nothing was executed and recovery was not verified.",
+   "escalate": false,
+   "escalate_to": null,
+   "reason": "The root cause is a deployment within our control (inventory-service) that can be reverted.",
+   "actions_executed": 0,
+   "steps_planned": 0,
+   "impact": "unknown"
+  },
+  "report_markdown": "# RCA: INC-20261210-0028 \u2014 Checkout failing with 502s\n\n> **Connected telemetry \u2014 read-only analysis.** Findings come only from a snapshot of AWS CloudWatch telemetry (logs, metrics) queried for the incident window, with GitHub and Argo CD change history over a look-back before it (taken 2026-12-10 03:12:50Z). No action was executed through AWS CloudWatch or GitHub or Argo CD or anywhere else and recovery was not verified; the historical data does not show the current state.\n\n- **Outcome:** `analysis_complete` \u2014 Read-only analysis of a connected-telemetry snapshot: nothing was executed and recovery was not verified.  \n- **Service:** checkout-service  \n- **Severity:** SEV2  \n- **Detected:** 2026-11-18 14:12:00Z  \n- **Anomaly onset:** 2026-11-18 14:05:00Z  \n- **Investigation status:** completed  \n- **Affected services (declared):** checkout-service, inventory-service, api-gateway, pricing-service  \n- **Root-cause category (RCA):** deployment_regression  \n- **Initial triage (alert only):** unknown (llm)\n\n## How to read this report\n\n- **Observed facts:** the timeline and the evidence lines, each with its source reference in the collected telemetry snapshot.\n- **Evidence-supported hypotheses:** the summary and the ranked hypotheses are the model's explanations of those facts; confidence is the model's own, uncalibrated estimate.\n- **Verified causal conclusions:** none. A read-only analysis cannot verify a cause or a recovery; nothing was executed.\n- **Unknown or unavailable:** listed under *Evidence coverage* and the next investigation steps; missing evidence is never treated as evidence of absence.\n\n## Summary\n\n_Written by the model; the notes below it are deterministic checks of its wording._\n\nThe incident was caused by a deployment to inventory-service that reduced its database connection pool size from 40 to 8, leading to pool exhaustion and cascading failures.\n\n> \u26a0 The summary states a cause as established ('was caused by'). No causal conclusion was independently verified in this read-only analysis: the ranked hypotheses below are evidence-supported explanations with uncalibrated model-estimated confidence.\n\nImpact at the end of the collected snapshot window (2026-11-18 15:30:00Z): **unknown** \u2014 metric catalogue for checkout-service unavailable; core metrics not fully observed on checkout-service (observed [] of []); checkout-service health status is not observed. This is not the current live state, which this analysis did not observe.\n\n## Ranked hypotheses\n\n_Confidence values are the model's own estimates, not calibrated probabilities: even 100% means the model found no competing explanation in the evidence, not that the cause is statistically established._\n\n### 1. Deployment of inventory-service v3.8.0 changed the DB pool configuration to a smaller size (8), causing connection saturation and timeouts. \u2014 model-estimated confidence 95%\n\n*Category:* `deployment_regression`\n\nThe deployment ev-deploy-61e1e51ee26b (and ev-deploy-931a4ddcbb47) for inventory-service changed the DB pool max_size from 40 to 8. This directly correlates with the error logs showing 'timeout acquiring connection from pool after 2000 ms (pool max_size=8, waiting=37)' and the metric anomaly ev-metric-ea2754fedb48 where db_pool_wait_ms spiked.\n\nSupporting evidence:\n- `ev-deploy-61e1e51ee26b` \u2014 inventory-service application v3.8.0 (id 910002, previous v3.7.2) finished 14:02:20Z, 2.7 min before anomaly onset; status success; \"acme-shop/inventory-service deployment of v3.8.0 to production: inventory-service 3.8.\u2026 _(source: github/gh_deployments/inventory-service:event 2)_\n- `ev-deploy-931a4ddcbb47` \u2014 inventory-service application 9f2c1ab4e7d0 (id 7001, previous None) finished 14:02:31Z, 2.5 min before anomaly onset; status success; \"acme-shop/inventory-service Deploy run #214: Release 3.8.0: move DB pool settings to\u2026 _(source: github/gh_workflow_runs/inventory-service:event 2)_\n- `ev-metric-ea2754fedb48` \u2014 inventory-service db_pool_wait_ms rose from baseline 5 Milliseconds to 1987 Milliseconds starting 14:05:00Z; currently 1878 Milliseconds _(source: cloudwatch/custom_metrics/inventory-service (73 record(s)))_\n- `ev-log-02a5824259b8` \u2014 inventory-service ERROR x37 (first 14:05:52Z, last 14:41:52Z): {\"level\": \"ERROR\", \"service\": \"inventory-service\", \"msg\": \"GET /inventory/sku answered 503: database connection wait exceeded\", \"requestId\": \"req-53d17408\",\u2026 _(source: cloudwatch/cw_errors/inventory-service:entry 180)_\n- `ev-log-7f9e715c3baf` \u2014 inventory-service ERROR x143 (first 14:05:11Z, last 14:41:29Z): {\"level\": \"ERROR\", \"service\": \"inventory-service\", \"msg\": \"timeout acquiring connection from pool after 2000 ms (pool max_size=8, waiting=37)\", \"requestId\"\u2026 _(source: cloudwatch/cw_errors/inventory-service:entry 179)_\n- `ev-chg-38b35f8d875e` \u2014 inventory-service possible change event in logs (INFO x1, first 14:02:17Z): {\"level\": \"INFO\", \"service\": \"inventory-service\", \"msg\": \"configuration loaded: db.pool.max_size=8 (previous 40) source=ssm:/shop/prod/inventor\u2026 _(source: cloudwatch/cw_lifecycle/inventory-service:entry 3)_\n\n### 2. The deployment of pricing-service v2.14.0 is a weak suspect due to low correlation (0.2) and timing far before onset. \u2014 model-estimated confidence 20%\n\n*Category:* `deployment_regression`\n\nDeployment ev-deploy-0487288821db for pricing-service occurred 40.9 minutes before onset with a correlation of 0.2, which is below the credible threshold of 0.3.\n\nSupporting evidence:\n- `ev-deploy-0487288821db` \u2014 pricing-service application v2.14.0 (id 920001, previous None) finished 13:24:05Z, 40.9 min before anomaly onset; status success; \"acme-shop/pricing-service deployment of v2.14.0 to production: pricing-service 2.14.0: c\u2026 _(source: github/gh_deployments/pricing-service:event 1)_\n\n### 3. The deployment of api-gateway is not a suspect as it occurred nearly 5 hours before onset with zero correlation. \u2014 model-estimated confidence 0%\n\n*Category:* `deployment_regression`\n\nDeployment ev-deploy-15f14aad1679 for api-gateway occurred 299.5 minutes before onset with a correlation of 0.0.\n\nSupporting evidence:\n- `ev-deploy-15f14aad1679` \u2014 api-gateway application b22d4f6a8c0e (id shop-api-gateway-prod#42, previous a11c2e4f6a8b) finished 09:05:30Z, 299.5 min before anomaly onset; status Succeeded; \"Argo CD shop-api-gateway-prod synced to b22d4f6a8c0e\"; cor\u2026 _(source: argocd/argocd_history/api-gateway:event 1)_\n\n## Timeline\n\n| Time (UTC) | Event |\n|---|---|\n| 2026-11-18 13:24:05Z | pricing-service application v2.14.0 (id 920001, previous None) finished 13:24:05Z, 40.9 min before anomaly onset; status success; \"acme-shop/pricing-service dep |\n| 2026-11-18 14:02:20Z | inventory-service application v3.8.0 (id 910002, previous v3.7.2) finished 14:02:20Z, 2.7 min before anomaly onset; status success; \"acme-shop/inventory-service |\n| 2026-11-18 14:02:31Z | inventory-service application 9f2c1ab4e7d0 (id 7001, previous None) finished 14:02:31Z, 2.5 min before anomaly onset; status success; \"acme-shop/inventory-servi |\n| 2026-11-18 14:05:00Z | inventory-service db_pool_wait_ms rose from baseline 5 Milliseconds to 1987 Milliseconds starting 14:05:00Z; currently 1878 Milliseconds |\n| 2026-11-18 14:05:11Z | first error on inventory-service: {\"level\": \"ERROR\", \"service\": \"inventory-service\", \"msg\": \"timeout acquiring connection from pool after 2000 ms (pool ma |\n| 2026-11-18 14:05:24Z | first error on checkout-service: ERROR inventory-service call failed: HTTP 503 after 2512ms (reserve-stock) |\n| 2026-11-18 14:05:29Z | first error on api-gateway: ERROR requestId=b37fe062-23d3 upstream checkout-service returned 502 for POST /api/orders |\n| 2026-11-18 14:05:52Z | first error on inventory-service: {\"level\": \"ERROR\", \"service\": \"inventory-service\", \"msg\": \"GET /inventory/sku answered 503: database connection wait exc |\n| 2026-11-18 14:06:33Z | first error on checkout-service: ERROR traceId=1-6afdb884-c4799a7c9dce4fddeea5f8e3 upstream timeout calling inventory-service: timed out after 2500ms |\n| 2026-11-18 14:12:00Z | alert fired / incident detected |\n\n## Suggested remediation (not executed)\n\n- No remediation step was supported well enough by the connected telemetry to suggest.\n- Not suggested: model proposal `rollback_deployment` (insufficient_evidence): ambiguous: 910002 (1.00) is not clearly more correlated than 7001 (1.00); evidence must discriminate before reverting\n\n## Recommended next investigation steps\n\n- Confirmation of the exact database schema or query patterns introduced by v3.8.0 to understand if a slow query is also present, though the pool size reduction alone explains the immediate failure.\n- Current state of the database connection pool utilization and active connections to verify saturation.\n- Map the load balancer target group, ECS service, Lambda function or custom metrics of checkout-service in CLOUDWATCH_RESOURCES_FILE and select their templates; without metrics impact cannot be established.\n- Review the 4 deployment record(s) collected from GitHub and Argo CD against the anomaly onset: a change close to it is a suspect, not a proven cause. Configuration changed without a deployment, and services without readable change history, were not covered; check those in your configuration systems.\n- Open the cited log events in CloudWatch Logs Insights (the report lists each query's log groups and query ID; events carry their @ptr): the snapshot holds a bounded set of matching events.\n- Check the current health of checkout-service in CloudWatch: this analysis used a historical snapshot, not live state.\n\n## Evidence coverage\n\n| State | Evidence |\n|---|---|\n| Observed events | `ev-chg-c537b313aaf5` inventory-service 14:02Z: inventory-service 3.8.0 starting (build 9f2c1ab) _(source: cloudwatch/cw_lifecycle/inventory-service:entry 2)_; `ev-chg-38b35f8d875e` inventory-service 14:02Z: configuration loaded: db.pool.max_size=8 (previous 40) source=ssm:/shop/prod/inventory/db _(source: cloudwatch/cw_lifecycle/inventory-service:entry 3)_ (log indicators of a possible change: not a verified deployment history and not proof of cause) |\n| Change history | collected from GitHub and Argo CD for api-gateway, checkout-service, inventory-service, pricing-service: 4 change record(s): `ev-deploy-15f14aad1679` api-gateway application b22d4f6a8c0e (id shop-api-gateway-prod#42, previous a11c2e4f6a8b) finished 09:05:30Z,\u2026; `ev-deploy-0487288821db` pricing-service application v2.14.0 (id 920001, previous None) finished 13:24:05Z, 40.9 min before anomaly on\u2026; `ev-deploy-61e1e51ee26b` inventory-service application v3.8.0 (id 910002, previous v3.7.2) finished 14:02:20Z, 2.7 min before anomaly \u2026; `ev-deploy-931a4ddcbb47` inventory-service application 9f2c1ab4e7d0 (id 7001, previous None) finished 14:02:31Z, 2.5 min before anomal\u2026 (recorded changes, not proof of cause; changes made outside these sources are not covered) |\n| Contradicting evidence | none cited by the model |\n| Searched, nothing found | `cloudwatch/cw_lifecycle/checkout-service`, `cloudwatch/cw_lifecycle/api-gateway`, `github/gh_deployments/checkout-service` (CloudWatch: only the approved log groups and mapped resources were searched) (change history: only the mapped repositories, environments and applications were searched) |\n| Not collected / unavailable | configuration-change records (only deployments, deployment workflow runs and syncs were collected): configuration changed without a deployment is **unknown**; query `cloudwatch/cw_errors/pricing-service` failed; query `cloudwatch/cw_lifecycle/pricing-service` failed; `cloudwatch/alb_target_5xx/checkout-service` was not queried (no mapped CloudWatch resource); `cloudwatch/alb_target_5xx/pricing-service` was not queried (no mapped CloudWatch resource); `cloudwatch/custom_metrics/checkout-service` was not queried (no mapped CloudWatch resource); `cloudwatch/custom_metrics/api-gateway` was not queried (no mapped CloudWatch resource); `cloudwatch/custom_metrics/pricing-service` was not queried (no mapped CloudWatch resource); 7 change-history queries not sent (no mapping in CHANGE_SOURCES_FILE): `github/gh_deployments/api-gateway`, `github/gh_workflow_runs/checkout-service`, `github/gh_workflow_runs/api-gateway`, `github/gh_workflow_runs/pricing-service`, `argocd/argocd_history/checkout-service`, `argocd/argocd_history/inventory-service` \u2026; Metric catalogue for checkout-service unavailable: not_available: no metrics were collected for checkout-service (no AWS CloudWatch metric \u2026; Metric catalogue for pricing-service unavailable: not_available: no metrics were collected for pricing-service (no AWS CloudWatch metric qu\u2026; Logs for pricing-service could not be retrieved: not_available: no logs were collected for pricing-service (no AWS CloudWatch log query for\u2026 |\n\n## Telemetry queries (provenance)\n\nEvidence citations of the form `<connector>/<template>/<service>:entry|point|span|event N` refer to these queries.\n\n| Query | Source | Window (UTC) | Result | Query text |\n|---|---|---|---|---|\n| `cloudwatch/cw_errors/checkout-service` | AWS CloudWatch (us-east-1, log, /ecs/shop-prod/checkout-service, query 70f040cd-4254-4bbd-a564-812422e3610b) | 2026-11-18 13:30:00Z to 2026-11-18 15:30:00Z | ok, 61 record(s) | `fields @timestamp, @message, @logStream, @log, @requestId, requestId, request_id, traceId, trace_id, correlationId, correlation_id / filter @message like /(?i)\u2026` |\n| `cloudwatch/cw_errors/inventory-service` | AWS CloudWatch (us-east-1, log, /ecs/shop-prod/inventory-service, query 4f2d2cba-e9ed-4302-a06a-bf2302966609) | 2026-11-18 13:30:00Z to 2026-11-18 15:30:00Z | ok, 223 record(s) | `fields @timestamp, @message, @logStream, @log, @requestId, requestId, request_id, traceId, trace_id, correlationId, correlation_id / filter @message like /(?i)\u2026` |\n| `cloudwatch/cw_errors/api-gateway` | AWS CloudWatch (us-east-1, log, /ecs/shop-prod/api-gateway, query efb0996f-1043-476d-8e48-1734c77eab89) | 2026-11-18 13:30:00Z to 2026-11-18 15:30:00Z | ok, 46 record(s) | `fields @timestamp, @message, @logStream, @log, @requestId, requestId, request_id, traceId, trace_id, correlationId, correlation_id / filter @message like /(?i)\u2026` |\n| `cloudwatch/cw_errors/pricing-service` | AWS CloudWatch (us-east-1, log, /ecs/shop-prod/pricing-service) | 2026-11-18 13:30:00Z to 2026-11-18 15:30:00Z | error, 0 record(s) | `fields @timestamp, @message, @logStream, @log, @requestId, requestId, request_id, traceId, trace_id, correlationId, correlation_id / filter @message like /(?i)\u2026` |\n| `cloudwatch/cw_lifecycle/checkout-service` | AWS CloudWatch (us-east-1, log, /ecs/shop-prod/checkout-service, query 0403e796-a6db-4370-b86a-58d4abf804a3) | 2026-11-18 13:30:00Z to 2026-11-18 15:30:00Z | empty, 0 record(s) | `fields @timestamp, @message, @logStream, @log, @requestId, requestId, request_id, traceId, trace_id, correlationId, correlation_id / filter @message like /(?i)\u2026` |\n| `cloudwatch/cw_lifecycle/inventory-service` | AWS CloudWatch (us-east-1, log, /ecs/shop-prod/inventory-service, query 046387bf-7117-4f69-8b5a-a05d3f213053) | 2026-11-18 13:30:00Z to 2026-11-18 15:30:00Z | ok, 5 record(s) | `fields @timestamp, @message, @logStream, @log, @requestId, requestId, request_id, traceId, trace_id, correlationId, correlation_id / filter @message like /(?i)\u2026` |\n| `cloudwatch/cw_lifecycle/api-gateway` | AWS CloudWatch (us-east-1, log, /ecs/shop-prod/api-gateway, query 9e614972-e988-48ef-82f9-88a05c36e9fb) | 2026-11-18 13:30:00Z to 2026-11-18 15:30:00Z | empty, 0 record(s) | `fields @timestamp, @message, @logStream, @log, @requestId, requestId, request_id, traceId, trace_id, correlationId, correlation_id / filter @message like /(?i)\u2026` |\n| `cloudwatch/cw_lifecycle/pricing-service` | AWS CloudWatch (us-east-1, log, /ecs/shop-prod/pricing-service) | 2026-11-18 13:30:00Z to 2026-11-18 15:30:00Z | error, 0 record(s) | `fields @timestamp, @message, @logStream, @log, @requestId, requestId, request_id, traceId, trace_id, correlationId, correlation_id / filter @message like /(?i)\u2026` |\n| `cloudwatch/alb_target_5xx/checkout-service` | AWS CloudWatch (us-east-1, metric, GetMetricData) | 2026-11-18 13:30:00Z to 2026-11-18 15:30:00Z | not queried (no mapped resource), 0 record(s) | `GetMetricData AWS/ApplicationELB HTTPCode_Target_5XX_Count Sum by LoadBalancer=<load_balancer>, TargetGroup=<target_group>` |\n| `cloudwatch/alb_target_5xx/inventory-service` | AWS CloudWatch (us-east-1, metric, GetMetricData) | 2026-11-18 13:30:00Z to 2026-11-18 15:30:00Z, step 60 s | ok, 53 record(s) | `AWS/ApplicationELB HTTPCode_Target_5XX_Count Sum period 60s LoadBalancer=app/shop-prod-internal/2b8d4f6a1c3e5a79,TargetGroup=targetgroup/inventory-service/8e2c\u2026` |\n| `cloudwatch/alb_target_5xx/api-gateway` | AWS CloudWatch (us-east-1, metric, GetMetricData) | 2026-11-18 13:30:00Z to 2026-11-18 15:30:00Z, step 60 s | ok, 50 record(s) | `AWS/ApplicationELB HTTPCode_Target_5XX_Count Sum period 60s LoadBalancer=app/shop-prod-public/7c1e5f0a9b3d2e41,TargetGroup=targetgroup/api-gateway/3f9a1c7e5b2d\u2026` |\n| `cloudwatch/alb_target_5xx/pricing-service` | AWS CloudWatch (us-east-1, metric, GetMetricData) | 2026-11-18 13:30:00Z to 2026-11-18 15:30:00Z | not queried (no mapped resource), 0 record(s) | `GetMetricData AWS/ApplicationELB HTTPCode_Target_5XX_Count Sum by LoadBalancer=<load_balancer>, TargetGroup=<target_group>` |\n| `cloudwatch/custom_metrics/checkout-service` | AWS CloudWatch (us-east-1, metric, GetMetricData) | 2026-11-18 13:30:00Z to 2026-11-18 15:30:00Z | not queried (no mapped resource), 0 record(s) | `GetMetricData <configured custom metrics of the service>` |\n| `cloudwatch/custom_metrics/inventory-service` | AWS CloudWatch (us-east-1, metric, GetMetricData) | 2026-11-18 13:30:00Z to 2026-11-18 15:30:00Z, step 60 s | ok, 120 record(s) | `Shop/Inventory DbConnectionWaitTime p95 period 60s Service=inventory-service` |\n| `cloudwatch/custom_metrics/api-gateway` | AWS CloudWatch (us-east-1, metric, GetMetricData) | 2026-11-18 13:30:00Z to 2026-11-18 15:30:00Z | not queried (no mapped resource), 0 record(s) | `GetMetricData <configured custom metrics of the service>` |\n| `cloudwatch/custom_metrics/pricing-service` | AWS CloudWatch (us-east-1, metric, GetMetricData) | 2026-11-18 13:30:00Z to 2026-11-18 15:30:00Z | not queried (no mapped resource), 0 record(s) | `GetMetricData <configured custom metrics of the service>` |\n| `github/gh_deployments/checkout-service` | GitHub (change history, acme-shop/checkout-service, production, look-back 24 h) | 2026-11-17 15:30:00Z to 2026-11-18 15:30:00Z | empty, 0 record(s) | `GET /repos/acme-shop/checkout-service/deployments?environment=production` |\n| `github/gh_deployments/inventory-service` | GitHub (change history, acme-shop/inventory-service, production, look-back 24 h) | 2026-11-17 15:30:00Z to 2026-11-18 15:30:00Z | ok, 2 record(s) | `GET /repos/acme-shop/inventory-service/deployments?environment=production` |\n| `github/gh_deployments/api-gateway` | GitHub (change history, not mapped, look-back 24 h) | 2026-11-17 15:30:00Z to 2026-11-18 15:30:00Z | not queried (no mapping), 0 record(s) | `GET /repos/{repository}/deployments?environment={environment} (+ /deployments/{id}/statuses)` |\n| `github/gh_deployments/pricing-service` | GitHub (change history, acme-shop/pricing-service, production, look-back 24 h) | 2026-11-17 15:30:00Z to 2026-11-18 15:30:00Z | ok, 1 record(s) | `GET /repos/acme-shop/pricing-service/deployments?environment=production` |\n| `github/gh_workflow_runs/checkout-service` | GitHub (change history, acme-shop/checkout-service, look-back 24 h) | 2026-11-17 15:30:00Z to 2026-11-18 15:30:00Z | not queried (no mapping), 0 record(s) | `GET /repos/{repository}/actions/workflows/{workflow}/runs?created={start}..{end}` |\n| `github/gh_workflow_runs/inventory-service` | GitHub (change history, acme-shop/inventory-service, deploy.yml, look-back 24 h) | 2026-11-17 15:30:00Z to 2026-11-18 15:30:00Z | ok, 2 record(s) | `GET /repos/acme-shop/inventory-service/actions/workflows/deploy.yml/runs?created=2026-11-17T15:30:00Z..2026-11-18T15:30:00Z` |\n| `github/gh_workflow_runs/api-gateway` | GitHub (change history, not mapped, look-back 24 h) | 2026-11-17 15:30:00Z to 2026-11-18 15:30:00Z | not queried (no mapping), 0 record(s) | `GET /repos/{repository}/actions/workflows/{workflow}/runs?created={start}..{end}` |\n| `github/gh_workflow_runs/pricing-service` | GitHub (change history, acme-shop/pricing-service, look-back 24 h) | 2026-11-17 15:30:00Z to 2026-11-18 15:30:00Z | not queried (no mapping), 0 record(s) | `GET /repos/{repository}/actions/workflows/{workflow}/runs?created={start}..{end}` |\n| `argocd/argocd_history/checkout-service` | Argo CD (change history, not mapped, look-back 24 h) | 2026-11-17 15:30:00Z to 2026-11-18 15:30:00Z | not queried (no mapping), 0 record(s) | `GET /api/v1/applications/{application} (status.history, status.operationState)` |\n| `argocd/argocd_history/inventory-service` | Argo CD (change history, not mapped, look-back 24 h) | 2026-11-17 15:30:00Z to 2026-11-18 15:30:00Z | not queried (no mapping), 0 record(s) | `GET /api/v1/applications/{application} (status.history, status.operationState)` |\n| `argocd/argocd_history/api-gateway` | Argo CD (change history, shop-api-gateway-prod, look-back 24 h) | 2026-11-17 15:30:00Z to 2026-11-18 15:30:00Z | ok, 1 record(s) | `GET /api/v1/applications/shop-api-gateway-prod` |\n| `argocd/argocd_history/pricing-service` | Argo CD (change history, not mapped, look-back 24 h) | 2026-11-17 15:30:00Z to 2026-11-18 15:30:00Z | not queried (no mapping), 0 record(s) | `GET /api/v1/applications/{application} (status.history, status.operationState)` |\n\n## Tool failures during the investigation\n\n- Metric catalogue for checkout-service unavailable: not_available: no metrics were collected for checkout-service (no AWS CloudWatch metric query for it succeeded); its metrics are unknown. Metric evidence is missing.\n- Metric catalogue for pricing-service unavailable: not_available: no metrics were collected for pricing-service (no AWS CloudWatch metric query for it succeeded); its metrics are unknown. Metric evidence is missing.\n- Logs for pricing-service could not be retrieved: not_available: no logs were collected for pricing-service (no AWS CloudWatch log query for it succeeded); its logs are unknown. Log evidence for pricing-service is missing.\n\n## Knowledge sources\n\n- `ev-kb-18d5cf900f61` Northwind Pay Error Code Catalogue > Northwind Pay Error Code Catalogue > LEDGER_POOL_TIMEOUT (`errors/error-codes.json`, chunk `18d5cf90`, v1, sha256 `ff68b5ce4c8b`)\n- `ev-kb-6b6d2f1c6819` Postmortem PM-2026-004: Ledger latency from connection pool exhaustion > Postmortem PM-2026-004: Ledger latency from connection pool exhaustion > Root cause (`incidents/2026-02-03-connection-pool-exhaustion.md`, chunk `6b6d2f1c`, v1, sha256 `b91ce508d6c2`)\n- `ev-kb-5e62c66eb125` Runbook: Database Connection Pool Exhaustion > Runbook: Database Connection Pool Exhaustion (`runbooks/db-connection-pool-exhaustion.md`, chunk `5e62c66e`, v1, sha256 `455a0d102e6e`)\n- `ev-kb-040f9cd36425` Postmortem PM-2026-004: Ledger latency from connection pool exhaustion > Postmortem PM-2026-004: Ledger latency from connection pool exhaustion > Summary (`incidents/2026-02-03-connection-pool-exhaustion.md`, chunk `040f9cd3`, v1, sha256 `d6f42644ef08`)\n- `ev-kb-57a4f323f624` Runbook: Database Connection Pool Exhaustion > Runbook: Database Connection Pool Exhaustion > Common causes (`runbooks/db-connection-pool-exhaustion.md`, chunk `57a4f323`, v1, sha256 `f9a86db9a1de`)\n- `ev-kb-5952a88ad35f` Runbook: Database Connection Pool Exhaustion > Runbook: Database Connection Pool Exhaustion > Pool exhaustion is usually a symptom (`runbooks/db-connection-pool-exhaustion.md`, chunk `5952a88a`, v1, sha256 `2b1775ca68dc`)\n- `ev-kb-1418aec9df9d` Runbook: Database Connection Pool Exhaustion > Runbook: Database Connection Pool Exhaustion > Capacity check before any pool change (`runbooks/db-connection-pool-exhaustion.md`, chunk `1418aec9`, v1, sha256 `82e58e4d2339`)\n- `ev-kb-f41bd15b9236` Postmortem PM-2026-004: Ledger latency from connection pool exhaustion > Postmortem PM-2026-004: Ledger latency from connection pool exhaustion > Lessons (`incidents/2026-02-03-connection-pool-exhaustion.md`, chunk `f41bd15b`, v1, sha256 `d010a925b1ab`)\n- `ev-kb-1d097e10d20f` Runbook: Database Connection Pool Exhaustion > Runbook: Database Connection Pool Exhaustion > Mitigation (`runbooks/db-connection-pool-exhaustion.md`, chunk `1d097e10`, v1, sha256 `92382e7182c0`)\n- `ev-kb-5a97f5f885b0` Ledger Service Design > Ledger Service Design > Connection pooling (`architecture/ledger-service.md`, chunk `5a97f5f8`, v1, sha256 `43fe2dc5e741`)\n\n## Investigation trace\n\n- Tool calls: 28 (13 non-ok), total tool latency 0.2s\n- LLM calls: 2, total 27.9s, tokens in/out 7696/1023\n- Evidence items: 25; rounds: 1\n",
+  "error": null
+ }
+}

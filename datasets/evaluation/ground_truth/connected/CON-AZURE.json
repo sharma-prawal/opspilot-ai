@@ -1,0 +1,23 @@
+{
+  "scenario": "CON-AZURE",
+  "story": "payment-service 2.14.0 starts at 10:28:10Z with db.pool.max_size=5 (previously 50); from 10:31Z its orders-db calls wait for pooled connections, POST /payments fails with 503 and orders-api answers 502. inventory-service stays healthy. No deployment record exists.",
+  "root_cause": {
+    "service": "payment-service",
+    "keywords_any": [
+      [
+        "pool",
+        "2.14.0",
+        "max_size"
+      ]
+    ],
+    "categories": [
+      "configuration_error",
+      "deployment_regression",
+      "resource_exhaustion"
+    ]
+  },
+  "distractors": [
+    "inventory-service"
+  ],
+  "max_top_confidence": null
+}

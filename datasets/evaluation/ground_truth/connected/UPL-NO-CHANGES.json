@@ -1,0 +1,22 @@
+{
+  "scenario": "UPL-NO-CHANGES",
+  "story": "UPL-EXAMPLE without change-events.json: no change record was uploaded, so change history is unknown (not 'no change'). The traces still show 'card-vault client: connection pool exhausted (max 5)'.",
+  "root_cause": {
+    "service": "payment-service",
+    "keywords_any": [
+      [
+        "pool",
+        "connection"
+      ]
+    ],
+    "categories": [
+      "configuration_error",
+      "deployment_regression",
+      "resource_exhaustion"
+    ]
+  },
+  "distractors": [
+    "search-api"
+  ],
+  "max_top_confidence": null
+}

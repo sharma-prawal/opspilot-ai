@@ -5,6 +5,7 @@ PROFILES ?=
 ARGS ?=
 TRIALS ?= 2
 TEST_DB ?= opspilot_test
+BENCH_DB ?= $(TEST_DB)
 
 help: ## Show available commands
 	@awk 'BEGIN{FS=":.*## "} /^[a-zA-Z_-]+:.*## /{printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -121,7 +122,14 @@ format: ## Auto-format Python
 evaluate: ## Retrieval benchmark + agent evaluation (TRIALS=3); renders docs/evaluation/BASELINE.md
 	uv run opspilot-eval all --trials $(TRIALS)
 
+benchmark-connected: ## Read-only RCA benchmark on frozen connected/uploaded incidents (TRIALS=2, BENCH_DB=opspilot_test); renders docs/evaluation/CONNECTED_BENCHMARK.md
+	set -a; source .env; set +a; DB_NAME=$(BENCH_DB) uv run opspilot ingest
+	set -a; source .env; set +a; DB_NAME=$(BENCH_DB) uv run opspilot-eval connected --trials $(TRIALS) $(if $(SCENARIOS),--scenarios $(SCENARIOS),)
+
+benchmark-capture: ## Re-capture the benchmark's frozen snapshots from the synthetic fixtures (changes its inputs; review the diff)
+	uv run python scripts/capture_connected_benchmark.py
+
 build-web: ## Production build of the web app
 	cd apps/web && pnpm build
 
-.PHONY: help bootstrap models doctor infra-up infra-down db-roles migrate ingest simulate investigate dev stop worker test test-live e2e lint format evaluate build-web uploads-purge telemetry-up telemetry-down oidc-up oidc-down search-up search-down alerts-up alerts-down alerts-send datadog-fixture azure-fixture cloudwatch-fixture change-fixture trace-fixture json-api-fixture
+.PHONY: help bootstrap models doctor infra-up infra-down db-roles migrate ingest simulate investigate dev stop worker test test-live e2e lint format evaluate benchmark-connected benchmark-capture build-web uploads-purge telemetry-up telemetry-down oidc-up oidc-down search-up search-down alerts-up alerts-down alerts-send datadog-fixture azure-fixture cloudwatch-fixture change-fixture trace-fixture json-api-fixture
