@@ -32,10 +32,13 @@ Thanos, Mimir and VictoriaMetrics expose the Prometheus query API, but they were
    each other affected service (up to 4 services, 40 queries) over one window (at most `TELEMETRY_MAX_WINDOW_HOURS`,
    default 6 h). The results are normalized into the same `LogRecord` / `MetricRecord` contracts as uploads. The
    response contains record counts, per-query provenance and status, coverage warnings and sample records. Nothing is
-   stored.
-3. **Create.** `POST /api/v1/incidents/connected` runs the queries again and stores the result as a **snapshot** with
-   the incident: the records, and every query's provenance (`ops.uploaded_datasets.queries`). The incident's
-   `evidence_source` is `connector`.
+   stored in the database; since v0.20 the API keeps the result in memory for `CONNECTED_PREVIEW_REUSE_SECONDS`
+   (default 300; 0 turns this off) and returns a `preview_id`.
+3. **Create.** `POST /api/v1/incidents/connected` stores the result as a **snapshot** with the incident. If the request
+   carries a `preview_id` that is still kept, unused, and matches the sources, templates, services, window and incident
+   time exactly, the previewed result is stored and no backend is queried again (the web app sends it automatically;
+   the audit entry records `preview_reused`). Otherwise the queries run again. The snapshot holds the records and
+   every query's provenance (`ops.uploaded_datasets.queries`). The incident's `evidence_source` is `connector`.
 4. **Investigate.** The investigation reads only the snapshot through the stored-evidence provider. Its tool calls
    are labelled `opspilot-connected-telemetry`, and the backends are not contacted again. Runbook and past-incident
    retrieval still uses the RAG knowledge base (`opspilot-ops-read`), so telemetry and knowledge stay separate.

@@ -180,12 +180,14 @@ export interface ConnectedRequest {
 export interface ConnectedIncidentRequest extends ConnectedRequest {
   title: string; description: string; severity: string; incident_time: string;
   alert_id?: string; // v0.16: the inbox alert this incident is opened from
+  preview_id?: string; // v0.20: reuse this preview's snapshot if it is recent and the selection is unchanged
 }
 
 export interface ConnectedPreview {
   usable: boolean; summary: UploadSummary; queries: QueryProvenance[];
   collected: Record<"log" | "metric", string[]> & { span?: string[]; event?: string[] };
   warnings: string[]; samples: Record<SignalType, NormalizedRecord[]>; series?: ChartSeries[];
+  preview_id?: string; preview_expires_at?: string; // v0.20: absent when reuse is turned off
 }
 
 export interface Hypothesis {

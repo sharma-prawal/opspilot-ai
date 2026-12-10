@@ -12,8 +12,13 @@ as HTTP authentication errors, so a connector's 401 cannot be mistaken for the o
 
 from __future__ import annotations
 
+import json
+import secrets
+import time
 import uuid
-from datetime import datetime
+from collections import OrderedDict
+from dataclasses import dataclass
+from datetime import datetime, timedelta
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -97,10 +102,45 @@ def chart_series(snap: Snapshot) -> list[dict[str, Any]]:
     return out
 
 
+MAX_KEPT_PREVIEWS = 8  # snapshots held in memory for reuse; the oldest is dropped first
+
+
+@dataclass(frozen=True)
+class _Kept:
+    fingerprint: str
+    expires: float  # time.monotonic()
+    taken: float
+    snapshot: Snapshot
+
+
+def _fingerprint(req: Any) -> str:
+    """Everything that decides which queries run: sources and templates in order, services, window, incident time."""
+    t = getattr(req, "incident_time", None)
+    return json.dumps(
+        {
+            "sources": [[s.connector, list(s.templates)] for s in req.sources],
+            "services": _services(req),
+            "start": req.start.isoformat(),
+            "end": req.end.isoformat(),
+            "incident_time": t.isoformat() if t else None,
+        },
+        sort_keys=True,
+    )
+
+
 class ConnectedService:
-    def __init__(self, session_factory: async_sessionmaker[AsyncSession], registry: ConnectorRegistry) -> None:
+    def __init__(
+        self,
+        session_factory: async_sessionmaker[AsyncSession],
+        registry: ConnectorRegistry,
+        *,
+        reuse_seconds: int = 300,
+    ) -> None:
         self._sf = session_factory
         self.registry = registry
+        # v0.20: previews kept in this process only (one API process per database, C0-G4), never sent to the client
+        self.reuse_seconds = reuse_seconds
+        self._kept: OrderedDict[str, _Kept] = OrderedDict()
 
     # -- connectors ---------------------------------------------------------------------------------------------
     def describe(self) -> dict[str, Any]:
@@ -156,12 +196,37 @@ class ConnectedService:
             "series": chart_series(snap),
         }
 
+    def _keep(self, snap: Snapshot, req: Any) -> dict[str, Any]:
+        if self.reuse_seconds <= 0:
+            return {}
+        now = time.monotonic()
+        for pid in [p for p, k in self._kept.items() if k.expires <= now]:
+            del self._kept[pid]
+        while len(self._kept) >= MAX_KEPT_PREVIEWS:
+            self._kept.popitem(last=False)
+        pid = secrets.token_urlsafe(24)
+        self._kept[pid] = _Kept(_fingerprint(req), now + self.reuse_seconds, now, snap)
+        expires_at = utcnow() + timedelta(seconds=self.reuse_seconds)
+        return {"preview_id": pid, "preview_expires_at": expires_at.isoformat()}
+
+    def _reuse(self, req: Any) -> tuple[Snapshot | None, float | None]:
+        """The kept snapshot for this request's ``preview_id`` when it is unexpired and the request matches it
+        exactly. Single use: the entry is removed either way."""
+        pid = getattr(req, "preview_id", None)
+        kept = self._kept.pop(pid, None) if pid else None
+        now = time.monotonic()
+        if kept is None or kept.expires <= now or kept.fingerprint != _fingerprint(req):
+            return None, None
+        return kept.snapshot, round(now - kept.taken, 1)
+
     async def preview(self, req: Any) -> dict[str, Any]:
         snap = await self._collect(req)
-        return self._view(snap, req)
+        return {**self._view(snap, req), **self._keep(snap, req)}
 
     async def create(self, req: Any, *, actor: str = "operator") -> Incident:
-        snap = await self._collect(req)
+        snap, age = self._reuse(req)
+        if snap is None:
+            snap = await self._collect(req)
         d = snap.dataset
         failed = [q for q in snap.queries if q.status == "error"]
         if not snap.usable and d.events:  # v0.13: change history describes what changed, not the impact
@@ -227,9 +292,16 @@ class ConnectedService:
                         for q in snap.queries
                     ],
                     "records": view["summary"]["records"],
+                    "preview_reused": age is not None,  # v0.20: no backend was queried again
+                    **({"preview_age_seconds": age} if age is not None else {}),
                 },
             )
             await s.flush()
             await s.refresh(row)
-        _log.info("incident_connected", incident_id=str(incident_id), records=view["summary"]["records"])
+        _log.info(
+            "incident_connected",
+            incident_id=str(incident_id),
+            records=view["summary"]["records"],
+            preview_reused=age is not None,
+        )
         return to_contract(row)

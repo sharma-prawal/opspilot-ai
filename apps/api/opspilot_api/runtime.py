@@ -127,7 +127,9 @@ class AppRuntime:
                 investigations.dispatcher = dispatcher
                 # v0.6: read-only Loki/Prometheus connectors (only those configured in the settings exist)
                 connected = ConnectedService(
-                    infra.session_factory, connectors or ConnectorRegistry.from_settings(settings)
+                    infra.session_factory,
+                    connectors or ConnectorRegistry.from_settings(settings),
+                    reuse_seconds=settings.connected_preview_reuse_seconds,
                 )
                 rt = cls(
                     settings,
@@ -203,7 +205,9 @@ class AppRuntime:
                 investigations = InvestigationService(infra.session_factory, runner, graph, settings.llm_model)
                 investigations.dispatcher = dispatcher
                 connected = ConnectedService(
-                    infra.session_factory, connectors or ConnectorRegistry.from_settings(settings)
+                    infra.session_factory,
+                    connectors or ConnectorRegistry.from_settings(settings),
+                    reuse_seconds=settings.connected_preview_reuse_seconds,
                 )
                 alerts = AlertIntake(settings, infra.session_factory, connected, investigations)
                 alerts.ready = lambda: False  # processing runs in the worker

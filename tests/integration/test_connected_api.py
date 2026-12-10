@@ -207,3 +207,37 @@ async def test_backend_auth_failure_is_a_per_query_error(client: httpx.AsyncClie
     assert prom and all(q["status"] == "error" and q["error"]["kind"] == "auth_error" for q in prom)
     assert p["collected"]["metric"] == [] and any("stay unknown" in w for w in p["warnings"])
     assert SECRET_TOKEN not in r.text
+
+
+async def test_create_reuses_a_recent_matching_preview_without_querying_again(  # v0.20
+    client: httpx.AsyncClient, fake: FakeTelemetry, session_factory
+) -> None:  # type: ignore[no-untyped-def]
+    from opspilot_shared.db.models import OpsAuditLog
+
+    p = (await client.post("/api/v1/incidents/connected/preview", json=preview())).json()
+    assert p["preview_id"] and p["preview_expires_at"]
+    sent = len(fake.requests)
+    r = await client.post("/api/v1/incidents/connected", json=body(preview_id=p["preview_id"]))
+    assert r.status_code == 201, r.text
+    assert len(fake.requests) == sent  # no backend was queried again
+
+    again = await client.post("/api/v1/incidents/connected", json=body(preview_id=p["preview_id"]))
+    assert again.status_code == 201 and len(fake.requests) > sent  # single use: queried again
+
+    async with session_factory() as s:
+        rows = (
+            (
+                await s.execute(
+                    select(OpsAuditLog.details)
+                    .where(OpsAuditLog.action == "incident.connected")
+                    .order_by(OpsAuditLog.id)
+                )
+            )
+            .scalars()
+            .all()
+        )
+    reused, fresh = rows[-2], rows[-1]
+    assert reused["preview_reused"] is True and reused["preview_age_seconds"] >= 0
+    assert fresh["preview_reused"] is False and "preview_age_seconds" not in fresh
+    for inc in (r.json(), again.json()):
+        assert (await client.post(f"/api/v1/incidents/{inc['id']}/discard")).status_code == 200

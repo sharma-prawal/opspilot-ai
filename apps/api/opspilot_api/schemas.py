@@ -82,6 +82,8 @@ class ConnectedIncidentRequest(ConnectedPreviewRequest):
     incident_time: AwareDatetime
     # v0.16: the inbox alert this incident was opened from (the alert is linked to the new incident)
     alert_id: uuid.UUID | None = None
+    # v0.20: the preview to reuse; ignored (everything is queried again) unless it is recent and matches exactly
+    preview_id: str | None = Field(default=None, min_length=16, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
 
 
 class InvestigationOut(Dto):
