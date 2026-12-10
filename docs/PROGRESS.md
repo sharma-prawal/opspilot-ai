@@ -1430,3 +1430,11 @@ Choices made with the owner: per-provider scenarios plus hard variants; frozen s
   previous run on the same machine (the running app shared it). All runs: top-1 0.929, top-3 1.000, citation validity
   1.000, no remediation executed.
 - Not done: live verification against a real cluster (deferred by the user); StatefulSets/DaemonSets; Flux.
+
+## Status — 2026-12-10, release v0.21.0 cut
+
+- Kubernetes connector merged as PR #23 (`d307ae6`, CI `python` and `web` passed). Release notes:
+  `docs/releases/V0.21.0_NOTES.md`; README status, ROADMAP Released table and Track B row updated. Tag `v0.21.0` → the
+  merge of the release-notes PR. No migration; the running app moves to the tag.
+- Not done: live verification against a real cluster; StatefulSets/DaemonSets/Jobs; Flux; the CON-JAEGER top-1
+  wording regression (recorded, not fixed).
