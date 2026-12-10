@@ -1400,3 +1400,11 @@ Choices made with the owner: per-provider scenarios plus hard variants; frozen s
   unknown id, disabled, size bound, no backend request on reuse, id validation) and an API test (create with the id
   sends no backend request; a second create with the same id queries again; audit flags).
 - Not done: alert-started incidents (no preview, unchanged); reuse across API restarts (in memory only, by design).
+
+## Status — 2026-12-10, release v0.20.0 cut
+
+- Preview reuse merged as PR #21 (`eee4e8b`, CI `python` and `web` passed) and the `make evaluate` re-baseline as PR
+  #20 (`3c21b78`). Release notes: `docs/releases/V0.20.0_NOTES.md`; README status, ROADMAP Released table and Track A
+  row updated. Tag `v0.20.0` → the merge of the release-notes PR. No migration; the running app moves to the tag.
+- Not done: live provider verification (needs accounts); the sealed scenario set (needs another author); MCP
+  per-server isolation, multi-worker readiness, packaging; Track D P2.
